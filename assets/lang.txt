@@ -708,6 +708,7 @@ For most computers. Says “sure” more often.|Cho đa số máy. Nói “chắ
 For old or weak computers. Small and quick.|Cho máy cũ hoặc yếu. Nhỏ và nhanh.
 Free, not for selling. It works without the internet and sends nothing.|Miễn phí, không được bán. Chạy không cần mạng và không gửi gì đi.
 Guide|Hướng dẫn
+Sample photos to try|Ảnh mẫu để thử
 Videos and manual on the web|Video và hướng dẫn trên web
 Heavy|Nặng
 How should the birds be named?|Đặt tên chim bằng cách nào?
