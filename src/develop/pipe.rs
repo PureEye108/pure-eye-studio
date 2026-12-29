@@ -102,8 +102,9 @@ fn quiet(b: &mut [[f32; 3]], w: usize, h: usize, sigma: f32, scale: f32, detail:
 }
 #[inline(always)] fn grain(x: i32, y: i32) -> f32 { let mut h = (x as u32).wrapping_mul(0x9E3779B1) ^ (y as u32).wrapping_mul(0x85EBCA77); h ^= h >> 15; h = h.wrapping_mul(0x2C1B3C6D); h ^= h >> 12; h = h.wrapping_mul(0x297A2D39); h ^= h >> 15; (h & 0xffff) as f32 / 65535.0 + (h >> 16) as f32 / 65535.0 - 1.0 }
 
-pub fn render(j: &Job, v: View) -> Out { let k = Look::new(j); let glow = (j.set.glow > 0.0).then(|| { let mut s = j.set.clone(); s.glow = 0.0; s.grain = 0.0; let (w, h) = Geo::new(&s, j.photo.w(), j.photo.h()).size(); let f = 220.0 / w.max(h); let (w, h) = (((w * f) as usize).max(4), ((h * f) as usize).max(4)); let o = part(&Job { set: &s, photo: j.photo, levels: j.levels, maps: j.maps, masks: j.masks, lut: j.lut, space: j.space }, &Look::new(&Job { set: &s, photo: j.photo, levels: j.levels, maps: j.maps, masks: j.masks, lut: j.lut, space: j.space }), View::all(w, h), None); let c: Vec<Vec<f32>> = (0..3).map(|i| blur(&o.px.iter().map(|p| super::colour::eotf(p[i]) * step(0.45, 0.95, p[0].max(p[1]).max(p[2]))).collect::<Vec<_>>(), w, h, 5.5)).collect(); (w, h, c) });
-    part(j, &k, v, glow.as_ref()) }
+pub fn render(j: &Job, v: View) -> Out { let k = Look::new(j); let glow = shine(j); part(j, &k, v, glow.as_ref()) }
+/// Soft light around bright places, worked out small.
+fn shine(j: &Job) -> Option<Glow> { (j.set.glow > 0.0).then(|| { let mut s = j.set.clone(); s.glow = 0.0; s.grain = 0.0; let (w, h) = Geo::new(&s, j.photo.w(), j.photo.h()).size(); let f = 220.0 / w.max(h); let (w, h) = (((w * f) as usize).max(4), ((h * f) as usize).max(4)); let o = part(&Job { set: &s, photo: j.photo, levels: j.levels, maps: j.maps, masks: j.masks, lut: j.lut, space: j.space }, &Look::new(&Job { set: &s, photo: j.photo, levels: j.levels, maps: j.maps, masks: j.masks, lut: j.lut, space: j.space }), View::all(w, h), None); let c: Vec<Vec<f32>> = (0..3).map(|i| blur(&o.px.iter().map(|p| super::colour::eotf(p[i]) * step(0.45, 0.95, p[0].max(p[1]).max(p[2]))).collect::<Vec<_>>(), w, h, 5.5)).collect(); (w, h, c) }) }
 type Glow = (usize, usize, Vec<Vec<f32>>);
 fn part(j: &Job, k: &Look, v: View, glow: Option<&Glow>) -> Out {
     let s = j.set; let (pw, ph) = (j.photo.w(), j.photo.h()); let g = Geo::new(s, pw, ph); let (fw, fh) = if v.whole { (g.fw, g.fh) } else { g.size() };
@@ -137,7 +138,7 @@ fn part(j: &Job, k: &Look, v: View, glow: Option<&Glow>) -> Out {
     Out { w: v.w, h: v.h, px: o }
 }
 /// The whole picture in strips, so that large photos need little memory. `tell` gets the finished share and may say stop.
-pub fn full(j: &Job, w: usize, h: usize, mut tell: impl FnMut(f32) -> bool, mut put: impl FnMut(usize, &[[f32; 3]])) -> bool { let n = (1_500_000 / w.max(1)).clamp(64, 1024); let mut y = 0; while y < h { let e = (y + n).min(h); if !tell(y as f32 / h as f32) { return false; } let o = render(j, View { at: [0.0, y as f32 / h as f32, 1.0, e as f32 / h as f32], w, h: e - y, whole: false }); put(y, &o.px); y = e; } tell(1.0) }
+pub fn full(j: &Job, w: usize, h: usize, mut tell: impl FnMut(f32) -> bool, mut put: impl FnMut(usize, &[[f32; 3]])) -> bool { let n = (3_000_000 / w.max(1)).clamp(64, 1024); let (k, glow) = (Look::new(j), shine(j)); let mut y = 0; while y < h { let e = (y + n).min(h); if !tell(y as f32 / h as f32) { return false; } let o = part(j, &k, View { at: [0.0, y as f32 / h as f32, 1.0, e as f32 / h as f32], w, h: e - y, whole: false }, glow.as_ref()); put(y, &o.px); y = e; } tell(1.0) }
 /// The same look for finished pictures: every colour goes in as the plain look shows it and comes out with these settings.
 pub fn table(d: &super::Doc, s: &Settings, n: usize) -> Vec<[f32; 3]> {
     let plain = Settings::default(); let (ja, jb) = (d.job(&plain, Space::Srgb), d.job(s, Space::Srgb)); let (a, b) = (Look::new(&ja), Look::new(&jb)); let run = |k: &Look, c: [f32; 3], p: &[f32; ADJ]| k.fit(k.pixel(c, p, 0.5, 0.5, 0.5, 0.5, 0.0, 1.5)).map(oetf); let (pa, pb) = (a.base, b.base); let to = mul(&super::colour::inv(&super::colour::R2020_XYZ), &super::colour::SRGB_XYZ);

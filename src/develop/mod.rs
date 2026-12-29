@@ -26,6 +26,8 @@ impl Doc {
     pub fn render(&mut self, s: &Settings, v: View) -> Out { self.prepare(s); pipe::render(&self.job(s, Space::Srgb), v) }
     /// The whole picture with a long side of `long` pixels.
     pub fn small(&mut self, s: &Settings, long: usize) -> Out { let (w, h) = self.size(s); let k = long as f32 / w.max(h) as f32; self.render(s, View::all(((w as f32 * k) as usize).max(2), ((h as f32 * k) as usize).max(2))) }
+    /// The finished picture in full size, as the detail editor gets it.
+    pub fn whole(&mut self, s: &Settings) -> crate::decode::Pic { use rayon::prelude::*; self.prepare(s); let (w, h) = self.size(s); let j = self.job(s, Space::Srgb); let mut px = vec![255u8; w * h * 4]; pipe::full(&j, w, h, |_| true, |y, r| { px[y * w * 4..][..r.len() * 4].par_chunks_exact_mut(4).zip(r).for_each(|(o, c)| for i in 0..3 { o[i] = (c[i] * 255.0 + 0.5) as u8; }); }); crate::decode::Pic { w, h, px } }
     /// Size of the finished picture in pixels.
     pub fn size(&self, s: &Settings) -> (usize, usize) { let z = geo::Geo::new(s, self.photo.w(), self.photo.h()).size(); ((z.0.round() as usize).max(1), (z.1.round() as usize).max(1)) }
 }

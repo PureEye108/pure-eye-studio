@@ -1,5 +1,5 @@
 //! Photos that were worked on look worked on everywhere in the program: thumbnails, large view, slide show, converting.
-use super::{pipe, settings, Doc}; use crate::retouch::file;
+use super::{settings, Doc}; use crate::retouch::file;
 use crate::{decode::{self, Pic, Shot}, store};
 use std::path::{Path, PathBuf};
 pub const SIDE: usize = 2560;
@@ -13,7 +13,7 @@ fn kept(p: &Path) -> Option<Shot> { let t = time(&settings::sidecar(p))?; let d 
 fn make(p: &Path, want: usize) -> Option<Shot> {
     // one after the other: every photo needs about one GB of memory while it is worked out
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(()); let _g = ONE.lock().unwrap_or_else(|e| e.into_inner()); if (1..=SIDE).contains(&want) { if let Some(s) = kept(p) { return Some(s); } }
-    let s = settings::load(p)?; let s = &s.versions[s.now].1; let mut d = Doc::open(p).ok()?; let full = d.size(s); let pic = if (1..=SIDE).contains(&want) { let q = d.small(s, SIDE.min(full.0.max(full.1))).pic(); keep(p, &q, full); q } else { d.prepare(s); let j = d.job(s, super::colour::Space::Srgb); let mut px = Vec::with_capacity(full.0 * full.1 * 4); pipe::full(&j, full.0, full.1, |_| true, |_, r| for c in r { px.extend([(c[0] * 255.0 + 0.5) as u8, (c[1] * 255.0 + 0.5) as u8, (c[2] * 255.0 + 0.5) as u8, 255]); }); Pic { w: full.0, h: full.1, px } };
+    let s = settings::load(p)?; let s = &s.versions[s.now].1; let mut d = Doc::open(p).ok()?; let full = d.size(s); let pic = if (1..=SIDE).contains(&want) { let q = d.small(s, SIDE.min(full.0.max(full.1))).pic(); keep(p, &q, full); q } else { d.whole(s) };
     Some(Shot { pic, full, frames: vec![], developed: true })
 }
 /// Like `decode::open`, but with the user's work on the photo.
