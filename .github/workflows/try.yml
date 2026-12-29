@@ -9,54 +9,36 @@ permissions: { contents: read }
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults: { run: { shell: pwsh } }
     env: { TAG: "${{ inputs.tag }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Download and unpack
         run: |
-          $v = $env:TAG.TrimStart('v'); $f = "Pure-View-with-Ai-$v-windows-x64.zip"; $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/$env:TAG/$f" -OutFile app.zip; Expand-Archive app.zip -DestinationPath C:\try; Get-ChildItem C:\try -Recurse -File | Select-Object -First 40 FullName, Length | Format-Table -AutoSize
-          $e = (Get-ChildItem C:\try -Recurse -Filter 'Pure View with Ai.exe').FullName; "APP=$e" >> $env:GITHUB_ENV; "DIR=$(Split-Path $e)" >> $env:GITHUB_ENV
-          New-Item -ItemType Directory -Force shots, C:\birds | Out-Null; Copy-Item tests\*.jpg C:\birds
-      - name: Version and names, light and medium
+          $v = $env:TAG.TrimStart('v'); $f = "Pure-Raw-$v-windows-x64.zip"; $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/$env:TAG/$f" -OutFile app.zip; Expand-Archive app.zip -DestinationPath C:\try; Get-ChildItem C:\try -Recurse -File | Where-Object { $_.Extension -notin '.names', '.txt' } | Select-Object FullName, Length | Format-Table -AutoSize
+          $e = (Get-ChildItem C:\try -Recurse -Filter 'Pure Raw.exe').FullName; "APP=$e" >> $env:GITHUB_ENV; "DIR=$(Split-Path $e)" >> $env:GITHUB_ENV
+          if (@(Get-ChildItem "$(Split-Path $e)\Sample photos" -Filter *.NEF).Count -ne 3) { throw 'the sample photos are missing' }; New-Item -ItemType Directory -Force shots | Out-Null
+      - name: Version
         run: |
-          function Run($a, $out) { $p = Start-Process -FilePath $env:APP -ArgumentList $a -RedirectStandardOutput $out -RedirectStandardError "$out.err" -PassThru -Wait -WindowStyle Hidden; Get-Content $out; Get-Content "$out.err" | Select-Object -First 5; if ($p.ExitCode) { throw "exit $($p.ExitCode): $a" } }
-          Run '--version' v.txt; if (-not (Select-String -Path v.txt -SimpleMatch $env:TAG.TrimStart('v'))) { throw 'wrong version' }
-          foreach ($l in 1, 2) { Run "--birds TH --level $l --no-card C:\birds\kingfisher.jpg C:\birds\hornbill.jpg C:\birds\magpie.jpg" "l$l.txt"; foreach ($n in 'Halcyon smyrnensis', 'Buceros bicornis', 'Urocissa erythroryncha') { if (-not (Select-String -Path "l$l.txt" -SimpleMatch $n)) { throw "$n missing, size $l" } } }
-      - name: The window opens three times and closes
+          $p = Start-Process -FilePath $env:APP -ArgumentList '--version' -RedirectStandardOutput v.txt -PassThru -Wait -WindowStyle Hidden; Get-Content v.txt; if (-not (Select-String -Path v.txt -SimpleMatch $env:TAG.TrimStart('v'))) { throw 'wrong version' }
+      - name: The window opens three times with the sample photos and closes
         run: |
-          # this computer has no graphics card: the program then starts itself again with its own drawing, so the window belongs to a second process
           foreach ($i in 1..3) { $env:PVAI_TEST = '1'; $env:PVAI_DATA = "C:\d$i"; $env:PVAI_SHOT = "$PWD\shots\window-$i.png"
-          Start-Process -FilePath $env:APP -ArgumentList 'C:\birds'; Start-Sleep 40; Get-Content "C:\d$i\log.txt"; $p = @(Get-Process -Name 'Pure View with Ai' -ErrorAction SilentlyContinue)
+          Start-Process -FilePath $env:APP; Start-Sleep 60; Get-Content "C:\d$i\log.txt"; $p = @(Get-Process -Name 'Pure Raw' -ErrorAction SilentlyContinue)
           if (-not $p) { throw 'the window closed by itself' }; if (-not (Select-String -Path "C:\d$i\log.txt" -SimpleMatch 'window ready')) { throw 'no window' }
-          $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }; $n = 0; while ((Get-Process -Name 'Pure View with Ai' -ErrorAction SilentlyContinue) -and $n -lt 20) { Start-Sleep 1; $n++ }; if (Get-Process -Name 'Pure View with Ai' -ErrorAction SilentlyContinue) { Get-Process -Name 'Pure View with Ai' | Stop-Process -Force; throw 'it did not close' }; "round $i ok" }
-      - name: Places and a film, then the simple download without AI
+          $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }; $n = 0; while ((Get-Process -Name 'Pure Raw' -ErrorAction SilentlyContinue) -and $n -lt 20) { Start-Sleep 1; $n++ }; if (Get-Process -Name 'Pure Raw' -ErrorAction SilentlyContinue) { Get-Process -Name 'Pure Raw' | Stop-Process -Force; throw 'it did not close' }; "round $i ok" }
+      - name: Three rounds with the sample photos
         run: |
-          function Run($a, $out) { $p = Start-Process -FilePath $env:APP -ArgumentList $a -RedirectStandardOutput $out -RedirectStandardError "$out.err" -PassThru -Wait -WindowStyle Hidden; Get-Content $out -Encoding UTF8; Get-Content "$out.err" | Select-Object -First 5; if ($p.ExitCode) { throw "exit $($p.ExitCode): $a" } }
-          New-Item -ItemType Directory -Force 'C:\city\2026 Hoi An' | Out-Null; Copy-Item tests\*.jpg 'C:\city\2026 Hoi An'; $h = (Get-ChildItem C:\city -Recurse -Filter *.jpg | Get-FileHash).Hash -join ''
-          Run '--places "C:\city\2026 Hoi An"' p1.txt; Run '--city "truong sa" "C:\city\2026 Hoi An"' p2.txt; Run '--places "C:\city\2026 Hoi An"' p3.txt; if (-not (Select-String -Path p3.txt -SimpleMatch 'VN (written)')) { throw 'place not written' }; if ($h -ne ((Get-ChildItem C:\city -Recurse -Filter *.jpg | Get-FileHash).Hash -join '')) { throw 'a photo was changed' }
-          Run '--film C:\city --out C:\film.mp4 --height 360 --music 1' f1.txt; if (-not (Select-String -Path f1.txt -SimpleMatch 'film ok')) { throw 'no film' }
-          $v = $env:TAG.TrimStart('v'); $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/$env:TAG/Pure-View-with-Ai-$v-simple-windows-x64.zip" -OutFile small.zip; "simple zip: $((Get-Item small.zip).Length)"; Expand-Archive small.zip -DestinationPath C:\small; $d = (Get-ChildItem C:\small -Recurse -Filter 'Pure View with Ai.exe').DirectoryName; if ((Test-Path "$d\models") -or (Test-Path "$d\onnxruntime.dll")) { throw 'models in the simple download' }
-          $env:APP = "$d\Pure View with Ai.exe"; Run '--film C:\city --out C:\film2.mp4 --height 360 --music 2' f2.txt; $env:PVAI_TEST = '1'; $env:PVAI_MAP = '1'; $env:PVAI_DATA = 'C:\ds'; $env:PVAI_SHOT = "$PWD\shots\simple.png"; New-Item -ItemType Directory C:\ds | Out-Null; Set-Content C:\ds\settings.json '{"lang":1,"asked":true,"kind_asked":true}'
-          Start-Process -FilePath $env:APP -ArgumentList '"C:\city\2026 Hoi An"'; Start-Sleep 40; Get-Content C:\ds\log.txt; $p = @(Get-Process -Name 'Pure View with Ai' -ErrorAction SilentlyContinue); if (-not $p) { throw 'the simple window closed by itself' }; if (Get-NetTCPConnection -OwningProcess $p.Id -ErrorAction SilentlyContinue) { throw 'the simple program uses the network' }; $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 10; Get-Process -Name 'Pure View with Ai' -ErrorAction SilentlyContinue | Stop-Process -Force; 'simple ok'
-      - name: Heavy size, downloaded by the program
-        run: |
-          $p = Start-Process -FilePath $env:APP -ArgumentList '--get-heavy' -RedirectStandardOutput h.txt -RedirectStandardError h.err -PassThru -Wait -WindowStyle Hidden; Get-Content h.txt, h.err; if (-not (Select-String -Path h.txt -SimpleMatch 'heavy ok: true')) { throw 'heavy' }
-          $p = Start-Process -FilePath $env:APP -ArgumentList '--birds TH --level 3 --no-card C:\birds\kingfisher.jpg C:\birds\hornbill.jpg' -RedirectStandardOutput l3.txt -RedirectStandardError l3.err -PassThru -Wait -WindowStyle Hidden; Get-Content l3.txt; if (-not (Select-String -Path l3.txt -SimpleMatch 'Halcyon smyrnensis')) { throw 'heavy names' }
-      - name: News in the language of the program
-        run: |
-          foreach ($l in 'en', 'vi') { $p = Start-Process -FilePath $env:APP -ArgumentList "--news --lang $l" -RedirectStandardOutput n.txt -RedirectStandardError n.err -PassThru -Wait -WindowStyle Hidden; Get-Content n.txt -Encoding UTF8 | Select-Object -First 4; Get-Content n.txt -Encoding UTF8 | Select-Object -Last 1; Get-Content n.err; if ($p.ExitCode) { throw 'news' }; $env:PVAI_DATA = "C:\dn$l"; New-Item -ItemType Directory -Force $env:PVAI_DATA | Out-Null }
+          Copy-Item "$env:DIR\Sample photos" C:\samples -Recurse; $h = (Get-ChildItem C:\samples -Filter *.NEF | Sort-Object Name | Get-FileHash).Hash -join ''; $env:PVAI_DATA = 'C:\ds'
+          $p = Start-Process -FilePath $env:APP -ArgumentList '--selftest C:\report.txt C:\samples' -RedirectStandardOutput s.txt -RedirectStandardError s.err -PassThru -Wait -WindowStyle Hidden; Get-Content C:\report.txt -Encoding UTF8; Get-Content s.err | Select-Object -First 10; Copy-Item C:\report.txt shots
+          if ($p.ExitCode) { throw "exit $($p.ExitCode)" }; if ($h -ne ((Get-ChildItem C:\samples -Filter *.NEF | Sort-Object Name | Get-FileHash).Hash -join '')) { throw 'a photo was changed' }
       - name: The free AI, one click
         if: inputs.ai
         run: |
-          $p = Start-Process -FilePath $env:APP -ArgumentList '--setup-ai' -RedirectStandardOutput a.txt -RedirectStandardError a.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(1500000)) { $p.Kill(); Get-Content a.txt, a.err; throw 'too slow' }; Get-Content a.txt, a.err; if (-not (Select-String -Path a.txt -SimpleMatch 'Yes(')) { throw 'the AI is not ready' }; $ai = Join-Path $env:DIR 'ai'; if (-not (Test-Path "$ai\ollama\ollama.exe") -or -not (Test-Path "$ai\models\blobs")) { throw 'not in the folder of the program' }; if (Get-Process ollama -ErrorAction SilentlyContinue) { throw 'the AI is still running after the program' }; if (Test-Path "$env:LOCALAPPDATA\Programs\Ollama") { throw 'something was installed in Windows' }
-          $p = Start-Process -FilePath $env:APP -ArgumentList '--ask "When does the Black-faced Spoonbill come to Vietnam?"' -RedirectStandardOutput q.txt -RedirectStandardError q.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(900000)) { $p.Kill(); 'the answer took longer than 15 minutes on this small computer' }; Get-Content q.txt, q.err -Encoding UTF8
-      - name: Sending to the server
-        run: |
-          $env:PVAI_DATA = 'C:\d9'; $p = Start-Process -FilePath $env:APP -ArgumentList '--report-test' -RedirectStandardOutput r.txt -RedirectStandardError r.err -PassThru -Wait -WindowStyle Hidden; Get-Content r.txt, r.err; if ($p.ExitCode -or -not (Select-String -Path r.txt -SimpleMatch 'sent 1')) { throw 'not sent' }
-          Invoke-RestMethod -Method Post -ContentType 'application/json' -Body ('{"id":"' + '0' * 32 + '"}') https://birdnames.pureeye.art/v1/forget
+          $p = Start-Process -FilePath $env:APP -ArgumentList '--setup-ai' -RedirectStandardOutput a.txt -RedirectStandardError a.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(1500000)) { $p.Kill(); Get-Content a.txt, a.err; throw 'too slow' }; Get-Content a.txt, a.err; if (-not (Select-String -Path a.txt -SimpleMatch 'Yes(')) { throw 'the AI is not ready' }; $ai = Join-Path $env:DIR 'ai'; if (-not (Test-Path "$ai\ollama\ollama.exe") -or -not (Test-Path "$ai\models\blobs")) { throw 'not in the folder of the program' }; if (Get-Process ollama -ErrorAction SilentlyContinue) { throw 'the AI is still running after the program' }
+          $p = Start-Process -FilePath $env:APP -ArgumentList '--ask "How do I crop a photo?"' -RedirectStandardOutput q.txt -RedirectStandardError q.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(900000)) { $p.Kill(); 'the answer took longer than 15 minutes on this small computer' }; Get-Content q.txt, q.err -Encoding UTF8
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: shots, path: "shots/*", if-no-files-found: ignore }

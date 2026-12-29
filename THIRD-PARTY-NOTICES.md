@@ -58,6 +58,6 @@ The news come from [Chim Về](https://chim-ve.pureeye.workers.dev/) and from th
 
 The complete list with exact versions is in `Cargo.lock`. You can rebuild the app with another version of LibRaw: replace `vendor/LibRaw` and run `cargo build --release`.
 
-Birds in the pictures on GitHub: danielarah, don54, james_birdtourasia, svetlanarussia and terolinjama on iNaturalist (CC0).
+The photos on GitHub and the three sample RAW photos in the download are © Phùng Quang Hưng. The samples are for trying the program; ask before you publish them.
 
 **The separate file `animal-names.ppv`** is not a part of the program either. The network and the numbers of the species are [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) by the Imageomics Institute (MIT), the picture part as an 8-bit ONNX file by Tom Harteveld; the numbers of most species come from [TreeOfLife-200M](https://huggingface.co/datasets/imageomics/TreeOfLife-200M). How often a species is seen in a country and the English names come from [iNaturalist](https://www.inaturalist.org), Vietnamese names from [Wikidata](https://www.wikidata.org) (CC0). The folder `make/animals` of [Pure Photo Viewer](https://github.com/PureEye108/pure-photo-viewer) shows how the file is made.
