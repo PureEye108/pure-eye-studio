@@ -100,12 +100,12 @@ impl Cleaner {
     pub fn gpu(&self) -> bool { self.n.gpu }
     pub fn took(&mut self, s: f32) { self.time.push(s); }
     /// The first piece takes long because the card gets ready; after some more it is clear.
-    pub fn too_slow(&self) -> bool { self.n.gpu && self.time.len() == 6 && self.time[2..].iter().sum::<f32>() > 6.0 }
+    pub fn too_slow(&self) -> bool { self.n.gpu && self.time.len() >= 6 && self.time[self.time.len() - 4..].iter().sum::<f32>() > 6.0 }
     pub fn count(&self) -> usize { self.time.len() }
     /// Seconds for one piece, without the first ones.
     pub fn pace(&self) -> f32 { let t = &self.time[self.time.len().min(if self.n.gpu { 2 } else { 1 })..]; t.iter().sum::<f32>() / t.len().max(1) as f32 }
-    /// It was the quicker one: it is not asked again.
-    pub fn stay(&mut self) { self.time.resize(self.time.len().max(7), 0.0); }
+    /// It has its turn again and is measured anew.
+    pub fn again(&mut self) { self.time.clear(); }
     pub fn run(&mut self, d: &[f32], iso: f32) -> Result<Vec<f32>, String> { let e = |e: ort::Error| e.to_string(); let t = Tensor::from_array((vec![1usize, 3, 512, 512], d.to_vec())).map_err(e)?; let o = if self.two { let c = Tensor::from_array((vec![1usize, 1], vec![iso.clamp(50.0, 65535.0) / 6400.0])).map_err(e)?; self.n.s.run(ort::inputs![t, c]) } else { self.n.s.run(ort::inputs![t]) }.map_err(e)?; o[0].try_extract_tensor::<f32>().map(|x| x.1.to_vec()).map_err(e) }
 }
 
