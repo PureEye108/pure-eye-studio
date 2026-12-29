@@ -1,0 +1,45 @@
+PURE RAW 1.0
+
+ENGLISH
+First time: double click "SETUP - run once.bat". It takes about 2 minutes.
+After that: double click "Pure Raw.exe".
+1. Open a folder. All photos show at once. Arrow keys go on.
+2. Press E, or click "Develop RAW" at the top.
+3. Press "Auto". Then move the lines at the right.
+   Double click on a line = back. Shift = finer.
+   Click on a title (Light, Colour, Detail ...) to open or close it.
+   Eraser = this part back to the start. Hold the eye = without this part.
+4. Only the bird: the third button at the right (masks), "Subject".
+5. Ask the AI: the fifth button at the right. Write "sky darker" or
+   "con chim sáng hơn". If there is no AI, click "Install the AI".
+6. Many photos: Ctrl or Shift and click in the strip below, then
+   "Same settings for all chosen" or "Automatic for all".
+7. "Export" (Ctrl+E) writes the finished photos in a new folder
+   "Finished" beside the photo. Existing files are never replaced.
+Esc goes back to the photos. All keys: F1.
+Your photo is never changed. The settings are in a small file beside it:
+_BIR0001.NEF.develop. Delete that file and all settings are gone.
+The AI of "Pure View with Ai" is used too when it is in the next folder,
+so it is not downloaded twice.
+
+TIẾNG VIỆT
+Lần đầu: bấm đúp "SETUP - run once.bat". Mất khoảng 2 phút.
+Sau đó: bấm đúp "Pure Raw.exe".
+1. Mở một thư mục. Ảnh hiện ra ngay. Phím mũi tên để xem tiếp.
+2. Nhấn E, hoặc bấm "Chỉnh ảnh RAW" ở trên.
+3. Bấm "Tự động". Sau đó kéo các thanh bên phải.
+   Bấm đúp vào thanh = về ban đầu. Shift = chỉnh mịn hơn.
+   Bấm vào tên phần (Ánh sáng, Màu, Chi tiết ...) để mở hoặc đóng.
+   Cục tẩy = phần này về ban đầu. Giữ con mắt = xem khi không có phần này.
+4. Chỉ chỉnh con chim: nút thứ ba bên phải (vùng chọn), "Chủ thể".
+5. Nhờ AI: nút thứ năm bên phải. Gõ "trời tối hơn" hoặc
+   "con chim sáng hơn". Nếu máy chưa có AI, bấm "Cài AI".
+6. Nhiều ảnh: giữ Ctrl hoặc Shift và bấm ở dải phim bên dưới, rồi
+   "Chỉnh giống nhau cho các ảnh đã chọn" hoặc "Tự động cho tất cả".
+7. "Xuất ảnh" (Ctrl+E) tạo ảnh hoàn chỉnh trong thư mục mới "Finished"
+   cạnh ảnh. Không bao giờ ghi đè tệp có sẵn.
+Esc để về danh sách ảnh. Tất cả phím tắt: F1.
+Ảnh gốc không bao giờ bị thay đổi. Chỉnh sửa nằm trong tệp nhỏ bên cạnh:
+_BIR0001.NEF.develop. Xóa tệp đó là mất hết chỉnh sửa.
+Nếu "Pure View with Ai" ở thư mục bên cạnh đã có AI thì dùng chung,
+không phải tải lại.

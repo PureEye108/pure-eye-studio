@@ -1,0 +1,141 @@
+//! Everything that can be set for one photo. Only these numbers are saved; the photo itself is never changed.
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize, Default)]
+pub enum Profile { #[default] Camera, Natural, Vivid, Portrait, Landscape, Flat, Mono }
+pub const PROFILES: [Profile; 7] = [Profile::Camera, Profile::Natural, Profile::Vivid, Profile::Portrait, Profile::Landscape, Profile::Flat, Profile::Mono];
+
+/// The adjustments that also exist for a part of the picture. Exposure is in stops, all others go from -100 to 100.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Adj { pub exposure: f32, pub contrast: f32, pub highlights: f32, pub shadows: f32, pub whites: f32, pub blacks: f32, pub temp: f32, pub tint: f32, pub saturation: f32, pub vibrance: f32, pub hue: f32, pub texture: f32, pub clarity: f32, pub dehaze: f32, pub sharp: f32, pub noise: f32, pub smooth: f32 }
+pub const ADJ: usize = 17;
+impl Adj {
+    pub fn list(&self) -> [f32; ADJ] { let a = self; [a.exposure, a.contrast, a.highlights, a.shadows, a.whites, a.blacks, a.temp, a.tint, a.saturation, a.vibrance, a.hue, a.texture, a.clarity, a.dehaze, a.sharp, a.noise, a.smooth] }
+    pub fn from_list(v: &[f32; ADJ]) -> Adj { let [exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth] = *v; Adj { exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth } }
+    pub fn is_zero(&self) -> bool { self.list().iter().all(|x| *x == 0.0) }
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Stroke { /// parts of the width and height of the photo
+    pub pts: Vec<[f32; 2]>, /// radius as a part of the long side
+    pub size: f32, pub soft: f32, pub erase: bool }
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Kind {
+    Subject, Background, Sky, Skin, Eyes,
+    /// What lies in this box, cut out by the network: x0 y0 x1 y1
+    Object([f32; 4]),
+    Rect([f32; 4], f32),
+    /// middle x y, half width and half height as parts of the long side, turn in degrees, softness
+    Circle([f32; 2], [f32; 2], f32, f32),
+    /// full strength at the first point, nothing at the second
+    Linear([f32; 2], [f32; 2]),
+    Brush(Vec<Stroke>),
+    /// brightness from, to, softness (0 to 1)
+    Luma(f32, f32, f32),
+    /// a colour (OKLab a, b) and how far away others may be
+    Color([f32; 2], f32),
+}
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Join { Add, Subtract, Overlap }
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Part { pub kind: Kind, pub join: Join, pub invert: bool }
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Mask { pub name: String, pub on: bool, pub invert: bool, pub amount: f32, /// follow the edges in the photo
+    pub edges: bool, pub parts: Vec<Part>, pub adj: Adj }
+impl Mask { pub fn new(name: &str, kind: Kind) -> Mask { let edges = !matches!(kind, Kind::Circle(..) | Kind::Linear(..) | Kind::Rect(..) | Kind::Skin | Kind::Eyes | Kind::Luma(..) | Kind::Color(..)); Mask { name: name.into(), on: true, invert: false, amount: 100.0, edges, parts: vec![Part { kind, join: Join::Add, invert: false }], adj: Adj::default() } } }
+
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Fix { Remove, Heal, Clone }
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Spot { pub kind: Fix, pub pts: Vec<[f32; 2]>, pub size: f32, pub soft: f32, /// where the new pixels come from, as a shift
+    pub from: Option<[f32; 2]> }
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub profile: Profile, pub profile_amount: f32,
+    /// Kelvin and tint; none = as the camera measured
+    pub wb: Option<[f32; 2]>,
+    pub adj: Adj,
+    /// all colours, red, green, blue; points from 0 to 1. Empty = straight.
+    pub curve: [Vec<[f32; 2]>; 4],
+    /// shadows, darks, lights, highlights
+    pub zones: [f32; 4], /// where these four parts of the curve meet, 0 to 1
+    pub splits: [f32; 3],
+    /// hue, saturation, brightness for red orange yellow green aqua blue purple magenta
+    pub hsl: [[f32; 3]; 8],
+    pub mono: bool, pub mix: [f32; 8],
+    /// shadows, middle, highlights, all: hue 0-360, strength 0-100, brightness
+    pub grade: [[f32; 3]; 4], pub grade_blend: f32, pub grade_balance: f32,
+    pub sharp: f32, pub sharp_radius: f32, pub sharp_edges: f32,
+    pub noise: f32, pub noise_colour: f32, pub noise_detail: f32, /// keep larger light and dark patches; detail and evenness of the colour noise
+    pub noise_contrast: f32, pub noise_colour_detail: f32, pub noise_colour_smooth: f32,
+    pub vignette: f32, pub vignette_mid: f32, pub vignette_soft: f32, pub vignette_round: f32, /// 0 keeps bright places, 1 keeps colours, 2 paints over; how much bright places are left alone
+    pub vignette_style: u8, pub vignette_high: f32,
+    pub grain: f32, pub grain_size: f32, pub grain_rough: f32, pub glow: f32,
+    pub lens_bend: f32, pub lens_corner: f32, /// colour fringes of the lens are measured and taken away
+    pub ca_auto: bool, pub ca_red: f32, pub ca_blue: f32, pub defringe: f32,
+    pub crop: [f32; 4], pub angle: f32, pub turns: u8, pub flip: bool, pub flop: bool, pub tall: f32, pub wide: f32,
+    /// tint of the shadows, then hue and saturation of red, green and blue of the camera
+    pub calib: [f32; 7],
+    pub lut: String, pub lut_amount: f32,
+    pub masks: Vec<Mask>, pub spots: Vec<Spot>,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Settings { profile: Profile::Camera, profile_amount: 100.0, wb: None, adj: Adj::default(), curve: Default::default(), zones: [0.0; 4], splits: [0.25, 0.5, 0.75], hsl: [[0.0; 3]; 8], mono: false, mix: [0.0; 8], grade: [[0.0; 3]; 4], grade_blend: 50.0, grade_balance: 0.0,
+            sharp: 40.0, sharp_radius: 1.0, sharp_edges: 20.0, noise: 0.0, noise_colour: 25.0, noise_detail: 50.0, noise_contrast: 0.0, noise_colour_detail: 50.0, noise_colour_smooth: 50.0, vignette: 0.0, vignette_mid: 50.0, vignette_soft: 50.0, vignette_round: 0.0, vignette_style: 0, vignette_high: 0.0, grain: 0.0, grain_size: 25.0, grain_rough: 50.0, glow: 0.0,
+            lens_bend: 0.0, lens_corner: 0.0, ca_auto: true, ca_red: 0.0, ca_blue: 0.0, defringe: 0.0, crop: [0.0, 0.0, 1.0, 1.0], angle: 0.0, turns: 0, flip: false, flop: false, tall: 0.0, wide: 0.0, calib: [0.0; 7], lut: String::new(), lut_amount: 100.0, masks: vec![], spots: vec![] }
+    }
+}
+/// Groups for copying only a part of the settings to other photos.
+impl Settings {
+    /// Takes the chosen groups from `o`.
+    pub fn take(&mut self, o: &Settings, g: &[bool; 9]) {
+        if g[0] { let (t, i) = (o.adj, (self.adj.temp, self.adj.tint)); self.adj = t; (self.adj.temp, self.adj.tint) = i; self.profile = o.profile; self.profile_amount = o.profile_amount; }
+        if g[1] { self.wb = o.wb; self.adj.temp = o.adj.temp; self.adj.tint = o.adj.tint; }
+        if g[2] { self.curve = o.curve.clone(); self.zones = o.zones; self.splits = o.splits; }
+        if g[3] { self.hsl = o.hsl; self.mono = o.mono; self.mix = o.mix; self.grade = o.grade; self.grade_blend = o.grade_blend; self.grade_balance = o.grade_balance; self.lut = o.lut.clone(); self.lut_amount = o.lut_amount; self.calib = o.calib; }
+        if g[4] { self.sharp = o.sharp; self.sharp_radius = o.sharp_radius; self.sharp_edges = o.sharp_edges; self.noise = o.noise; self.noise_colour = o.noise_colour; self.noise_detail = o.noise_detail; self.noise_contrast = o.noise_contrast; self.noise_colour_detail = o.noise_colour_detail; self.noise_colour_smooth = o.noise_colour_smooth; }
+        if g[5] { self.vignette = o.vignette; self.vignette_mid = o.vignette_mid; self.vignette_soft = o.vignette_soft; self.vignette_round = o.vignette_round; self.grain = o.grain; self.grain_size = o.grain_size; self.grain_rough = o.grain_rough; self.vignette_style = o.vignette_style; self.vignette_high = o.vignette_high; self.glow = o.glow; }
+        if g[6] { self.crop = o.crop; self.angle = o.angle; self.turns = o.turns; self.flip = o.flip; self.flop = o.flop; self.tall = o.tall; self.wide = o.wide; self.lens_bend = o.lens_bend; self.lens_corner = o.lens_corner; self.ca_auto = o.ca_auto; self.ca_red = o.ca_red; self.ca_blue = o.ca_blue; self.defringe = o.defringe; }
+        if g[7] { self.masks = o.masks.clone(); }
+        if g[8] { self.spots = o.spots.clone(); }
+    }
+    /// The same look at another strength: 0 = nothing, 1 = as saved, 2 = double.
+    pub fn at_strength(&self, k: f32) -> Settings {
+        let d = Settings::default(); let mut s = self.clone(); let m = |a: f32, b: f32, lo: f32, hi: f32| (b + (a - b) * k).clamp(lo, hi);
+        let mut l = s.adj.list(); for (i, x) in l.iter_mut().enumerate() { *x = m(*x, 0.0, if i == 0 { -5.0 } else { -100.0 }, if i == 0 { 5.0 } else { 100.0 }); } s.adj = Adj::from_list(&l);
+        for c in &mut s.calib { *c = m(*c, 0.0, -100.0, 100.0); } for z in &mut s.zones { *z = m(*z, 0.0, -100.0, 100.0); } for h in s.hsl.iter_mut().flatten() { *h = m(*h, 0.0, -100.0, 100.0); }
+        for g in &mut s.grade { g[1] = m(g[1], 0.0, 0.0, 100.0); g[2] = m(g[2], 0.0, -100.0, 100.0); }
+        for c in &mut s.curve { for p in c.iter_mut() { p[1] = (p[0] + (p[1] - p[0]) * k).clamp(0.0, 1.0); } }
+        s.vignette = m(s.vignette, 0.0, -100.0, 100.0); s.grain = m(s.grain, 0.0, 0.0, 100.0); s.glow = m(s.glow, 0.0, 0.0, 100.0); s.lut_amount = m(s.lut_amount, 0.0, 0.0, 100.0); s.sharp = m(s.sharp, d.sharp, 0.0, 150.0); s
+    }
+}
+
+/// The file beside the photo that keeps the work: several versions of the same photo, one of them shown.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Saved { pub app: String, pub now: usize, pub versions: Vec<(String, Settings)> }
+pub fn sidecar(p: &std::path::Path) -> std::path::PathBuf { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".develop"); p.with_file_name(n) }
+/// Where the work is kept when the folder of the photo cannot be written (a card, a read-only disk).
+fn second(p: &std::path::Path) -> std::path::PathBuf { use sha2::Digest; let h = sha2::Sha256::digest(p.to_string_lossy().as_bytes()); crate::store::data_dir().join("develop").join(format!("{}.develop", h.iter().take(12).map(|b| format!("{b:02x}")).collect::<String>())) }
+pub fn load(p: &std::path::Path) -> Option<Saved> { [sidecar(p), second(p)].iter().find_map(|f| { let s: Saved = serde_json::from_slice(&std::fs::read(f).ok()?).ok()?; (!s.versions.is_empty() && s.now < s.versions.len()).then_some(s) }) }
+pub fn save(p: &std::path::Path, s: &Saved) -> Result<(), String> {
+    let plain = s.versions.len() == 1 && s.versions[0].1 == Settings::default(); let d = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
+    if plain { for f in [sidecar(p), second(p)] { if f.exists() { let _ = std::fs::remove_file(f); } } return Ok(()); }
+    if crate::meta::replace_file(&sidecar(p), &d, false).is_ok() { return Ok(()); }
+    let f = second(p); std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?; crate::meta::replace_file(&f, &d, false)
+}
+
+#[cfg(test)] mod tests {
+    use super::*;
+    #[test] fn old_files_can_be_read() { let s: Settings = serde_json::from_str(r#"{"adj":{"exposure":1.5},"unknown":3}"#).unwrap(); assert_eq!(s.adj.exposure, 1.5); assert_eq!(s.sharp, 40.0); }
+    #[test] fn saving_and_loading() {
+        let p = std::env::temp_dir().join(format!("pd-{}.nef", std::process::id())); let mut s = Settings::default(); s.adj.exposure = 0.7; s.masks.push(Mask::new("a", Kind::Circle([0.5, 0.5], [0.1, 0.2], 3.0, 0.5)));
+        let v = Saved { app: "t".into(), now: 1, versions: vec![("1".into(), Settings::default()), ("2".into(), s)] }; save(&p, &v).unwrap(); assert_eq!(load(&p).unwrap(), v);
+        save(&p, &Saved { app: "t".into(), now: 0, versions: vec![("1".into(), Settings::default())] }).unwrap(); assert!(load(&p).is_none() && !sidecar(&p).exists());
+    }
+    #[test] fn strength() { let mut s = Settings::default(); s.adj.exposure = 1.0; s.hsl[2][1] = 40.0; assert_eq!(s.at_strength(0.0).adj.exposure, 0.0); assert_eq!(s.at_strength(2.0).hsl[2][1], 80.0); assert_eq!(s.at_strength(1.0), s); }
+    #[test] fn only_chosen_groups() { let mut a = Settings::default(); let mut b = Settings::default(); b.adj.exposure = 1.0; b.adj.temp = 9.0; b.angle = 3.0; a.take(&b, &[true, false, false, false, false, false, false, false, false]); assert_eq!((a.adj.exposure, a.adj.temp, a.angle), (1.0, 0.0, 0.0)); a.take(&b, &[true; 9]); assert_eq!(a, b); }
+}

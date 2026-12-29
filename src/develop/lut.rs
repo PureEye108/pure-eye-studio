@@ -1,0 +1,12 @@
+//! Colour tables (.cube files): reading, using, writing.
+pub struct Lut { n: usize, lo: [f32; 3], hi: [f32; 3], v: Vec<[f32; 3]> }
+impl Lut {
+    pub fn read(p: &std::path::Path) -> Result<Lut, String> { if std::fs::metadata(p).map_err(|e| e.to_string())?.len() > 80_000_000 { return Err("the file is too large".into()); } Lut::parse(&String::from_utf8_lossy(&std::fs::read(p).map_err(|e| e.to_string())?)) }
+    pub fn parse(t: &str) -> Result<Lut, String> {
+        let (mut n, mut lo, mut hi, mut v) = (0usize, [0f32; 3], [1f32; 3], vec![]); let three = |w: &[&str]| -> Option<[f32; 3]> { Some([w.first()?.parse().ok()?, w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?]) };
+        for l in t.lines() { let l = l.trim(); if l.is_empty() || l.starts_with('#') { continue; } let w: Vec<&str> = l.split_whitespace().collect(); match w[0] { "TITLE" => {} "LUT_3D_SIZE" => n = w.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), "LUT_1D_SIZE" => return Err("only 3D tables can be used".into()), "DOMAIN_MIN" => lo = three(&w[1..]).ok_or("DOMAIN_MIN")?, "DOMAIN_MAX" => hi = three(&w[1..]).ok_or("DOMAIN_MAX")?, _ => if let Some(c) = three(&w) { v.push(c); } } }
+        if !(2..=129).contains(&n) || v.len() != n * n * n || (0..3).any(|i| hi[i] <= lo[i]) { return Err("this is not a complete colour table".into()); } Ok(Lut { n, lo, hi, v })
+    }
+    #[inline] pub fn at(&self, c: [f32; 3]) -> [f32; 3] { let m = (self.n - 1) as f32; let mut i = [0usize; 3]; let mut f = [0f32; 3]; for k in 0..3 { let x = ((c[k] - self.lo[k]) / (self.hi[k] - self.lo[k])).clamp(0.0, 1.0) * m; i[k] = (x as usize).min(self.n - 2); f[k] = x - i[k] as f32; } let mut o = [0f32; 3]; for q in 0..8 { let b = [q & 1, q >> 1 & 1, q >> 2]; let w: f32 = (0..3).map(|k| if b[k] == 1 { f[k] } else { 1.0 - f[k] }).product(); let p = self.v[(i[2] + b[2]) * self.n * self.n + (i[1] + b[1]) * self.n + i[0] + b[0]]; for k in 0..3 { o[k] += p[k] * w; } } o }
+}
+#[cfg(test)] mod tests { use super::*; #[test] fn a_table_that_changes_nothing() { let n = 5; let mut t = format!("TITLE \"x\"\nLUT_3D_SIZE {n}\n"); for b in 0..n { for g in 0..n { for r in 0..n { t += &format!("{} {} {}\n", r as f32 / 4.0, g as f32 / 4.0, b as f32 / 4.0); } } } let l = Lut::parse(&t).unwrap(); let o = l.at([0.3, 0.77, 0.12]); assert!((o[0] - 0.3).abs() < 1e-5 && (o[1] - 0.77).abs() < 1e-5 && (o[2] - 0.12).abs() < 1e-5); assert!(Lut::parse("LUT_3D_SIZE 3\n0 0 0").is_err()); } }

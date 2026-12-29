@@ -1,0 +1,80 @@
+//! Parts of the photo: by hand, by brightness or colour, or found by the small networks inside the program.
+use super::{colour::{luma, oetf, step, Lab}, maps::{guided, Maps}, settings::{Join, Kind, Mask}};
+use crate::{decode::Pic, focus::Spot, know, subject};
+use rayon::prelude::*;
+use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}};
+
+type Soft = Arc<Vec<f32>>;
+/// What the networks have found in this photo. Every question is answered once only.
+pub struct Finder { pub pic: Pic, af: Option<Spot>, w: usize, h: usize, seen: Mutex<HashMap<String, Soft>>, lum: Vec<f32> }
+impl Finder {
+    /// `pic`: the photo in normal colours, as large as the maps.
+    pub fn new(m: &Maps, pic: Pic, af: Option<Spot>) -> Finder { let mid = 2f32.powf(-m.look.middle()) * 0.18; Finder { lum: m.px.par_iter().map(|c| oetf((luma(*c) * mid).min(1.0))).collect(), pic, af, w: m.w, h: m.h, seen: Default::default() } }
+    fn once(&self, k: String, f: impl FnOnce() -> Vec<f32>) -> Soft { if let Some(v) = self.seen.lock().unwrap().get(&k) { return v.clone(); } let v = Arc::new(f()); self.seen.lock().unwrap().insert(k, v.clone()); v }
+    pub fn subject(&self) -> Soft { self.once("subject".into(), || {
+        // first where it is (person, bird, animal), then its exact shape
+        let b = subject::main(&self.pic, self.af).or_else(|| subject::small_bird(&self.pic, self.af)).map(|s| [s.x - s.w / 2.0, s.y - s.h / 2.0, s.x + s.w / 2.0, s.y + s.h / 2.0]);
+        match b { Some(b) => {
+            // when the shape is cut off by the edge of the part that was looked at, a larger part is used
+            let (mut b, mut o) = (b, vec![]); for turn in 0..3 { o = self.cut_out(b, 0.2); if turn == 2 { break; } let (w, h) = (self.pic.w as f32, self.pic.h as f32); let m = ((b[2] - b[0]) * w).max((b[3] - b[1]) * h) * 0.2; let e = [(b[0] - m / w).max(0.0), (b[1] - m / h).max(0.0), (b[2] + m / w).min(1.0), (b[3] + m / h).min(1.0)]; let at = |x: f32, y: f32| super::maps::sample(&o, self.w, self.h, x, y); let (dx, dy) = ((e[2] - e[0]) * 0.02, (e[3] - e[1]) * 0.02);
+                let hit = |f: &dyn Fn(f32) -> f32| (0..200).filter(|i| f(*i as f32 / 199.0) > 0.35).count() > 3; let side = [e[0] > 0.0 && hit(&|t| at(e[0] + dx, e[1] + t * (e[3] - e[1]))), e[1] > 0.0 && hit(&|t| at(e[0] + t * (e[2] - e[0]), e[1] + dy)), e[2] < 1.0 && hit(&|t| at(e[2] - dx, e[1] + t * (e[3] - e[1]))), e[3] < 1.0 && hit(&|t| at(e[0] + t * (e[2] - e[0]), e[3] - dy))]; if !side.iter().any(|x| *x) { break; } let (gw, gh) = ((b[2] - b[0]) * 0.45, (b[3] - b[1]) * 0.45); if side[0] { b[0] = (b[0] - gw).max(0.0); } if side[1] { b[1] = (b[1] - gh).max(0.0); } if side[2] { b[2] = (b[2] + gw).min(1.0); } if side[3] { b[3] = (b[3] + gh).min(1.0); } } o } None => self.cut_out([0.0, 0.0, 1.0, 1.0], 0.0) } }) }
+    /// The thing inside a box. `more`: border around the box that the network may also look at.
+    fn cut_out(&self, b: [f32; 4], more: f32) -> Vec<f32> {
+        let (w, h) = (self.pic.w as f32, self.pic.h as f32); let m = ((b[2] - b[0]) * w).max((b[3] - b[1]) * h) * more; let x0 = (b[0] * w - m).max(0.0) as usize; let y0 = (b[1] * h - m).max(0.0) as usize; let x1 = ((b[2] * w + m) as usize).clamp(x0 + 8, self.pic.w.max(x0 + 8)).min(self.pic.w); let y1 = ((b[3] * h + m) as usize).clamp(y0 + 8, self.pic.h.max(y0 + 8)).min(self.pic.h);
+        let mut o = vec![0f32; self.w * self.h]; if x1 < x0 + 8 || y1 < y0 + 8 { return o; } let c = crate::edit::crop(&self.pic, x0, y0, x1 - x0, y1 - y0); let Some((n, v)) = shape(&c) else { return o };
+        let (cw, ch) = ((x1 - x0) as f32 / w, (y1 - y0) as f32 / h); let (bx, by) = (x0 as f32 / w, y0 as f32 / h);
+        o.par_chunks_mut(self.w).enumerate().for_each(|(y, r)| for (x, q) in r.iter_mut().enumerate() { let (u, t) = (((x as f32 + 0.5) / self.w as f32 - bx) / cw, ((y as f32 + 0.5) / self.h as f32 - by) / ch); if (0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&t) { *q = super::maps::sample(&v, n, n, u, t); } });
+        o
+    }
+    /// The sky: starts at the upper edge and grows over calm areas of similar colour.
+    pub fn sky(&self) -> Soft { self.once("sky".into(), || {
+        let lab = Lab::new(); let (w, h) = (200usize, (200 * self.pic.h / self.pic.w.max(1)).clamp(20, 400)); let s = self.pic.resized_with(w, h, fast_image_resize::FilterType::Box); let to = super::colour::mul(&super::colour::inv(&super::colour::R2020_XYZ), &super::colour::SRGB_XYZ);
+        let c: Vec<[f32; 3]> = s.px.chunks_exact(4).map(|p| lab.from(super::colour::app(&to, [p[0], p[1], p[2]].map(|v| super::colour::eotf(v as f32 / 255.0))))).collect(); let d = |a: [f32; 3], b: [f32; 3]| ((a[0] - b[0]).powi(2) * 0.6 + ((a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)) * 6.0).sqrt();
+        let rough: Vec<f32> = (0..w * h).map(|i| { let (x, y) = (i % w, i / w); let mut m = 0f32; for (dx, dy) in [(1, 0), (0, 1)] { if x + dx < w && y + dy < h { m = m.max(d(c[i], c[(y + dy) * w + x + dx])); } } m }).collect(); let soft = super::maps::boxed(&rough, w, h, 1);
+        let sky = |p: [f32; 3]| p[0] > 0.42 && p[2] < 0.05 && p[1] < 0.05 && !(p[1] < -0.012 && p[2] > -0.012); let mut on = vec![false; w * h]; let mut q = std::collections::VecDeque::new(); let mut start = vec![0usize; w * h]; for y in 0..2 { for x in 0..w { let i = y * w + x; if soft[i] < 0.02 && sky(c[i]) { on[i] = true; start[i] = i; q.push_back(i); } } }
+        while let Some(i) = q.pop_front() { let (x, y) = (i % w, i / w); for (dx, dy) in [(1isize, 0isize), (-1, 0), (0, 1), (0, -1)] { let (a, b) = (x as isize + dx, y as isize + dy); if a < 0 || b < 0 || a >= w as isize || b >= h as isize { continue; } let j = b as usize * w + a as usize; if on[j] || soft[j] > 0.045 || d(c[i], c[j]) > 0.05 || d(c[start[i]], c[j]) > 0.42 || !sky(c[j]) { continue; } on[j] = true; start[j] = start[i]; q.push_back(j); } }
+        let v: Vec<f32> = on.iter().map(|b| *b as u8 as f32).collect(); if v.iter().sum::<f32>() < (w * h) as f32 * 0.015 { return vec![0.0; self.w * self.h]; }
+        (0..self.w * self.h).into_par_iter().map(|i| super::maps::sample(&v, w, h, ((i % self.w) as f32 + 0.5) / self.w as f32, ((i / self.w) as f32 + 0.5) / self.h as f32)).collect() }) }
+    fn faces(&self) -> Vec<([f32; 4], [[f32; 2]; 5])> { know::face_marks(&self.pic) }
+    fn skin(&self) -> Soft { self.once("skin".into(), || { let lab = Lab::new(); let f = self.faces(); let mut o = vec![0f32; self.w * self.h]; let to = super::colour::mul(&super::colour::inv(&super::colour::R2020_XYZ), &super::colour::SRGB_XYZ); let at = |x: usize, y: usize| { let p = self.pic.at(x.min(self.pic.w - 1), y.min(self.pic.h - 1)); lab.from(super::colour::app(&to, [p[0], p[1], p[2]].map(|v| super::colour::eotf(v as f32 / 255.0)))) };
+        for (b, k) in f { let mut s = [0f32; 3]; let mut n = 0.0; for (a, c) in [(0, 2), (1, 2), (2, 2)] { let (x, y) = ((k[a][0] * 0.45 + k[c][0] * 0.55), (k[a][1] * 0.35 + k[c][1] * 0.65)); let p = at((x * self.pic.w as f32) as usize, (y * self.pic.h as f32) as usize); for i in 0..3 { s[i] += p[i]; } n += 1.0; } let s = s.map(|x| x / n); let (cx, cy, rx, ry) = (b[0] + b[2] / 2.0, b[1] + b[3] * 0.5, b[2] * 0.68, b[3] * 0.68);
+            for y in ((cy - ry) * self.h as f32).max(0.0) as usize..(((cy + ry) * self.h as f32) as usize).min(self.h) { for x in ((cx - rx) * self.w as f32).max(0.0) as usize..(((cx + rx) * self.w as f32) as usize).min(self.w) { let (u, v) = ((x as f32 + 0.5) / self.w as f32, (y as f32 + 0.5) / self.h as f32); let r = ((u - cx) / rx).hypot((v - cy) / ry); let p = at((u * self.pic.w as f32) as usize, (v * self.pic.h as f32) as usize); let d = ((p[1] - s[1]).powi(2) + (p[2] - s[2]).powi(2)).sqrt() + (s[0] - p[0]).max(0.0) * 0.12; let mut m = (1.0 - step(0.75, 1.0, r)) * (1.0 - step(0.03, 0.065, d)); for i in [0, 1] { let e = ((u - k[i][0]) * self.w as f32).hypot((v - k[i][1]) * self.h as f32) / (b[2] * self.w as f32); m *= step(0.09, 0.15, e); } let q = &mut o[y * self.w + x]; *q = q.max(m); } } }
+        super::maps::boxed(&o, self.w, self.h, 1) }) }
+    fn eyes(&self) -> Soft { self.once("eyes".into(), || { let mut o = vec![0f32; self.w * self.h]; for (b, k) in self.faces() { let r = b[2] * self.w as f32 * 0.1; for e in &k[..2] { let (cx, cy) = (e[0] * self.w as f32, e[1] * self.h as f32); for y in (cy - r * 1.5).max(0.0) as usize..((cy + r * 1.5) as usize + 1).min(self.h) { for x in (cx - r * 1.5).max(0.0) as usize..((cx + r * 1.5) as usize + 1).min(self.w) { let d = (x as f32 + 0.5 - cx).hypot((y as f32 + 0.5 - cy) * 1.35) / r; let q = &mut o[y * self.w + x]; *q = q.max(1.0 - step(0.6, 1.25, d)); } } } } o }) }
+    fn one(&self, k: &Kind) -> Soft {
+        let (w, h) = (self.w, self.h); let long = w.max(h) as f32;
+        let each = |f: &(dyn Fn(f32, f32, usize) -> f32 + Sync)| -> Soft { Arc::new((0..w * h).into_par_iter().map(|i| f((i % w) as f32 + 0.5, (i / w) as f32 + 0.5, i)).collect()) };
+        match k {
+            Kind::Subject => self.subject(), Kind::Background => Arc::new(self.subject().iter().map(|x| 1.0 - x).collect()), Kind::Sky => self.sky(), Kind::Skin => self.skin(), Kind::Eyes => self.eyes(),
+            Kind::Object(b) => self.once(format!("{b:?}"), || self.cut_out([b[0].min(b[2]), b[1].min(b[3]), b[0].max(b[2]), b[1].max(b[3])], 0.04)),
+            Kind::Rect(b, soft) => { let (x0, x1, y0, y1) = (b[0].min(b[2]) * w as f32, b[0].max(b[2]) * w as f32, b[1].min(b[3]) * h as f32, b[1].max(b[3]) * h as f32); let s = (soft * 0.5 * (x1 - x0).min(y1 - y0)).max(1.0); each(&|x, y, _| step(-s * 0.5, s * 0.5, (x - x0).min(x1 - x).min(y - y0).min(y1 - y))) }
+            Kind::Circle(c, r, turn, soft) => { let (s, k) = turn.to_radians().sin_cos(); let (rx, ry) = ((r[0] * long).max(1.0), (r[1] * long).max(1.0)); let (cx, cy) = (c[0] * w as f32, c[1] * h as f32); let a = 1.0 - soft.clamp(0.02, 1.0); each(&|x, y, _| { let (x, y) = (x - cx, y - cy); 1.0 - step(a, 1.0, ((x * k + y * s) / rx).hypot((y * k - x * s) / ry)) }) }
+            Kind::Linear(a, b) => { let (ax, ay, bx, by) = (a[0] * w as f32, a[1] * h as f32, b[0] * w as f32, b[1] * h as f32); let (dx, dy) = (bx - ax, by - ay); let n = (dx * dx + dy * dy).max(1.0); each(&|x, y, _| 1.0 - step(0.0, 1.0, ((x - ax) * dx + (y - ay) * dy) / n)) }
+            Kind::Brush(l) => { let mut o = vec![0f32; w * h]; for s in l { let r = (s.size * long).max(0.7); let a = r * (1.0 - s.soft.clamp(0.02, 1.0)); let p: Vec<[f32; 2]> = s.pts.iter().map(|p| [p[0] * w as f32, p[1] * h as f32]).collect(); let mut t = vec![0f32; 0]; t.resize(w * h, 0.0); let two = |a: [f32; 2], b: [f32; 2]| (a, b); let seg: Vec<_> = if p.len() == 1 { vec![two(p[0], p[0])] } else { p.windows(2).map(|q| two(q[0], q[1])).collect() };
+                for (p, q) in seg { let (dx, dy) = (q[0] - p[0], q[1] - p[1]); let n = (dx * dx + dy * dy).max(1e-6); for y in (p[1].min(q[1]) - r).max(0.0) as usize..((p[1].max(q[1]) + r) as usize + 1).min(h) { for x in (p[0].min(q[0]) - r).max(0.0) as usize..((p[0].max(q[0]) + r) as usize + 1).min(w) { let (u, v) = (x as f32 + 0.5 - p[0], y as f32 + 0.5 - p[1]); let k = ((u * dx + v * dy) / n).clamp(0.0, 1.0); let d = (u - k * dx).hypot(v - k * dy); if d < r { let m = 1.0 - step(a, r, d); let o = &mut t[y * w + x]; *o = o.max(m); } } } }
+                for (o, t) in o.iter_mut().zip(&t) { *o = if s.erase { *o * (1.0 - t) } else { o.max(*t) }; } } Arc::new(o) }
+            Kind::Luma(a, b, s) => { let s = s.max(0.01) * 0.5; each(&|_, _, i| { let l = self.lum[i]; step(a - s, *a + 1e-4, l) * (1.0 - step(*b - 1e-4, b + s, l)) }) }
+            Kind::Color(c, r) => { let lab = Lab::new(); let (hx, cx) = (c[1].atan2(c[0]), c[0].hypot(c[1])); let to = super::colour::mul(&super::colour::inv(&super::colour::R2020_XYZ), &super::colour::SRGB_XYZ); let r = r.clamp(0.02, 1.0); each(&|x, y, _| { let p = self.pic.at(((x / w as f32 * self.pic.w as f32) as usize).min(self.pic.w - 1), ((y / h as f32 * self.pic.h as f32) as usize).min(self.pic.h - 1)); let l = lab.from(super::colour::app(&to, [p[0], p[1], p[2]].map(|v| super::colour::eotf(v as f32 / 255.0)))); let q = l[1].hypot(l[2]); let mut d = (l[2].atan2(l[1]) - hx).abs(); if d > std::f32::consts::PI { d = std::f32::consts::TAU - d; } let near = d * (q.min(cx) * 6.0).min(1.0) + (q - cx).abs() * 2.5; 1.0 - step(r * 0.5, r * 1.1, near) }) }
+        }
+    }
+    /// The finished mask, 0 to 1, as large as the maps.
+    pub fn mask(&self, m: &Mask) -> Vec<f32> {
+        let mut o: Option<Vec<f32>> = None;
+        for p in &m.parts { let v = self.one(&p.kind); let v: Vec<f32> = if p.invert { v.iter().map(|x| 1.0 - x).collect() } else { v.to_vec() }; o = Some(match o { None => if p.join == Join::Subtract { v.iter().map(|x| 1.0 - x).collect() } else { v }, Some(o) => o.iter().zip(&v).map(|(a, b)| match p.join { Join::Add => a.max(*b), Join::Subtract => a * (1.0 - b), Join::Overlap => a * b }).collect() }); }
+        let mut o = o.unwrap_or_else(|| vec![0.0; self.w * self.h]);
+        if m.edges { let r = (self.w.max(self.h) / 260).max(2); o = guided(&self.lum, &o, self.w, self.h, r, 4e-4).into_iter().map(|x| step(0.06, 0.94, x)).collect(); }
+        if m.invert { for x in &mut o { *x = 1.0 - *x; } } let k = m.amount / 100.0; if k != 1.0 { for x in &mut o { *x = (*x * k).clamp(0.0, 1.0); } } o
+    }
+}
+/// The better, larger network (ISNet, Apache-2.0) is used when its file is there; the small one (U2NetP, Apache-2.0) is inside the program.
+pub const BIG: &str = "subject-large.onnx";
+pub fn big_file() -> Option<std::path::PathBuf> { let mut l = vec![crate::store::data_dir().join(BIG)]; if let Ok(e) = std::env::current_exe() { if let Some(d) = e.parent() { l.insert(0, d.join(BIG)); } } l.into_iter().find(|p| p.is_file()) }
+static WANT_BIG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+pub fn use_big(on: bool) { WANT_BIG.store(on, std::sync::atomic::Ordering::Relaxed); }
+fn shape(c: &Pic) -> Option<(usize, Vec<f32>)> {
+    static S: OnceLock<Option<know::Net>> = OnceLock::new(); static B: OnceLock<Option<know::Net>> = OnceLock::new();
+    let big = if WANT_BIG.load(std::sync::atomic::Ordering::Relaxed) && big_file().is_some() { B.get_or_init(|| know::load(&std::fs::read(big_file()?).ok()?, [1, 3, 1024, 1024])).as_ref() } else { None };
+    let (net, n, mean, dev) = match big { Some(b) => (b, 1024, [0.5; 3], [1.0; 3]), None => (S.get_or_init(|| know::load(include_bytes!("../../assets/shape.onnx"), [1, 3, 320, 320])).as_ref()?, 320, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]) };
+    let s = c.resized_with(n, n, fast_image_resize::FilterType::Bilinear); let top = s.px.chunks_exact(4).flat_map(|p| p[..3].iter()).copied().max().unwrap_or(255).max(1) as f32; let mut d = vec![0f32; 3 * n * n]; for (i, p) in s.px.chunks_exact(4).enumerate() { for k in 0..3 { d[k * n * n + i] = (p[k] as f32 / top - mean[k]) / dev[k]; } }
+    let o = know::run(net, [1, 3, n, n], &d)?; let v = o.into_iter().next().filter(|v| v.len() == n * n)?; let (a, b) = v.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x))); Some((n, v.into_iter().map(|x| (x - a) / (b - a).max(1e-6)).collect()))
+}

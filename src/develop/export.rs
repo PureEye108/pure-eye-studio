@@ -1,0 +1,36 @@
+//! Writes the finished photos, one or many.
+use super::{colour::Space, pipe, settings::Settings, Doc};
+use crate::{decode::Pic, meta, save};
+use std::path::{Path, PathBuf};
+#[derive(Clone, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Options { pub format: String, pub quality: u8, pub space: Space, /// long side in pixels, 0 = full size
+    pub long: usize, /// largest file size in KB for JPEG, 0 = no limit
+    pub limit: usize, pub folder: String, /// {name}, {n}, {date}
+    pub name: String, pub info: bool, pub mark: String, pub logo: String, pub mark_place: usize, pub mark_size: f32, pub mark_strength: f32, pub crisp: bool }
+impl Default for Options { fn default() -> Self { Options { format: "jpg".into(), quality: 92, space: Space::Srgb, long: 0, limit: 0, folder: String::new(), name: "{name}".into(), info: true, mark: String::new(), logo: String::new(), mark_place: 8, mark_size: 3.0, mark_strength: 70.0, crisp: true } } }
+pub const FORMATS: [(&str, &str); 4] = [("jpg", "JPEG"), ("tif", "TIFF 16 bit"), ("png", "PNG"), ("webp", "WebP")];
+pub fn target(p: &Path, o: &Options, n: usize) -> PathBuf { let d = if o.folder.trim().is_empty() { p.parent().unwrap_or(Path::new(".")).join("Finished") } else { o.folder.trim().into() }; let t = meta::date_parts(meta::read(p).taken); let name = o.name.replace("{name}", &p.file_stem().unwrap_or_default().to_string_lossy()).replace("{n}", &format!("{:03}", n + 1)).replace("{date}", &format!("{:04}-{:02}-{:02}", t[0], t[1], t[2])); let name = super::presets::clean(&name); d.join(format!("{}.{}", if name.is_empty() { "photo".into() } else { name }, o.format)) }
+/// Writes one photo; never over an existing file. Returns where it is.
+pub fn one(d: &mut Doc, s: &Settings, from: &Path, o: &Options, n: usize, tell: impl FnMut(f32) -> bool) -> Result<PathBuf, String> {
+    d.prepare(s); if let Some(e) = d.lut_error() { return Err(format!("colour table: {e}")); } let (fw, fh) = d.size(s); let k = if o.long > 0 { (o.long as f32 / fw.max(fh) as f32).min(1.0) } else { 1.0 }; let (w, h) = (((fw as f32 * k).round() as usize).max(1), ((fh as f32 * k).round() as usize).max(1)); if o.format == "webp" && w.max(h) > 16383 { return Err("WebP allows at most 16383 pixels".into()); }
+    let to = target(from, o, n); std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| format!("{}: {e}", to.parent().unwrap().display()))?; let deep = o.format == "tif"; let mut px8: Vec<u8> = Vec::with_capacity(if deep { 0 } else { w * h * 4 }); let mut px16: Vec<u16> = Vec::with_capacity(if deep { w * h * 3 } else { 0 });
+    let j = d.job(s, o.space); let ok = pipe::full(&j, w, h, tell, |y, r| if deep { for c in r { for v in c { px16.push((v * 65535.0 + 0.5) as u16); } } } else {
+        // a very little noise hides steps in soft skies
+        for (i, c) in r.iter().enumerate() { let q = i + y * w; let mut e = (q as u32).wrapping_mul(0x9E3779B1); e ^= e >> 15; e = e.wrapping_mul(0x85EBCA77); let e = (e >> 16) as f32 / 65536.0; for v in c { px8.push((v * 255.0 + 0.25 + e * 0.5) as u8); } px8.push(255); } }); if !ok { return Err("stopped".into()); }
+    let to = save::free_name(&to); let icc = o.space.icc().ok_or("colour profile")?;
+    let data = if deep { if !o.mark.is_empty() || !o.logo.is_empty() { let mut p = Pic { w, h, px: px16.chunks_exact(3).flat_map(|c| [(c[0] >> 8) as u8, (c[1] >> 8) as u8, (c[2] >> 8) as u8, 255]).collect() }; let old = p.px.clone(); mark(&mut p, o)?; for (i, (a, b)) in p.px.chunks_exact(4).zip(old.chunks_exact(4)).enumerate() { if a != b { for k in 0..3 { px16[i * 3 + k] = a[k] as u16 * 257; } } } } tiff16(&px16, w, h, &icc)? }
+    else { let mut p = Pic { w, h, px: px8 }; if o.crisp && k < 0.95 { p = crate::edit::sharpen(&p, 0.35, 0.6); } mark(&mut p, o)?; let mut q = o.quality.clamp(30, 100); loop { let v = encode(&p, o, q, from, &icc)?; if o.format != "jpg" || o.limit == 0 || v.len() <= o.limit * 1024 || q <= 35 { break v; } q -= 5; } };
+    meta::replace_file(&to, &data, false)?; Ok(to)
+}
+fn encode(p: &Pic, o: &Options, q: u8, from: &Path, icc: &[u8]) -> Result<Vec<u8>, String> { let v = save::encode(p, &save::SaveOpt { format: o.format.clone(), quality: q, keep_info: o.info }, Some(from))?; match o.format.as_str() { "jpg" if o.space != Space::Srgb => meta::edit_jpeg(&v, &meta::JpegEdit { icc: Some(Some(icc.to_vec())), ..Default::default() }), "png" => Ok(png_icc(&v, icc)), "webp" if o.space != Space::Srgb => Err("WebP: only sRGB".into()), _ => Ok(v) } }
+/// Puts the colour profile into a PNG file, after its first block.
+fn png_icc(v: &[u8], icc: &[u8]) -> Vec<u8> { let mut b = b"iCCPICC\0\0".to_vec(); let mut z = vec![0x78, 0x01]; let mut c = icc.chunks(65535).peekable(); while let Some(p) = c.next() { z.push(c.peek().is_none() as u8); z.extend((p.len() as u16).to_le_bytes()); z.extend((!(p.len() as u16)).to_le_bytes()); z.extend(p); } let (mut x, mut y) = (1u32, 0u32); for d in icc { x = (x + *d as u32) % 65521; y = (y + x) % 65521; } z.extend((y << 16 | x).to_be_bytes()); b.extend(z); let mut crc = !0u32; for d in &b { crc ^= *d as u32; for _ in 0..8 { crc = if crc & 1 == 1 { crc >> 1 ^ 0xEDB88320 } else { crc >> 1 }; } } let mut o = v[..33].to_vec(); o.extend(((b.len() - 4) as u32).to_be_bytes()); o.extend(&b); o.extend((!crc).to_be_bytes()); o.extend(&v[33..]); o }
+fn tiff16(px: &[u16], w: usize, h: usize, icc: &[u8]) -> Result<Vec<u8>, String> { use tiff::{encoder::{colortype::RGB16, TiffEncoder}, tags::Tag}; let mut b = std::io::Cursor::new(vec![]); { let mut t = TiffEncoder::new(&mut b).map_err(|e| e.to_string())?; let mut i = t.new_image::<RGB16>(w as u32, h as u32).map_err(|e| e.to_string())?; i.encoder().write_tag(Tag::IccProfile, icc).map_err(|e| e.to_string())?; i.write_data(px).map_err(|e| e.to_string())?; } Ok(b.into_inner()) }
+/// Name or logo on the photo.
+fn mark(p: &mut Pic, o: &Options) -> Result<(), String> {
+    let margin = p.w.max(p.h) / 60; if !o.logo.trim().is_empty() { let l = crate::decode::open(Path::new(o.logo.trim()), 0, false).map_err(|e| format!("logo: {e}"))?.pic; let w = ((p.w as f32 * o.mark_size / 100.0 * 4.0) as usize).clamp(8, p.w); let l = l.resized(w, (l.h * w / l.w.max(1)).max(1)); let (x, y) = crate::edit::place(p, &l, o.mark_place, margin); crate::edit::paste(p, &l, x, y, o.mark_strength / 100.0); }
+    if !o.mark.trim().is_empty() { let t = crate::edit::text(o.mark.trim(), (p.w.max(p.h) as f32 * o.mark_size / 100.0 * 0.6).max(8.0), [255, 255, 255, 255], true, true); let (x, y) = crate::edit::place(p, &t, o.mark_place, margin); crate::edit::paste(p, &t, x, y, o.mark_strength / 100.0); } Ok(())
+}
+/// The look as a colour table for other programs. Only what is the same everywhere in the photo can be in it.
+pub fn cube(d: &Doc, s: &Settings, name: &str) -> String { let mut s2 = Settings { masks: vec![], spots: vec![], vignette: 0.0, grain: 0.0, glow: 0.0, ..s.clone() }; s2.adj.clarity = 0.0; s2.adj.texture = 0.0; s2.adj.dehaze = 0.0; s2.adj.highlights = 0.0; s2.adj.shadows = 0.0; s2.adj.whites = 0.0; s2.adj.blacks = 0.0; let v = pipe::table(d, &s2, 33); let mut t = format!("TITLE \"{}\"\nLUT_3D_SIZE 33\n", name.replace('"', "'")); for c in v { t += &format!("{:.6} {:.6} {:.6}\n", c[0], c[1], c[2]); } t }

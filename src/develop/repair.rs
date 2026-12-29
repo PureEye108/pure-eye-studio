@@ -1,0 +1,46 @@
+//! Takes spots, branches and other small things away, or copies one place to another.
+use super::{maps::level_for_maps, sensor::Level, settings::{Fix, Spot}};
+use rayon::prelude::*;
+use std::sync::Arc;
+
+/// Distance to a line of points.
+fn far(p: [f32; 2], l: &[[f32; 2]]) -> f32 { if l.len() == 1 { return (p[0] - l[0][0]).hypot(p[1] - l[0][1]); } l.windows(2).map(|w| { let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]); let t = (((p[0] - w[0][0]) * dx + (p[1] - w[0][1]) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0); (p[0] - w[0][0] - t * dx).hypot(p[1] - w[0][1] - t * dy) }).fold(f32::MAX, f32::min) }
+struct Area { x0: usize, y0: usize, w: usize, h: usize, a: Vec<f32> }
+fn area(s: &Spot, w: usize, h: usize, border: f32) -> Option<Area> {
+    let long = w.max(h) as f32; let r = (s.size * long).max(1.0); let l: Vec<[f32; 2]> = s.pts.iter().map(|p| [p[0] * w as f32, p[1] * h as f32]).collect(); if l.is_empty() { return None; } let m = r * (1.0 + border) + 2.0;
+    let b = |i: usize, n: usize| { let (a, z) = l.iter().fold((f32::MAX, f32::MIN), |(a, z), p| (a.min(p[i]), z.max(p[i]))); (((a - m).max(0.0) as usize).min(n), ((z + m).max(0.0) as usize + 1).min(n)) }; let ((x0, x1), (y0, y1)) = (b(0, w), b(1, h)); if x1 < x0 + 3 || y1 < y0 + 3 { return None; } let (aw, ah) = (x1 - x0, y1 - y0); let inner = r * (1.0 - s.soft.clamp(0.02, 0.98) * 0.6);
+    let mut a = vec![0f32; aw * ah]; a.par_chunks_mut(aw).enumerate().for_each(|(y, o)| for (x, o) in o.iter_mut().enumerate() { let d = far([(x0 + x) as f32 + 0.5, (y0 + y) as f32 + 0.5], &l); *o = 1.0 - super::colour::step(inner, r, d); }); Some(Area { x0, y0, w: aw, h: ah, a })
+}
+/// Looks for a place near the spot whose surroundings fit best. Done on the small level, the answer is a shift in parts of the photo.
+pub fn find(levels: &[Level], s: &Spot) -> [f32; 2] {
+    let l = &levels[level_for_maps(levels)]; let (w, h) = (l.w as isize, l.h as isize); let Some(a) = area(s, l.w, l.h, 0.8) else { return [0.05, 0.0] };
+    let g = |i: usize| l.px[i].map(|v| (v as f32).sqrt()); let mut ring = vec![]; let n = (a.w * a.h / 500).max(1); for (k, m) in a.a.iter().enumerate() { if *m == 0.0 && (k * 7919) % n == 0 { ring.push(((a.x0 + k % a.w) as isize, (a.y0 + k / a.w) as isize)); } } if ring.is_empty() { return [0.05, 0.0]; }
+    let small = a.w.min(a.h) as f32; let long = w.max(h) as f32; let mut try_: Vec<(isize, isize)> = vec![]; for r in 0..9 { let d = small * 0.75 + (small * 0.35 + long * 0.012) * r as f32; let m = 12 + r * 5; for k in 0..m { let t = k as f32 * std::f32::consts::TAU / m as f32; try_.push(((t.cos() * d) as isize, (t.sin() * d) as isize)); } }
+    // the new place must lie inside the photo and not touch the spot itself
+    let hit: Vec<(isize, isize)> = a.a.iter().enumerate().filter(|(k, m)| **m > 0.5 && k % 13 == 0).map(|(k, _)| ((a.x0 + k % a.w) as isize, (a.y0 + k / a.w) as isize)).collect(); let on = |x: isize, y: isize| { let (x, y) = (x - a.x0 as isize, y - a.y0 as isize); x >= 0 && y >= 0 && x < a.w as isize && y < a.h as isize && a.a[(y * a.w as isize + x) as usize] > 0.0 };
+    let score = |d: &(isize, isize)| -> f32 { let mut e = 0.0; let mut n = 0.0; for (x, y) in &ring { let (u, v) = (x + d.0, y + d.1); if u < 0 || v < 0 || u >= w || v >= h { return f32::MAX; } let (p, q) = (g((y * w + x) as usize), g((v * w + u) as usize)); e += (0..3).map(|i| (p[i] - q[i]).powi(2)).sum::<f32>().min(900.0); n += 1.0; } for (x, y) in &hit { let (u, v) = (x + d.0, y + d.1); if u < 0 || v < 0 || u >= w || v >= h || on(u, v) { return f32::MAX; } } e / n * (1.0 + 0.15 * (d.0 as f32).hypot(d.1 as f32) / long * 10.0) };
+    let b = try_.par_iter().map(|d| (score(d), *d)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap(); let mut b = if b.0 == f32::MAX { (f32::MAX, (small as isize, 0)) } else { b }; for st in [4isize, 2, 1] { for _ in 0..4 { let c = [(st, 0), (-st, 0), (0, st), (0, -st)].map(|o| { let d = (b.1.0 + o.0, b.1.1 + o.1); (score(&d), d) }); if let Some(c) = c.iter().min_by(|a, b| a.0.total_cmp(&b.0)).filter(|c| c.0 < b.0) { b = *c; } else { break; } } }
+    [b.1.0 as f32 / w as f32, b.1.1 as f32 / h as f32]
+}
+/// Fills the unknown places (weight 0) smoothly from their surroundings.
+fn fill(v: &mut Vec<[f32; 4]>, w: usize, h: usize) {
+    if w <= 1 && h <= 1 { return; } let (nw, nh) = (w.div_ceil(2), h.div_ceil(2)); let mut s = vec![[0f32; 4]; nw * nh]; for y in 0..h { for x in 0..w { let p = v[y * w + x]; let o = &mut s[y / 2 * nw + x / 2]; for i in 0..3 { o[i] += p[i] * p[3]; } o[3] += p[3]; } } for o in &mut s { if o[3] > 0.0 { for i in 0..3 { o[i] /= o[3]; } o[3] = o[3].min(1.0); } }
+    if s.iter().any(|o| o[3] == 0.0) || nw * nh > 1 { fill(&mut s, nw, nh); }
+    for y in 0..h { for x in 0..w { let k = v[y * w + x][3]; if k >= 1.0 { continue; } let (fx, fy) = ((x as f32 - 0.5) / 2.0, (y as f32 - 0.5) / 2.0); let (i, j) = (fx.floor(), fy.floor()); let (a, b) = (fx - i, fy - j); let g = |i: f32, j: f32| s[(j.clamp(0.0, nh as f32 - 1.0) as usize) * nw + i.clamp(0.0, nw as f32 - 1.0) as usize]; let (p, q, r, t) = (g(i, j), g(i + 1.0, j), g(i, j + 1.0), g(i + 1.0, j + 1.0)); let o = &mut v[y * w + x]; for c in 0..3 { let e = (p[c] * (1.0 - a) + q[c] * a) * (1.0 - b) + (r[c] * (1.0 - a) + t[c] * a) * b; o[c] = o[c] * k + e * (1.0 - k); } o[3] = 1.0; } }
+}
+/// A copy of the level with all repairs.
+pub fn repaired(l: &Level, spots: &[Spot]) -> Level {
+    if spots.is_empty() { return l.clone(); } let mut px = l.px.as_ref().clone(); let (w, h) = (l.w, l.h);
+    for s in spots { let Some(a) = area(s, w, h, 0.25) else { continue }; let d = s.from.unwrap_or([0.05, 0.0]); let (dx, dy) = ((d[0] * w as f32).round() as isize, (d[1] * h as f32).round() as isize);
+        let src: Vec<[f32; 3]> = (0..a.w * a.h).into_par_iter().map(|k| { let (x, y) = (((a.x0 + k % a.w) as isize + dx).clamp(0, w as isize - 1) as usize, ((a.y0 + k / a.w) as isize + dy).clamp(0, h as isize - 1) as usize); px[y * w + x].map(|v| (v as f32).sqrt()) }).collect();
+        let mut diff: Vec<[f32; 4]> = vec![]; if s.kind != Fix::Clone { diff = (0..a.w * a.h).map(|k| { let p = px[(a.y0 + k / a.w) * w + a.x0 + k % a.w].map(|v| (v as f32).sqrt()); if a.a[k] == 0.0 { [p[0] - src[k][0], p[1] - src[k][1], p[2] - src[k][2], 1.0] } else { [0.0; 4] } }).collect(); if diff.iter().any(|d| d[3] > 0.0) { fill(&mut diff, a.w, a.h); } }
+        for y in 0..a.h { for x in 0..a.w { let k = y * a.w + x; let m = a.a[k]; if m == 0.0 { continue; } let o = &mut px[(a.y0 + y) * w + a.x0 + x]; for c in 0..3 { let n = (src[k][c] + if diff.is_empty() { 0.0 } else { diff[k][c] }).max(0.0).powi(2); o[c] = (o[c] as f32 * (1.0 - m) + n * m).clamp(0.0, 65535.0) as u16; } } }
+    } Level { w, h, px: Arc::new(px) }
+}
+#[cfg(test)] mod tests {
+    use super::*;
+    #[test] fn a_spot_disappears() {
+        let (w, h) = (400, 300); let back = |x: usize, y: usize| [(4000 + x * 12) as u16, (5000 + y * 9) as u16, 6000]; let mut v: Vec<[u16; 3]> = (0..w * h).map(|i| back(i % w, i / w)).collect(); for y in 140..152 { for x in 200..212 { v[y * w + x] = [100, 200, 60000]; } } let l = Level { w, h, px: Arc::new(v) };
+        let mut s = Spot { kind: Fix::Remove, pts: vec![[206.0 / 400.0, 146.0 / 300.0]], size: 14.0 / 400.0, soft: 0.3, from: None }; s.from = Some(find(&[l.clone()], &s)); let o = repaired(&l, &[s]); let mut worst = 0; for y in 130..162 { for x in 190..222 { for c in 0..3 { worst = worst.max(o.px[y * w + x][c].abs_diff(back(x, y)[c])); } } } assert!(worst < 260, "{worst}"); assert_eq!(o.px[10], l.px[10]);
+    }
+}

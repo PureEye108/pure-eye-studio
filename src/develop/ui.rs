@@ -1,0 +1,115 @@
+//! The window part of the editor: `Editor::show` draws tools, picture and settings. The program around it (list of files, menus) stays outside, so it also fits into the photo viewer.
+use super::{ai, colour, geo::{self, Geo}, mask, pipe::View, presets, settings::{self, *}, words, Doc};
+use crate::{decode::Pic, lang::{self, t}, ui::style::{self, ic}};
+use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke as Line, TextureHandle, Ui};
+use std::{path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering::SeqCst}, mpsc, Arc}, time::{Duration, Instant}};
+#[path = "ui_panels.rs"] mod panels; #[path = "ui_canvas.rs"] mod canvas; #[path = "ui_work.rs"] mod work;
+use work::{Ask, Tell}; pub use panels::groups;
+
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Tab { Light, Crop, Masks, Repair, Talk }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Tool { None, Grey, Brush, Rect, Circle, Linear, Object, Colour, Repair, Level, Sample }
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)] pub enum Scope { Histogram, Wave, Parade, Vector }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Compare { Off, Split, Beside, Before }
+/// What the user likes, kept for the next start by the program around.
+#[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)] #[serde(default)]
+pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope, pub warn: bool, pub grid: bool, pub left: bool, pub big_net: bool, pub brush: f32, pub soft: f32, pub groups: [bool; 9], pub overlay: u8, /// which parts of the panel are open
+    pub open: u16 }
+impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111 } } }
+struct Photo { w: usize, h: usize, wb: [f32; 2], raw: bool, learned: bool, info: String, fringe: [f32; 2] }
+struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
+#[derive(Clone)] struct Line_ { me: bool, text: String }
+pub struct Editor {
+    pub likes: Likes, pub path: Option<PathBuf>, photo: Option<Photo>, pub error: Option<String>, pub set: Settings, saved: Saved, dirty: Option<Instant>, /// (name of the step, settings after it)
+    past: Vec<(String, Settings)>, at: usize, last: Settings, step: String,
+    ask: mpsc::Sender<Ask>, tell: mpsc::Receiver<Tell>, serial: Arc<AtomicU64>, pub tab: Tab, tool: Tool, zoom: Option<f32>, mid: [f32; 2], shown: Option<Shown>, base: Option<Shown>, before: Option<Shown>, first: Option<TextureHandle>, compare: Compare, split: f32,
+    scope: Option<TextureHandle>, sent: Option<(Settings, View, bool, Vec<[f32; 2]>, bool)>, sent_before: Option<(Settings, View)>, wait: u32, mask: usize, map: Option<(TextureHandle, usize)>, map_for: Option<Mask>, part_join: Join, line: Vec<[f32; 2]>, grab: Option<canvas::Grab>, spot: Option<usize>, fix: Fix,
+    curve: usize, hsl: usize, looks: Vec<(String, Settings, Option<TextureHandle>)>, preview: Option<Settings>, own: Vec<(String, PathBuf, Settings)>, strength: f32, name: String, pub clip: Option<Settings>, chat: Vec<Line_>, wish: String, models: Option<Result<Vec<ai::Model>, String>>, busy_ai: Option<Instant>, busy: Option<&'static str>, pub notes: Vec<(String, bool)>, pub fetch: Option<Arc<super::fetch::Progress>>, pub want_export: bool, pub small: Option<(PathBuf, Pic)>, menu_name: Option<(usize, String)>, ms: u64, part: Option<&'static str>, /// the settings when the photo was opened, and those of the photo before
+    opened: Settings, pub previous: Option<Settings>, samples: Vec<[f32; 2]>, sampled: Vec<[u8; 3]>, /// the user wants an AI on this computer; the program around gets it and tells how far it is (step, share)
+    pub want_ai: bool, pub getting: Option<(u8, f32)>, /// a finished larger picture of this photo was put away for quick looking
+    pub fresh: Vec<PathBuf>, pub leave: bool, worked: bool, next: Option<PathBuf>, opened_at: Instant, ctx: egui::Context,
+}
+impl Editor {
+    pub fn new(ctx: &egui::Context, likes: Likes) -> Editor {
+        let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_big(likes.big_net);
+        Editor { likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], wish: String::new(), models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, getting: None, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
+    }
+    pub fn note(&mut self, s: impl Into<String>, bad: bool) { self.notes.push((s.into(), bad)); }
+    /// Opens a photo. The one before is saved first.
+    pub fn open(&mut self, p: &Path) {
+        if self.path.as_deref() == Some(p) && self.error.is_none() { return; } self.keep(); ai::STOP.store(true, SeqCst); self.busy_ai = None; if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later();
+        self.saved = settings::load(p).unwrap_or(Saved { app: String::new(), now: 0, versions: vec![(String::new(), Settings::default())] }); self.set = self.saved.versions[self.saved.now].1.clone(); self.last = self.set.clone(); self.opened = self.set.clone(); self.worked = false; self.samples.clear(); self.sampled.clear(); self.past = vec![(t("Opened").into(), self.set.clone())]; self.at = 0; self.dirty = None;
+        self.path = Some(p.into()); self.photo = None; self.error = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.sent = None; self.sent_before = None; self.map = None; self.map_for = None; self.zoom = None; self.mid = [0.5; 2]; self.mask = 0; self.spot = None; self.line.clear(); self.grab = None; self.looks.clear(); self.preview = None; self.chat.clear(); self.busy = None; self.tool = Tool::None; if self.compare != Compare::Off { self.compare = Compare::Off; }
+        self.serial.fetch_add(1, SeqCst); self.wait = 0; let _ = self.ask.send(Ask::Open(p.into(), old));
+    }
+    /// Leaves the photo: everything is saved and the memory is given back.
+    pub fn close(&mut self) { self.keep(); ai::STOP.store(true, SeqCst); if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later(); self.serial.fetch_add(1, SeqCst); let _ = self.ask.send(Ask::Close(old)); self.path = None; self.photo = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.map = None; }
+    fn for_later(&mut self) -> Option<Settings> { (std::mem::take(&mut self.worked) && self.photo.is_some() && self.set != Settings::default()).then(|| self.set.clone()) }
+    /// Something to look at until the photo is opened.
+    pub fn stand_in(&mut self, t: TextureHandle) { if self.photo.is_none() && self.first.is_none() { self.first = Some(t); } }
+    /// Prepares the photo that probably comes next, once for every photo.
+    pub fn ahead(&mut self, p: &Path) { if self.photo.is_some() && self.next.as_deref() != Some(p) && self.opened_at.elapsed() > Duration::from_millis(700) { self.next = Some(p.into()); let _ = self.ask.send(Ask::Ahead(p.into())); } }
+    fn look_for_ai(&mut self) { if self.likes.use_ai == Some(true) && !matches!(&self.models, Some(Ok(l)) if !l.is_empty()) { let _ = self.ask.send(Ask::Models); } }
+    /// The program around has set up an AI.
+    pub fn ai_is_there(&mut self) { self.likes.use_ai = Some(true); self.models = None; let _ = self.ask.send(Ask::Models); }
+    /// Writes the settings beside the photo.
+    pub fn keep(&mut self) { if self.dirty.take().is_none() { return; } self.worked = true; let Some(p) = self.path.clone() else { return }; self.saved.app = format!("Pure Raw {}", env!("CARGO_PKG_VERSION")); let n = self.saved.now; self.saved.versions[n].1 = self.set.clone(); if let Err(e) = settings::save(&p, &self.saved) { self.note(format!("{}: {e}", t("The settings could not be saved")), true); } if let Some(s) = &self.base { let _ = s; let _ = self.ask.send(Ask::Small(self.set.clone())); } }
+    /// A finished step: goes into the list for undo.
+    fn done(&mut self, what: &str) { if self.set == self.last { return; } self.past.truncate(self.at + 1); let same = self.past.last().is_some_and(|p| p.0 == what) && self.step == what && self.past.len() > 1; if same { self.past.last_mut().unwrap().1 = self.set.clone(); } else { self.past.push((what.into(), self.set.clone())); if self.past.len() > 200 { self.past.remove(0); } } self.at = self.past.len() - 1; self.last = self.set.clone(); self.step = what.into(); self.dirty = Some(Instant::now()); }
+    fn go(&mut self, i: usize) { if let Some(p) = self.past.get(i) { self.at = i; self.set = p.1.clone(); self.last = self.set.clone(); self.step.clear(); self.dirty = Some(Instant::now()); self.mask = self.mask.min(self.set.masks.len().saturating_sub(1)); self.spot = None; } }
+    pub fn undo(&mut self) { if self.at > 0 { self.go(self.at - 1); } } pub fn redo(&mut self) { if self.at + 1 < self.past.len() { self.go(self.at + 1); } }
+    pub fn use_settings(&mut self, s: Settings, what: &str) { self.set = s; self.step.clear(); self.done(what); }
+    pub fn copy(&mut self) { self.clip = Some(self.set.clone()); self.note(t("Settings copied"), false); }
+    pub fn paste(&mut self) { if let Some(c) = self.clip.clone() { let mut s = self.set.clone(); s.take(&c, &self.likes.groups); self.use_settings(s, t("Settings pasted")); } }
+    fn version(&mut self, n: usize) { if n == self.saved.now || n >= self.saved.versions.len() { return; } let o = self.saved.now; self.saved.versions[o].1 = self.set.clone(); self.saved.now = n; self.set = self.saved.versions[n].1.clone(); self.last = self.set.clone(); self.past = vec![(t("Opened").into(), self.set.clone())]; self.at = 0; self.dirty = Some(Instant::now()); }
+    fn start(&mut self, what: &'static str, a: Ask) { self.busy = Some(what); let _ = self.ask.send(a); }
+    fn listen(&mut self) {
+        while let Ok(m) = self.tell.try_recv() { match m {
+            Tell::First(n, p) if n == self.serial.load(SeqCst) => { self.first = Some(tex(&self.ctx, "first", &p)); }
+            Tell::Opened(n, r) if n == self.serial.load(SeqCst) => match r { Ok(o) => { self.opened_at = Instant::now(); self.photo = Some(Photo { w: o.w, h: o.h, wb: o.wb, raw: o.raw, learned: o.learned, info: o.info, fringe: o.fringe }); } Err(e) => self.error = Some(e) },
+            Tell::Shown { n, pic, view, kind, scope, ms, points } if n == self.serial.load(SeqCst) => { self.wait = self.wait.saturating_sub(1); let s = Shown { tex: tex(&self.ctx, "photo", &pic), at: view.at, whole: view.whole }; if kind == 1 { self.before = Some(s); } else { self.ms = ms; if !points.is_empty() { self.sampled = points; } if view.at == [0.0, 0.0, 1.0, 1.0] { self.base = Some(Shown { tex: s.tex.clone(), at: s.at, whole: s.whole }); } self.shown = Some(s); if let Some(p) = scope { self.scope = Some(tex(&self.ctx, "scope", &p)); } } }
+            Tell::Map(n, i, p) if n == self.serial.load(SeqCst) => self.map = Some((tex(&self.ctx, "mask", &p), i)),
+            Tell::New(n, r, what) if n == self.serial.load(SeqCst) => { self.busy = None; match r { Ok(s) => self.use_settings(*s, what), Err(e) => self.note(e, true) } }
+            Tell::Looks(n, l) if n == self.serial.load(SeqCst) => { self.busy = None; self.looks = l.into_iter().map(|(a, s, p)| { let x = tex(&self.ctx, "look", &p); (a, s, Some(x)) }).collect(); }
+            Tell::Picture(n, j, wish) if n == self.serial.load(SeqCst) => self.talk_now(j, wish),
+            Tell::Reply(n, r) if n == self.serial.load(SeqCst) => { self.busy_ai = None; match r { Ok(r) => { self.chat.push(Line_ { me: false, text: if r.say.is_empty() { t("Done.").into() } else { r.say } }); let asked = self.chat.iter().rev().find(|c| c.me).is_some_and(|c| c.text.contains('?') && c.text != t("Look at the photo. What could be better? Improve it gently.")); if r.changed && !asked { self.use_settings(r.set, t("AI helper")); } } Err(e) if e == "stopped" => {} Err(e) => self.chat.push(Line_ { me: false, text: format!("{} {e}", t("The AI could not answer:")) }) } }
+            Tell::Models(r) => { if let Ok(l) = &r { if !l.iter().any(|m| m.name == self.likes.model) { self.likes.model = l.first().map(|m| m.name.clone()).unwrap_or_default(); } } self.models = Some(r); }
+            Tell::Fresh(p) => self.fresh.push(p), Tell::Small(p, pic) => self.small = Some((p, pic)), Tell::Cube(r) => match r { Ok(p) => self.note(format!("{} {p}", t("Saved:")), false), Err(e) => self.note(e, true) },
+            _ => {} } }
+        if self.fetch.as_ref().is_some_and(|f| f.ended()) { let f = self.fetch.take().unwrap(); match f.result() { Ok(()) => { self.note(t("The better subject finder is ready."), false); mask::use_big(true); self.likes.big_net = true; let _ = self.ask.send(Ask::Forget); self.sent = None; self.map_for = None; } Err(e) => self.note(e, true) } }
+    }
+    fn wish(&mut self, text: String) {
+        let vi = lang::is_vi(); self.chat.push(Line_ { me: true, text: text.clone() }); let say = |e: &mut Editor, s: String| e.chat.push(Line_ { me: false, text: s });
+        match words::understand(&text, &self.set, vi) {
+            words::Wish::Set(s, l) => { self.use_settings(*s, t("Your wish")); say(self, format!("{} {}", t("Done:"), l.join(", "))); }
+            words::Wish::Undo => { self.undo(); say(self, t("One step back.").into()); } words::Wish::Reset => { self.reset(); say(self, t("All settings are back to the start.").into()); }
+            words::Wish::Auto if self.likes.use_ai != Some(true) => { self.start(t("Measuring the photo"), Ask::Auto(self.set.clone())); say(self, t("I measured the photo and set light and colour.").into()); }
+            words::Wish::Level => { self.start(t("Looking for the horizon"), Ask::Level(self.set.clone())); say(self, t("I look for the horizon.").into()); } words::Wish::Three => { self.start(t("Making three looks"), Ask::Three(self.set.clone())); say(self, t("Three looks are shown at the left. Click one.").into()); self.likes.left = true; } words::Wish::Export => { self.want_export = true; say(self, t("The export window is open.").into()); }
+            _ => if self.likes.use_ai == Some(true) { self.busy_ai = Some(Instant::now()); let _ = self.ask.send(Ask::Picture(self.set.clone(), text)); } else { say(self, t("I did not understand. Try for example: “sky darker”, “bird a little brighter”, “warmer”, “less noise”, “straighten”, “auto”.").into()); } }
+    }
+    fn talk_now(&mut self, j: Vec<u8>, wish: String) {
+        let m = match &self.models { Some(Ok(l)) => l.iter().find(|m| m.name == self.likes.model).cloned(), _ => None }; let Some(m) = m else { self.busy_ai = None; self.chat.push(Line_ { me: false, text: t("There is no AI on this computer yet. Click “Install the AI” above.").into() }); return };
+        let past: Vec<(bool, String)> = self.chat[..self.chat.len().saturating_sub(1)].iter().map(|c| (c.me, c.text.clone())).collect(); let (s, vi) = (self.set.clone(), lang::is_vi()); work::talk(self.serial.load(SeqCst), m, j, wish, past, s, vi, self.ask.clone());
+    }
+    fn reset(&mut self) { let s = Settings { crop: self.set.crop, angle: self.set.angle, turns: self.set.turns, flip: self.set.flip, flop: self.set.flop, ..Default::default() }; self.use_settings(if self.set == s { Settings::default() } else { s }, t("Reset")); }
+    fn keys(&mut self, ctx: &egui::Context) {
+        if ctx.wants_keyboard_input() { return; } let hit = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k)); let (n, c, s) = (Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT);
+        if hit(c | s, Key::Z) || hit(c, Key::Y) { self.redo(); } if hit(c, Key::Z) { self.undo(); } if hit(c | s, Key::C) { self.copy(); } if hit(c | s, Key::V) { self.paste(); } if hit(c | s, Key::E) || hit(c, Key::E) { self.want_export = true; }
+        if hit(n, Key::Backslash) { self.compare = if self.compare == Compare::Split { Compare::Off } else { Compare::Split }; } if hit(n, Key::Y) { self.compare = if self.compare == Compare::Beside { Compare::Off } else { Compare::Beside }; } if hit(n, Key::J) { self.likes.warn = !self.likes.warn; } if hit(n, Key::O) { self.likes.grid = !self.likes.grid; } if hit(n, Key::M) { self.likes.overlay = (self.likes.overlay + 1) % 3; }
+        if hit(n, Key::R) || hit(n, Key::C) { self.tab = if self.tab == Tab::Crop { Tab::Light } else { Tab::Crop }; self.tool = Tool::None; self.zoom = None; } if hit(n, Key::Z) || hit(n, Key::Space) { self.zoom = if self.zoom.is_some() { None } else { Some(1.0) }; } if hit(n, Key::F5) { self.look_at_it(); } if hit(n, Key::W) { self.tool = if self.tool == Tool::Grey { Tool::None } else { Tool::Grey }; }
+        if hit(n, Key::OpenBracket) { self.likes.brush = (self.likes.brush / 1.2).max(0.002); } if hit(n, Key::CloseBracket) { self.likes.brush = (self.likes.brush * 1.2).min(0.3); } if hit(n, Key::Enter) && self.tab == Tab::Crop { self.tab = Tab::Light; } if hit(n, Key::V) || hit(n, Key::Backspace) { self.leave = true; } if hit(n, Key::Escape) { if self.tool != Tool::None { self.tool = Tool::None; self.line.clear(); } else if self.tab == Tab::Crop { self.tab = Tab::Light; } else if self.zoom.is_some() || self.compare != Compare::Off { self.zoom = None; self.compare = Compare::Off; } else { self.leave = true; } } if hit(n, Key::Delete) && self.tab == Tab::Repair { if let Some(i) = self.spot.take().filter(|i| *i < self.set.spots.len()) { self.set.spots.remove(i); self.done(t("Repairs")); } }
+    }
+    /// The whole photo is looked at by the AI, or measured when there is none.
+    fn look_at_it(&mut self) { if self.photo.is_none() { return; } if self.likes.use_ai == Some(true) { self.tab = Tab::Talk; let w = t("Look at the photo. What could be better? Improve it gently.").to_string(); self.chat.push(Line_ { me: true, text: w.clone() }); self.busy_ai = Some(Instant::now()); let _ = self.ask.send(Ask::Picture(self.set.clone(), w)); } else { self.start(t("Measuring the photo"), Ask::Auto(self.set.clone())); } }
+    pub fn show(&mut self, ctx: &egui::Context) {
+        self.listen(); self.keys(ctx); self.preview = None; let on = self.photo.is_some();
+        egui::TopBottomPanel::top("dev-top").exact_height(44.0).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.bar(ui)); });
+        egui::SidePanel::right("dev-right").exact_width(348.0).resizable(false).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.right(ui)); });
+        if self.likes.left { egui::SidePanel::left("dev-left").exact_width(236.0).resizable(false).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.left(ui)); }); }
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(Color32::from_gray(if ctx.style().visuals.dark_mode { 20 } else { 118 }))).show(ctx, |ui| self.canvas(ui));
+        if !ctx.input(|i| i.pointer.any_down()) && !ctx.wants_keyboard_input() && self.set != self.last { let s = if self.step.is_empty() { t("Changed").to_string() } else { self.step.clone() }; self.done(&s); }
+        if self.dirty.is_some_and(|d| d.elapsed() > Duration::from_millis(1500)) { self.keep(); } else if self.dirty.is_some() { ctx.request_repaint_after(Duration::from_millis(400)); }
+        if self.busy.is_some() || self.busy_ai.is_some() || (self.photo.is_none() && self.path.is_some() && self.error.is_none()) || self.fetch.is_some() { ctx.request_repaint_after(Duration::from_millis(120)); }
+    }
+}
+fn tex(ctx: &egui::Context, n: &str, p: &Pic) -> TextureHandle { ctx.load_texture(n, egui::ColorImage::from_rgba_unmultiplied([p.w, p.h], &p.px), egui::TextureOptions::LINEAR) }
+impl Drop for Editor { fn drop(&mut self) { self.keep(); } }
