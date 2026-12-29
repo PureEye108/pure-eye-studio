@@ -20,9 +20,12 @@ pub fn size(a: &Area) -> usize { a[2].saturating_sub(a[0]) * a[3].saturating_sub
 pub fn both(a: &Area, b: &Area) -> Area { let c = [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]; if c[0] >= c[2] || c[1] >= c[3] { [0; 4] } else { c } }
 /// With an edge around it, and never smaller than one piece of the network.
 fn wider(a: &Area, w: usize, h: usize) -> Area { let f = |a: usize, b: usize, n: usize| { let (mut a, mut b) = (a.saturating_sub(32), (b + 32).min(n)); if b - a < T { a = ((a + b) / 2).saturating_sub(T / 2); b = (a + T).min(n); a = b.saturating_sub(T); } (a, b) }; let ((x0, x1), (y0, y1)) = (f(a[0], a[2], w), f(a[1], a[3], h)); [x0, y0, x1, y1] }
+pub fn cut(l: &Level, b: &Area) -> Level { Level { w: b[2] - b[0], h: b[3] - b[1], px: Arc::new((b[1]..b[3]).flat_map(|y| l.px[y * l.w + b[0]..y * l.w + b[2]].iter().copied()).collect()) } }
 /// Where a mask is not empty, for a photo of `w` x `h`.
 pub fn around(m: &[f32], mw: usize, mh: usize, w: usize, h: usize) -> Area { let mut b = [usize::MAX, usize::MAX, 0, 0]; for (i, v) in m.iter().enumerate() { if *v > 0.004 { let (x, y) = (i % mw, i / mw); b = [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)]; } } if b[0] == usize::MAX { return [0; 4]; } [b[0].saturating_sub(2) * w / mw, b[1].saturating_sub(2) * h / mh, ((b[2] + 3) * w).div_ceil(mw).min(w), ((b[3] + 3) * h).div_ceil(mh).min(h)] }
 
+/// Who did the last work and how quickly, for the tests and the log.
+pub static WHO: Mutex<String> = Mutex::new(String::new());
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 /// `tell` hears the finished share and may say stop. `m`: camera colours to linear Rec. 2020.
 pub fn run(l: &Level, m: &M3, iso: f32, net: u8, tell: &dyn Fn(f32) -> bool) -> Result<Level, String> { runs(l, m, iso, net, &[[0, 0, l.w, l.h]], tell, &mut |_, _| ()) }
@@ -35,9 +38,9 @@ pub fn runs(l: &Level, m: &M3, iso: f32, net: u8, parts: &[Area], tell: &dyn Fn(
             // a busy graphics card can be slower than the processor: both are tried and the quicker one goes on
             if n.too_slow() && old.is_none() { store::log(&format!("noise: the graphics card is busy, {:.1} s for each piece; trying the processor", n.pace())); old = Some(std::mem::replace(&mut n, brain::Cleaner::open(name, false)?)); } else if !n.gpu() && n.count() == 3 { if let Some(o) = old.as_ref() { store::log(&format!("noise: the processor needs {:.1} s", n.pace())); if o.pace() < n.pace() { n = old.take().unwrap(); n.stay(); } } } r };
         let part = size(a) as f32 / all; let far = |f: f32| tell(before + f * part);
-        last = if size(a) >= l.w * l.h { work(l, m, &far, &mut one)? } else { let b = wider(a, l.w, l.h); let (bw, bh) = (b[2] - b[0], b[3] - b[1]); let c = Level { w: bw, h: bh, px: Arc::new((b[1]..b[3]).flat_map(|y| l.px[y * l.w + b[0]..y * l.w + b[2]].iter().copied()).collect()) }; let o = work(&c, m, &far, &mut one)?; let mut px = l.px.to_vec(); for y in a[1]..a[3] { let k = (y - b[1]) * bw + a[0] - b[0]; px[y * l.w + a[0]..y * l.w + a[2]].copy_from_slice(&o.px[k..k + a[2] - a[0]]); } Level { w: l.w, h: l.h, px: Arc::new(px) } };
+        last = if size(a) >= l.w * l.h { work(l, m, &far, &mut one)? } else { let b = wider(a, l.w, l.h); let bw = b[2] - b[0]; let c = cut(l, &b); let o = work(&c, m, &far, &mut one)?; let mut px = l.px.to_vec(); for y in a[1]..a[3] { let k = (y - b[1]) * bw + a[0] - b[0]; px[y * l.w + a[0]..y * l.w + a[2]].copy_from_slice(&o.px[k..k + a[2] - a[0]]); } Level { w: l.w, h: l.h, px: Arc::new(px) } };
         before += part; if i + 1 < parts.len() { got(&last, *a); }
-    } Ok(last)
+    } let who = format!("{}, {:.2} s for each piece", if n.gpu() { "graphics card" } else { "processor" }, n.pace()); store::log(&format!("noise: {who}")); *WHO.lock().unwrap_or_else(|e| e.into_inner()) = who; Ok(last)
 }
 fn work(l: &Level, m: &M3, tell: &dyn Fn(f32) -> bool, net: &mut dyn FnMut(Vec<f32>) -> Result<Vec<f32>, String>) -> Result<Level, String> {
     let (w, h) = (l.w, l.h); let back = inv(m); let win = window(); let (xs, ys) = (starts(w), starts(h)); let mut out = vec![[0u16; 3]; w * h]; let (mut sum, mut wt) = (vec![[0f32; 3]; w * T], vec![0f32; w * T]); let mir = |i: usize, n: usize| if n == 1 { 0 } else { let k = i % (2 * n - 2); if k < n { k } else { 2 * n - 2 - k } }; let mut gain = 1.0f32; let all = (xs.len() * ys.len()) as f32; let mut done = 0.0;
