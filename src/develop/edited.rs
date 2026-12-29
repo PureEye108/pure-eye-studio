@@ -13,7 +13,7 @@ fn kept(p: &Path) -> Option<Shot> { let t = time(&settings::sidecar(p))?; let d 
 fn make(p: &Path, want: usize) -> Option<Shot> {
     // one after the other: every photo needs about one GB of memory while it is worked out
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(()); let _g = ONE.lock().unwrap_or_else(|e| e.into_inner()); if (1..=SIDE).contains(&want) { if let Some(s) = kept(p) { return Some(s); } }
-    let s = settings::load(p)?; let s = &s.versions[s.now].1; let mut d = Doc::open(p).ok()?; let full = d.size(s); let pic = if (1..=SIDE).contains(&want) { let q = d.small(s, SIDE.min(full.0.max(full.1))).pic(); keep(p, &q, full); q } else { d.whole(s) };
+    let s = settings::load(p)?; let s = &s.versions[s.now].1; let mut d = Doc::open(p).ok()?; d.wait = !(1..=SIDE).contains(&want); let full = d.size(s); let pic = if (1..=SIDE).contains(&want) { let q = d.small(s, SIDE.min(full.0.max(full.1))).pic(); keep(p, &q, full); q } else { d.whole(s) };
     Some(Shot { pic, full, frames: vec![], developed: true })
 }
 /// Like `decode::open`, but with the user's work on the photo.

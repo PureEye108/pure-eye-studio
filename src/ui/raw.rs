@@ -1,11 +1,11 @@
 //! The RAW editor inside the program: the editor itself is `develop::ui`, this file joins it with the list of photos, the stars, the export and the AI of the program.
 use super::{style::{self, ic}, work, App, Mode};
-use crate::{ai::Ready, batch::Progress, develop::{auto, colour::Space, export, settings::{self, Saved, Settings}, ui::{Editor, Likes}, Doc}, lang::t, own};
+use crate::{batch::Progress, develop::{auto, colour::Space, export, settings::{self, Saved, Settings}, ui::{Editor, Likes}, Doc}, lang::t};
 use eframe::egui::{self, vec2, Align2, Color32, Key, Modifiers, RichText};
 use std::{path::{Path, PathBuf}, sync::{atomic::Ordering::SeqCst, Arc}};
 
-#[derive(Clone, Copy, PartialEq)] enum Box_ { Export, Together, Ai }
-#[derive(Default)] pub struct Raw { pub ed: Option<Editor>, dlg: Option<Box_>, made: Option<(Vec<PathBuf>, usize)>, had_ai: bool, /// photos of this folder with settings of their own
+#[derive(Clone, Copy, PartialEq)] enum Box_ { Export, Together }
+#[derive(Default)] pub struct Raw { pub ed: Option<Editor>, dlg: Option<Box_>, made: Option<(Vec<PathBuf>, usize)>, pub had_ai: bool, /// photos of this folder with settings of their own
     done: std::collections::HashSet<PathBuf>, seen: Option<(PathBuf, std::time::Instant)> }
 #[derive(Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)] #[serde(default)]
 pub struct Cfg { pub likes: Likes, pub export: export::Options }
@@ -30,9 +30,7 @@ impl App {
     fn raw_chosen(&self) -> Vec<PathBuf> { let v: Vec<PathBuf> = self.shown.iter().map(|i| &self.files[*i].path).filter(|p| self.sel.contains(*p)).cloned().collect(); if v.len() > 1 { v } else { self.current().into_iter().collect() } }
     /// The program tells the editor how far the AI is, and gets one when the user wants it.
     fn raw_ai(&mut self) {
-        if self.cfg.ai.who == 0 { let on = matches!(self.chat.ready.get(&0), Some(Ready::Yes(l)) if !l.is_empty()); if on && !self.raw.had_ai { if let Some(e) = self.raw.ed.as_mut().filter(|e| e.likes.use_ai == Some(true)) { e.ai_is_there(); } if self.raw.dlg == Some(Box_::Ai) && self.chat.pull.is_none() { self.raw.dlg = None; } } self.raw.had_ai = on; }
-        let far = self.chat.pull.as_ref().map(|p| { let x = p.load(SeqCst); ((x / 10_000) as u8, (x % 10_000) as f32 / 1000.0) }); let e = self.raw.ed.as_mut().unwrap(); let was = e.getting.is_some(); e.getting = far; if was && far.is_none() { self.raw.had_ai = false; }
-        if std::mem::take(&mut e.want_ai) { self.raw.dlg = Some(Box_::Ai); self.cfg.ai.who = 0; self.chat.ready.remove(&0); self.look_ai(true); }
+        self.same_ai(); let e = self.raw.ed.as_mut().unwrap(); if std::mem::take(&mut e.want_ai) { self.chat.setup = false; self.show_chat(true); }
     }
     pub fn raw_view(&mut self, ctx: &egui::Context) {
         if self.raw.ed.is_none() || self.shown.is_empty() { self.mode = Mode::Browse; return; } self.raw_ai();
@@ -60,19 +58,10 @@ impl App {
     }
     fn raw_boxes(&mut self, ctx: &egui::Context) {
         if let Some((v, bad)) = self.raw.made.take() { let mut open = true; let mut end = false; egui::Window::new(style::bold(t("Finished")).size(18.0)).id("raw-made".into()).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| { ui.set_width(430.0); ui.label(format!("{} {}", v.len(), t("photos written"))); if bad > 0 { ui.label(format!("{bad} {}", t("did not work"))); } if let Some(d) = v.first().and_then(|p| p.parent()) { ui.add(egui::Label::new(RichText::new(d.display().to_string()).size(13.0)).wrap()); } ui.add_space(8.0); ui.horizontal(|ui| { if style::primary(ui, t("Show the folder")).clicked() { if let Some(p) = v.first() { if let Err(e) = crate::sys::reveal(p) { self.fail(e); } } end = true; } if ui.button(t("Close")).clicked() { end = true; } }); }); if open && !end { self.raw.made = Some((v, bad)); } }
-        let Some(b) = self.raw.dlg else { return }; let (mut open, mut stay) = (true, true); let title = match b { Box_::Export => t("Export"), Box_::Together => t("Same settings for all chosen"), Box_::Ai => t("Install the AI") };
+        let Some(b) = self.raw.dlg else { return }; let (mut open, mut stay) = (true, true); let title = match b { Box_::Export => t("Export"), Box_::Together => t("Same settings for all chosen") };
         egui::Area::new("raw-shade".into()).order(egui::Order::Middle).fixed_pos([0.0, 0.0]).show(ctx, |ui| { let r = ctx.screen_rect(); ui.allocate_response(r.size(), egui::Sense::click_and_drag()); ui.painter().rect_filled(r, 0.0, Color32::from_black_alpha(120)); });
-        egui::Window::new(style::bold(title).size(18.0)).id("raw-box".into()).order(egui::Order::Foreground).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| { ui.add_space(4.0); stay = match b { Box_::Export => self.raw_export(ui), Box_::Together => self.raw_together(ui), Box_::Ai => self.raw_get_ai(ui) } });
+        egui::Window::new(style::bold(title).size(18.0)).id("raw-box".into()).order(egui::Order::Foreground).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| { ui.add_space(4.0); stay = match b { Box_::Export => self.raw_export(ui), Box_::Together => self.raw_together(ui) } });
         if !(open && stay) { self.raw.dlg = None; }
-    }
-    /// One click and the program gets the free program Ollama and a model that fits this computer.
-    fn raw_get_ai(&mut self, ui: &mut egui::Ui) -> bool {
-        ui.set_width(520.0); let mut stay = true;
-        if let Some(p) = self.chat.pull.clone() { let x = p.load(SeqCst); ui.label(if x < 10_000 { t("Step 1 of 2: getting the free program Ollama").to_string() } else { format!("{} {}", t("Step 2 of 2: getting the AI model"), own::model(&self.chat.want).map(|m| m.name).unwrap_or("")) }); ui.add(egui::ProgressBar::new((x % 10_000) as f32 / 1000.0).show_percentage()); ui.label(RichText::new(t("You can go on working.")).weak()); ui.horizontal(|ui| { if style::primary(ui, t("Go on working")).clicked() { stay = false; } if ui.button(t("Stop")).clicked() { self.chat.pull_stop.store(true, SeqCst); } }); ui.ctx().request_repaint_after(std::time::Duration::from_millis(400)); return stay; }
-        if self.chat.looking.is_some() { ui.horizontal(|ui| { ui.spinner(); ui.label(t("Looking for the AI ...")); }); return true; }
-        match self.chat.ready.get(&0).cloned() { Some(Ready::Yes(_)) => { ui.label(t("The AI is ready.")); if style::primary(ui, t("Close")).clicked() { stay = false; if let Some(e) = &mut self.raw.ed { e.ai_is_there(); } } }
-            Some(r) => { egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| { if let Ready::Bad(e) = &r { ui.label(format!("{}  {e}", ic::WARNING)); } ui.label(t("The AI looks at your photo and helps to develop it. It is free, works without the internet afterwards, and your photos stay on this computer.")); ui.add_space(6.0); if cfg!(windows) || own::engine().is_some() { self.pick_model(ui, &[]); } else { ui.label(t("The free program Ollama is not on this computer. Install it, then click “Look again”.")); if ui.button(t("Web page of Ollama")).clicked() { let _ = crate::sys::open("https://ollama.com/download".as_ref()); } } }); if ui.button(t("Look again")).clicked() { self.look_ai(true); } }
-            None => { self.look_ai(true); ui.spinner(); } } stay
     }
     fn raw_together(&mut self, ui: &mut egui::Ui) -> bool {
         ui.set_width(430.0); let v = self.raw_chosen(); let mut stay = true; ui.label(if v.len() > 1 { format!("{} {}", v.len(), t("photos get the settings of the photo in the editor.")) } else { t("Choose several photos in the strip below first: Ctrl or Shift and click.").into() }); ui.add_space(6.0); ui.label(t("What is copied:")); let Some(e) = &mut self.raw.ed else { return false };

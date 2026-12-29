@@ -1489,3 +1489,48 @@ An adjustment has no pixels. Choose another layer, or its mask.|Lớp điều ch
 photos in a series|ảnh trong một loạt
 single photos|ảnh lẻ
 This is text. Make a new layer first (first button at the right), or merge it down.|Đây là chữ. Hãy tạo lớp mới trước (nút đầu tiên bên phải), hoặc gộp xuống.
+AI noise removal|Khử nhiễu bằng AI
+Ask anything|Hỏi bất cứ điều gì
+Automatic light and colour|Ánh sáng và màu tự động
+Brighter bird|Chim sáng hơn
+Change the photo|Chỉnh ảnh
+Check the bird names|Kiểm tra tên chim
+Choose the best photos|Chọn ảnh đẹp nhất
+Develop this photo|Chỉnh RAW ảnh này
+Downloaded once from Hugging Face.|Chỉ tải một lần từ Hugging Face.
+Get another model, or an AI on the internet|Tải mô hình khác, hoặc dùng AI trên mạng
+Get the strongest noise removal (117 MB)|Tải bộ khử nhiễu mạnh nhất (117 MB)
+Hide the panel (F8)|Ẩn bảng này (F8)
+Keeps the finest detail and a trace of grain.|Giữ chi tiết nhỏ nhất và một chút hạt.
+Look at the photo and improve it|Xem ảnh và chỉnh cho đẹp hơn
+Make the bird brighter|Làm chim sáng hơn
+No AI yet|Chưa có AI
+No photo is chosen yet.|Chưa chọn ảnh nào.
+Once for every photo. You can go on working.|Mỗi ảnh chỉ làm một lần. Bạn cứ làm việc tiếp.
+One moment, the photo is still being opened.|Chờ một chút, ảnh đang được mở.
+One moment: the birds are still being looked for.|Chờ một chút: đang tìm chim trong ảnh.
+Only background|Chỉ phần nền
+Only photos with a bird|Chỉ ảnh có chim
+Only sharp photos|Chỉ ảnh nét
+Only subject|Chỉ chủ thể
+Remove the noise (AI)|Khử nhiễu (AI)
+Remove the noise only in the background (AI)|Chỉ khử nhiễu phần nền (AI)
+Say how the photo should look. Enter sends it.|Nói bạn muốn ảnh trông thế nào. Nhấn Enter để gửi.
+Select the background|Chọn vùng nền
+Select the bird|Chọn vùng con chim
+Show all photos again|Hiện lại tất cả ảnh
+Strength, background|Độ mạnh, phần nền
+Strength, subject|Độ mạnh, chủ thể
+Strongest|Mạnh nhất
+Take away a twig: paint over it|Xóa cành cây: tô lên nó
+Takes away nearly all noise and keeps the shapes.|Khử gần hết nhiễu và giữ nguyên hình dạng.
+Talk|Trò chuyện
+The noise could not be removed.|Không khử được nhiễu.
+The strongest noise removal is ready.|Bộ khử nhiễu mạnh nhất đã sẵn sàng.
+This computer has too little memory or disk space for an AI of its own.|Máy này không đủ bộ nhớ hoặc ổ đĩa để có AI riêng.
+What I can do here|Tôi làm được gì ở đây
+Whole photo|Cả ảnh
+Without AI|Không dùng AI
+Without AI: simple wishes and the guide|Không dùng AI: yêu cầu đơn giản và hướng dẫn
+free, chosen for this computer. Your photos stay here.|miễn phí, chọn cho máy này. Ảnh của bạn ở lại đây.
+Removing the noise|Đang khử nhiễu

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 ///   --rate STARS FILES...
 ///   --register, --unregister                  puts the app on the system's list of programs for pictures
 fn cli(a: &[String]) -> Result<(), String> {
-    if ["--selftest", "--export", "--look", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
+    if ["--linear", "--clean", "--selftest", "--export", "--look", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
     let opt = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
     let with = ["--size", "--format", "--convert", "--rate", "--birds", "--level", "--ask", "--lang", "--model", "--film", "--out", "--style", "--music", "--height", "--city"];
     let mut files = vec![]; let mut skip = false;

@@ -1,10 +1,11 @@
 //! The work behind the window: one thread that owns the photo and always does the newest wish only.
-use super::*;
+use super::*; use super::super::sensor::Level;
 pub enum Ask { Open(PathBuf, /// the settings of the photo before, for its picture for quick looking
     Option<Settings>), /// the photo that probably comes next is opened in the background
-    Ahead(PathBuf), Close(Option<Settings>), Render { set: Settings, view: View, kind: u8, warn: bool, scope: Option<Scope>, points: Vec<[f32; 2]> }, Map(Settings, usize, bool), Auto(Settings), Balance(Settings), Grey(Settings, [f32; 2]), ColourAt(Settings, [f32; 2], usize), Level(Settings), Three(Settings), Like(Settings, PathBuf), Find(Settings, Spot), Small(Settings), Picture(Settings, String), Cube(Settings, PathBuf), Forget, Models, Reply(u64, Result<ai::Reply, String>) }
+    Ahead(PathBuf), Close(Option<Settings>), Render { set: Settings, view: View, kind: u8, warn: bool, scope: Option<Scope>, points: Vec<[f32; 2]> }, Map(Settings, usize, bool), Auto(Settings), Balance(Settings), Grey(Settings, [f32; 2]), ColourAt(Settings, [f32; 2], usize), Level(Settings), Three(Settings), Like(Settings, PathBuf), Find(Settings, Spot), Small(Settings), Picture(Settings, String), Cube(Settings, PathBuf), Forget, Models, Clean(u64, u8, Result<Vec<Level>, String>), Reply(u64, Result<ai::Reply, String>) }
 pub struct Opened { pub w: usize, pub h: usize, pub wb: [f32; 2], pub learned: bool, pub info: String, pub fringe: [f32; 2] }
-pub enum Tell { First(u64, Pic), Opened(u64, Result<Opened, String>), Shown { n: u64, pic: Pic, view: View, kind: u8, scope: Option<Pic>, ms: u64, points: Vec<[u8; 3]> }, Fresh(PathBuf), Map(u64, usize, Pic), New(u64, Result<Box<Settings>, String>, &'static str), Looks(u64, Vec<(String, Settings, Pic)>), Picture(u64, Vec<u8>, String), Reply(u64, Result<ai::Reply, String>), Models(Result<Vec<ai::Model>, String>), Small(PathBuf, Pic), Cube(Result<String, String>) }
+pub enum Tell { First(u64, Pic), Opened(u64, Result<Opened, String>), Shown { n: u64, pic: Pic, view: View, kind: u8, scope: Option<Pic>, ms: u64, points: Vec<[u8; 3]> }, Fresh(PathBuf), Map(u64, usize, Pic), New(u64, Result<Box<Settings>, String>, &'static str), Looks(u64, Vec<(String, Settings, Pic)>), Picture(u64, Vec<u8>, String), Reply(u64, Result<ai::Reply, String>), Models(Result<Vec<ai::Model>, String>), Small(PathBuf, Pic), Cube(Result<String, String>), /// the network has taken the noise away
+    Clean(u64, u8, Result<Vec<Level>, String>) }
 pub fn start(rx: mpsc::Receiver<Ask>, tx: mpsc::Sender<Tell>, ctx: egui::Context, serial: Arc<AtomicU64>) {
     std::thread::Builder::new().name("develop".into()).stack_size(16 << 20).spawn(move || {
         let mut d: Option<(u64, PathBuf, Doc)> = None; let mut ahead: Ahead = None; let mut queue: std::collections::VecDeque<Ask> = Default::default();
@@ -20,18 +21,18 @@ pub fn start(rx: mpsc::Receiver<Ask>, tx: mpsc::Sender<Tell>, ctx: egui::Context
     }).expect("thread");
 }
 type Ahead = Option<(PathBuf, std::thread::JoinHandle<Option<Doc>>)>;
-fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &AtomicU64, send: &dyn Fn(Tell), tx: &mpsc::Sender<Tell>, ctx: &egui::Context) {
+fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &Arc<AtomicU64>, send: &dyn Fn(Tell), tx: &mpsc::Sender<Tell>, ctx: &egui::Context) {
     match a {
         Ask::Close(old) => { *ahead = None; later(d.take(), old, tx, ctx) }
         Ask::Ahead(p) => if ahead.as_ref().is_none_or(|a| a.0 != p) && d.as_ref().is_none_or(|d| d.1 != p) { let q = p.clone(); *ahead = std::thread::Builder::new().stack_size(16 << 20).spawn(move || std::panic::catch_unwind(|| Doc::open(&q).ok()).ok().flatten()).ok().map(|h| (p, h)); }
         Ask::Open(p, old) => {
             later(d.take(), old, tx, ctx); let n = serial.load(SeqCst); if let Ok(s) = crate::decode::open(&p, 1600, false) { let (w, h) = s.pic.fit(1600, 1600); send(Tell::First(n, s.pic.resized(w, h))); } if serial.load(SeqCst) != n { return; }
-            let ready = if ahead.as_ref().is_some_and(|a| a.0 == p) { ahead.take().and_then(|a| a.1.join().ok().flatten()) } else { None }; match ready.map(Ok).unwrap_or_else(|| Doc::open(&p)) { Ok(x) => { let i = &x.photo.info; let o = Opened { w: x.photo.w(), h: x.photo.h(), wb: x.photo.shot_wb, learned: x.maps.look.learned, info: crate::meta::line(i), fringe: x.maps.fringe }; *d = Some((n, p, x)); send(Tell::Opened(n, Ok(o))); } Err(e) => send(Tell::Opened(n, Err(e))) }
+            let ready = if ahead.as_ref().is_some_and(|a| a.0 == p) { ahead.take().and_then(|a| a.1.join().ok().flatten()) } else { None }; match ready.map(Ok).unwrap_or_else(|| Doc::open(&p)) { Ok(x) => { let i = &x.photo.info; let o = Opened { w: x.photo.w(), h: x.photo.h(), wb: x.photo.shot_wb, learned: x.maps.look.learned, info: crate::meta::line(i), fringe: x.maps.fringe }; let mut x = x; x.wait = false; *d = Some((n, p, x)); send(Tell::Opened(n, Ok(o))); } Err(e) => send(Tell::Opened(n, Err(e))) }
         }
         Ask::Models => { let (tx, ctx) = (tx.clone(), ctx.clone()); std::thread::spawn(move || { let _ = tx.send(Tell::Models(ai::models())); ctx.request_repaint(); }); }
         Ask::Reply(n, r) => send(Tell::Reply(n, r)),
         a => { let Some((n, path, d)) = d else { return }; let n = *n; match a {
-            Ask::Render { set, view, kind, warn, scope, points } => { let t0 = Instant::now(); let o = d.render(&set, view); let ms = t0.elapsed().as_millis() as u64; let z = d.size(&set); let points = if view.whole { vec![] } else { points.iter().map(|p| { let (a, b) = (3.5 / z.0 as f32, 3.5 / z.1 as f32); let (x, y) = (p[0].clamp(a, 1.0 - a), p[1].clamp(b, 1.0 - b)); let o = super::super::pipe::render(&d.job(&set, colour::Space::Srgb), View { at: [x - a, y - b, x + a, y + b], w: 7, h: 7, whole: false }); [0, 1, 2].map(|i| (o.px.iter().map(|c| c[i]).sum::<f32>() / o.px.len() as f32 * 255.0 + 0.5) as u8) }).collect() }; let mut pic = o.pic(); let scope = scope.map(|s| graph(&pic, s)); if warn && kind == 0 { warning(&mut pic); } send(Tell::Shown { n, pic, view, kind, scope, ms, points }); }
+            Ask::Render { set, view, kind, warn, scope, points } => { let t0 = Instant::now(); if kind == 0 { clean_now(n, d, &set, path, tx, ctx, serial); } let o = d.render(&set, view); let ms = t0.elapsed().as_millis() as u64; let z = d.size(&set); let points = if view.whole { vec![] } else { points.iter().map(|p| { let (a, b) = (3.5 / z.0 as f32, 3.5 / z.1 as f32); let (x, y) = (p[0].clamp(a, 1.0 - a), p[1].clamp(b, 1.0 - b)); let o = super::super::pipe::render(&d.job(&set, colour::Space::Srgb), View { at: [x - a, y - b, x + a, y + b], w: 7, h: 7, whole: false }); [0, 1, 2].map(|i| (o.px.iter().map(|c| c[i]).sum::<f32>() / o.px.len() as f32 * 255.0 + 0.5) as u8) }).collect() }; let mut pic = o.pic(); let scope = scope.map(|s| graph(&pic, s)); if warn && kind == 0 { warning(&mut pic); } send(Tell::Shown { n, pic, view, kind, scope, ms, points }); }
             Ask::Map(s, i, bw) => { d.prepare(&s); if let Some(m) = d.mask_map(i) { let k = (d.maps.w.max(d.maps.h) / 1000).max(1); let (w, h) = (d.maps.w / k, d.maps.h / k); let px = (0..w * h).flat_map(|j| { let v = m[(j / w * k) * d.maps.w + (j % w) * k]; if bw { let g = (v * 255.0) as u8; [g, g, g, 255] } else { [255, 40, 60, (v * 135.0) as u8] } }).collect(); send(Tell::Map(n, i, Pic { w, h, px })); } }
             Ask::Auto(s) => { let s = super::super::auto::light(d, &s); send(Tell::New(n, Ok(Box::new(s)), t("Automatic"))); }
             Ask::Balance(mut s) => { s.wb = Some(super::super::auto::balance(d)); send(Tell::New(n, Ok(Box::new(s)), t("White balance"))); }
@@ -44,12 +45,19 @@ fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &
             Ask::Small(s) => { let p = d.small(&s, 400).pic(); send(Tell::Small(path.clone(), p)); }
             Ask::Picture(s, w) => { let p = d.small(&s, 768).pic(); if let Ok(j) = crate::save::jpeg(&p, 88) { send(Tell::Picture(n, j, w)); } }
             Ask::Cube(s, to) => { let c = super::super::export::cube(d, &s, "Pure Raw"); send(Tell::Cube(crate::meta::replace_file(&to, c.as_bytes(), false).map(|_| to.display().to_string()))); }
+            Ask::Clean(m, net, r) => if m == n { match r { Ok(l) => d.put_clean(net, l), Err(e) => send(Tell::Clean(n, net, Err(e))) } }
             Ask::Forget => { let pic = d.finder.pic.clone(); let af = d.photo.is_raw.then(|| crate::focus::read(path).spots.first().copied()).flatten(); d.finder = mask::Finder::new(&d.maps, pic, af); d.masks.clear(); d.ready.clear(); }
             _ => {} } }
     }
 }
+/// Starts the network that takes the noise away, once for every photo; the window goes on meanwhile.
+fn clean_now(n: u64, d: &mut Doc, s: &Settings, p: &Path, tx: &mpsc::Sender<Tell>, ctx: &egui::Context, serial: &Arc<AtomicU64>) {
+    use super::super::clean; if !d.needs_clean(s) || clean::FAR.load(SeqCst) > 0 { return; } d.prepare(s); if !d.needs_clean(s) || !clean::there(s.clean_net) { return; } clean::FAR.store(1, SeqCst); clean::STOP.store(false, SeqCst);
+    let (l, m, iso, net, p, tx, ctx, serial) = (d.photo.levels[0].clone(), d.photo.matrix, d.iso(), s.clean_net, p.to_path_buf(), tx.clone(), ctx.clone(), serial.clone());
+    std::thread::spawn(move || { let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| clean::run(&l, &m, iso, net, &|f| { clean::FAR.store((f * 999.0) as u32 + 1, SeqCst); ctx.request_repaint(); !clean::STOP.load(SeqCst) && serial.load(SeqCst) == n }))).unwrap_or_else(|_| Err("stopped at an error".into())); let r = r.map(|l| { clean::keep(&p, net, &l); clean::pyramid(l) }); clean::FAR.store(0, SeqCst); let _ = tx.send(Tell::Clean(n, net, r)); ctx.request_repaint(); });
+}
 /// The photo that is left gets a finished picture for quick looking, while the next one is opened already.
-fn later(d: Option<(u64, PathBuf, Doc)>, s: Option<Settings>, tx: &mpsc::Sender<Tell>, ctx: &egui::Context) { if let (Some((_, p, mut d)), Some(s)) = (d, s) { let (tx, ctx) = (tx.clone(), ctx.clone()); let _ = std::thread::Builder::new().stack_size(16 << 20).spawn(move || { let full = d.size(&s); let q = d.small(&s, super::super::edited::SIDE.min(full.0.max(full.1))).pic(); super::super::edited::keep(&p, &q, full); let _ = tx.send(Tell::Fresh(p)); ctx.request_repaint(); }); } }
+fn later(d: Option<(u64, PathBuf, Doc)>, s: Option<Settings>, tx: &mpsc::Sender<Tell>, ctx: &egui::Context) { if let (Some((_, p, mut d)), Some(s)) = (d, s) { let (tx, ctx) = (tx.clone(), ctx.clone()); let _ = std::thread::Builder::new().stack_size(16 << 20).spawn(move || { d.wait = false; let full = d.size(&s); let q = d.small(&s, super::super::edited::SIDE.min(full.0.max(full.1))).pic(); super::super::edited::keep(&p, &q, full); let _ = tx.send(Tell::Fresh(p)); ctx.request_repaint(); }); } }
 /// Bright places without detail get red stripes, black ones blue stripes; the direction of the stripes is different, so it also works without seeing the colours.
 fn warning(p: &mut Pic) { let w = p.w; for (i, c) in p.px.chunks_exact_mut(4).enumerate() { let (x, y) = (i % w, i / w); if c[..3].iter().any(|v| *v >= 254) && c[..3].iter().filter(|v| **v >= 250).count() > 1 { if (x + y) / 4 % 2 == 0 { c[..3].copy_from_slice(&[240, 30, 40]); } } else if c[..3].iter().all(|v| *v <= 1) && (x + 4096 * 4 - y % 4096) / 4 % 2 == 0 { c[..3].copy_from_slice(&[40, 90, 255]); } } }
 fn graph(p: &Pic, s: Scope) -> Pic {

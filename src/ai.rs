@@ -23,10 +23,12 @@ const SEARCH: &str = "https://api.tavily.com";
 #[serde(default)]
 pub struct Cfg { pub who: usize, /// the chosen model of every service
     pub model: std::collections::BTreeMap<String, String>, pub web: bool, /// the user has read what is sent to an AI on the internet
+    /// the panel is open; the user wants no AI
+    pub shown: bool, pub off: bool,
     pub agreed: Vec<String>, /// services whose model the user has chosen himself; otherwise always the best one
     pub picked: Vec<String>, pub width: f32, /// look for bird news once a day; the addresses that were already seen
     pub news: bool, pub read: Vec<String> }
-impl Default for Cfg { fn default() -> Self { Cfg { who: 0, model: Default::default(), web: true, agreed: vec![], picked: vec![], width: 390.0, news: true, read: vec![] } } }
+impl Default for Cfg { fn default() -> Self { Cfg { who: 0, model: Default::default(), web: true, shown: true, off: false, agreed: vec![], picked: vec![], width: 390.0, news: true, read: vec![] } } }
 
 /// Tests put a small server in the place of the real ones.
 pub fn base(who: usize) -> String { if let Ok(b) = std::env::var("PVAI_AI") { return b; } if who == 0 && crate::own::there() { return crate::own::address(); } SERVICES[who].base.into() }
@@ -154,7 +156,8 @@ fn tools(web: bool) -> Value {
         f("bird_facts", "Looks up a bird in the program's own list: English, Vietnamese and Latin name, how to recognize it, whether it is known in the country.", json!({"name": s("bird name in English, Vietnamese or Latin")}), &["name"]),
         f("my_bird_list", "The user's own life list: birds he has photographed, with first and last date and number of photos.", json!({"search": s("part of a name, or empty for a summary")}), &[]),
         f("show_only", "Filters the photos on the screen. Leave out what is not wanted. Without anything: shows all photos again.", json!({"text": s("bird name or word"), "stars": i("at least this many stars, 1 to 5"), "sharp": {"type": "boolean", "description": "only photos whose bird is in focus"}}), &[]),
-        f("open_window", "Opens a part of the program.", json!({"what": {"type": "string", "enum": ["check_names", "bird_list", "folders_by_bird", "light_medium_heavy", "settings", "keys", "import", "photo_map", "place_of_photo", "film_studio", "groups", "compare", "slide_show", "edit", "full_screen", "all_photos"]}}), &["what"]),
+        f("open_window", "Opens a part of the program.", json!({"what": {"type": "string", "enum": ["check_names", "bird_list", "folders_by_bird", "light_medium_heavy", "settings", "keys", "import", "photo_map", "place_of_photo", "film_studio", "groups", "compare", "slide_show", "edit", "full_screen", "all_photos", "step_choose", "step_raw", "step_details"]}}), &["what"]),
+        f("do_here", &format!("Does something in the step that is open now. {}.", crate::ui::helper::DEEDS.iter().map(|d| format!("{}: {}", d.0, d.2)).collect::<Vec<_>>().join("; ")), json!({"action": {"type": "string", "enum": crate::ui::helper::DEEDS.iter().map(|d| d.0).collect::<Vec<_>>()}}), &["action"]),
         f("birds_in_vietnam", "Calendar of 764 birds of Vietnam from the website Chim Ve: when a bird comes and goes, where to see it, what can be seen at a place or in a month. Use it for every question about where or when to see or photograph birds in Vietnam.", json!({"bird": s("bird name, or empty"), "place": s("place or province in Vietnam, or empty"), "month": s("month, or empty for now")}), &[]),
         f("go_to_photo", "Moves to another photo.", json!({"where": {"type": "string", "enum": ["next", "previous", "first", "last"]}}), &["where"]),
         f("give_stars", "Suggests stars for the selected photos. The user has to press Yes.", json!({"stars": i("0 to 5")}), &["stars"]),

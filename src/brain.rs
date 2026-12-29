@@ -76,7 +76,7 @@ impl Net {
         let f = |l: GraphOptimizationLevel| -> Result<Session, Box<dyn std::error::Error>> {
             let mut b = Session::builder(env()?)?.with_optimization_level(l).map_err(|e| e.to_string())?.with_log_level(ort::logging::LogLevel::Fatal).map_err(|e| e.to_string())?.with_quant_qdq(false).map_err(|e| e.to_string())?;
             if gpu { b = b.with_memory_pattern(false).map_err(|e| e.to_string())?.with_execution_providers([ort::ep::DirectML::default().with_device_id(card().map(|c| c.0).unwrap_or(0)).build().error_on_failure()]).map_err(|e| e.to_string())?; }
-            else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads((n * 2 / 3).clamp(1, 12)).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; }
+            else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads(if p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("noise")) { if n <= 4 { n } else { (n - 2).min(16) } } else { (n * 2 / 3).clamp(1, 12) }).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; }
             Ok(b.commit_from_file(p)?)
         };
         let mut r = f(GraphOptimizationLevel::All); if gpu && r.is_err() { r = f(GraphOptimizationLevel::Level1); }
@@ -91,6 +91,17 @@ impl Net {
 fn open(gpu_file: &str, cpu_file: &str) -> Result<Net, String> {
     if uses_card() { match whole(gpu_file).ok_or("missing".to_string()).and_then(|p| Net::open(&p, true)) { Ok(n) => return Ok(n), Err(e) => store::log(&format!("graphics card: {e}")) } }
     Net::open(&whole(cpu_file).ok_or_else(|| format!("{cpu_file} is missing"))?, false)
+}
+
+/// Runs a network that takes noise out of a piece of 512 x 512. Only while it is needed, so that the graphics card is free again afterwards.
+pub struct Cleaner { n: Net, two: bool, time: Vec<f32> }
+impl Cleaner {
+    pub fn open(name: &str, card: bool) -> Result<Cleaner, String> { let n = if card { open(name, name)? } else { Net::open(&file(name).ok_or_else(|| format!("{name} is missing"))?, false)? }; Ok(Cleaner { two: n.s.inputs().len() > 1, n, time: vec![] }) }
+    pub fn gpu(&self) -> bool { self.n.gpu }
+    pub fn took(&mut self, s: f32) { self.time.push(s); }
+    /// The first piece takes long because the card gets ready; after some more it is clear.
+    pub fn too_slow(&self) -> bool { self.n.gpu && self.time.len() == 6 && self.time[2..].iter().sum::<f32>() > 6.0 }
+    pub fn run(&mut self, d: &[f32], iso: f32) -> Result<Vec<f32>, String> { let e = |e: ort::Error| e.to_string(); let t = Tensor::from_array((vec![1usize, 3, 512, 512], d.to_vec())).map_err(e)?; let o = if self.two { let c = Tensor::from_array((vec![1usize, 1], vec![iso.clamp(50.0, 65535.0) / 6400.0])).map_err(e)?; self.n.s.run(ort::inputs![t, c]) } else { self.n.s.run(ort::inputs![t]) }.map_err(e)?; o[0].try_extract_tensor::<f32>().map(|x| x.1.to_vec()).map_err(e) }
 }
 
 // ---------- finding the bird ----------
