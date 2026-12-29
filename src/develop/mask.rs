@@ -10,6 +10,8 @@ pub struct Finder { pub pic: Pic, af: Option<Spot>, w: usize, h: usize, seen: Mu
 impl Finder {
     /// `pic`: the photo in normal colours, as large as the maps.
     pub fn new(m: &Maps, pic: Pic, af: Option<Spot>) -> Finder { let mid = 2f32.powf(-m.look.middle()) * 0.18; Finder { lum: m.px.par_iter().map(|c| oetf((luma(*c) * mid).min(1.0))).collect(), pic, af, w: m.w, h: m.h, seen: Default::default() } }
+    /// For a finished picture: the light is taken from its colours.
+    pub fn plain(pic: Pic, af: Option<Spot>) -> Finder { Finder { lum: pic.px.par_chunks_exact(4).map(|c| crate::decode::luma(c) as f32 / 255.0).collect(), w: pic.w, h: pic.h, pic, af, seen: Default::default() } }
     fn once(&self, k: String, f: impl FnOnce() -> Vec<f32>) -> Soft { if let Some(v) = self.seen.lock().unwrap().get(&k) { return v.clone(); } let v = Arc::new(f()); self.seen.lock().unwrap().insert(k, v.clone()); v }
     pub fn subject(&self) -> Soft { self.once("subject".into(), || {
         // first where it is (person, bird, animal), then its exact shape

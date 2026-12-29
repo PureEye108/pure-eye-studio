@@ -153,7 +153,9 @@ pub fn measure(p: &Pic, af: Af) -> Report {
     Report { af, cells, cw, ch, at_spot, best, ..Default::default() }
 }
 /// Reads and measures one file. RAW files are measured in the camera's own full picture, or developed if that is too small.
-pub fn check(p: &Path) -> Result<Report, String> {
+pub fn check(p: &Path) -> Result<Report, String> { look(p).map(|x| x.0) }
+/// The same, and the picture that was measured.
+pub fn look(p: &Path) -> Result<(Report, Pic), String> {
     let af = read(p); let mut s = decode::open(p, 0, false)?;
     if decode::is_raw(p) && !s.developed { let i = crate::meta::read(p); if s.pic.w.max(s.pic.h) * 10 < i.w.max(i.h) * 6 { s = decode::open(p, 0, true)?; } }
     let at = af.spots.first().copied(); let mut r = measure(&s.pic, af);
@@ -163,7 +165,7 @@ pub fn check(p: &Path) -> Result<Report, String> {
         let mut v: Vec<f32> = r.cells.iter().filter(|c| { let (dx, dy) = ((c.x + r.cw / 2.0 - b.x) / (b.w / 2.0).max(r.cw), (c.y + r.ch / 2.0 - b.y) / (b.h / 2.0).max(r.ch)); dx * dx + dy * dy <= 0.85 }).map(|c| c.blur).collect();
         v.sort_by(f32::total_cmp); r.on_subject = (v.len() > 1).then(|| v[v.len() / 5]);
     }
-    Ok(r)
+    Ok((r, s.pic))
 }
 
 #[cfg(test)]

@@ -1,6 +1,18 @@
 import html
 Y,P,N='Yes','Partly','Not yet'
-rows=[('Open and organise',[
+rows=[('Choose photos (new, step 2)',[
+('Bird close up in every photo, sharp or blurred','?','?','?','?',Y,'AI inside the program'),
+('Series found by time, best photo of each suggested','?','?','?','?',Y,'')]),
+('Detail editing like Photoshop (new, step 4)',[
+('Layers, 16 ways of mixing, masks, clip to the layer below','?','?','?','?',Y,'8 bit per colour'),
+('9 adjustment layers: levels, curves, hue ...','?','?','?','?',Y,'In a .psd they are written as finished pixels'),
+('Healing, stamp, brush, eraser, lighter, darker, blur, sharpen','?','?','?','?',Y,''),
+('Selection: box, oval, lasso, magic wand, AI subject and sky','?','?','?','?',Y,''),
+('Text, gradient, fill, size and turn, crop, filters','?','?','?','?',Y,''),
+('Recipes: dodge and burn, skin or feather detail apart, sharpen the bird','?','?','?','?',Y,''),
+('Photoshop file (.psd) with layers','?','?','?','?',Y,'Write only; opened with two other programs, not yet with Photoshop'),
+('AI adds or paints new things','?','?','?','?',N,'')]),
+('Open and organise',[
 ('Open RAW: NEF (High Efficiency too), CR2, CR3, ARW, RAF, DNG and more',Y,Y,Y,'?',Y,'Tested with 7 Z 9 High Efficiency NEF. Other brands use the same reader, not tested'),
 ('Open JPEG, PNG, TIFF, WebP, HEIC',P,Y,Y,'?',Y,''),
 ('Film strip, stars, filter, sorting',Y,Y,Y,'?',Y,''),

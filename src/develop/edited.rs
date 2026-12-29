@@ -1,11 +1,11 @@
 //! Photos that were worked on look worked on everywhere in the program: thumbnails, large view, slide show, converting.
-use super::{pipe, settings, Doc};
+use super::{pipe, settings, Doc}; use crate::retouch::file;
 use crate::{decode::{self, Pic, Shot}, store};
 use std::path::{Path, PathBuf};
 pub const SIDE: usize = 2560;
 fn time(p: &Path) -> Option<u128> { std::fs::metadata(p).and_then(|m| m.modified()).ok()?.duration_since(std::time::UNIX_EPOCH).ok().map(|d| d.as_millis()) }
 /// The key for the thumbnail store changes with every change of the settings.
-pub fn key(p: &Path, k: &str) -> String { match time(&settings::sidecar(p)) { Some(t) => format!("{k}|dev {t}"), None => k.into() } }
+pub fn key(p: &Path, k: &str) -> String { let k = match time(&file::beside(p)) { Some(t) => format!("{k}|lay {t}"), None => k.to_string() }; let k = k.as_str(); match time(&settings::sidecar(p)) { Some(t) => format!("{k}|dev {t}"), None => k.into() } }
 fn place(p: &Path) -> PathBuf { use sha2::Digest; let h = sha2::Sha256::digest(p.to_string_lossy().as_bytes()); store::data_dir().join("edited").join(format!("{}.jpg", h.iter().take(12).map(|b| format!("{b:02x}")).collect::<String>())) }
 /// Keeps a finished picture for quick viewing.
 pub fn keep(p: &Path, pic: &Pic, full: (usize, usize)) { let f = place(p); let _ = std::fs::create_dir_all(f.parent().unwrap()); if let (Ok(j), Some(t)) = (crate::save::jpeg(pic, 92), time(&settings::sidecar(p))) { let mut d = format!("{t} {} {}\n", full.0, full.1).into_bytes(); d.extend(j); let _ = std::fs::write(&f, d); } }
@@ -17,5 +17,12 @@ fn make(p: &Path, want: usize) -> Option<Shot> {
     Some(Shot { pic, full, frames: vec![], developed: true })
 }
 /// Like `decode::open`, but with the user's work on the photo.
-pub fn open(p: &Path, want: usize, develop: bool) -> Result<Shot, String> { if settings::sidecar(p).exists() { if let Some(s) = (1..=SIDE).contains(&want).then(|| kept(p)).flatten().or_else(|| std::panic::catch_unwind(|| make(p, want)).ok().flatten()) { return Ok(s); } } decode::open(p, want, develop) }
-pub fn thumbnail(p: &Path, size: usize) -> Result<(Pic, (usize, usize)), String> { if !settings::sidecar(p).exists() { return decode::thumbnail(p, size); } let s = open(p, size, false)?; let (w, h) = s.pic.fit(size, size); Ok((s.pic.resized_with(w, h, fast_image_resize::FilterType::CatmullRom), s.full)) }
+pub fn open(p: &Path, want: usize, develop: bool) -> Result<Shot, String> {
+    // the detail editor comes last, so its picture is the finished one
+    let l = file::beside(p); if l.exists() { if (1..=SIDE).contains(&want) { if let Some((j, full)) = file::quick(&l) { if let Ok(s) = decode::open_bytes(&j, "jpg", 0, false) { return Ok(Shot { full, developed: true, ..s }); } } } else if let Ok((d, _)) = file::load(&l) { let pic = d.picture(); return Ok(Shot { full: (pic.w, pic.h), pic, frames: vec![], developed: true }); } } developed(p, want, develop)
+}
+/// The photo with its RAW settings, without the layers of the detail editor.
+pub fn developed(p: &Path, want: usize, develop: bool) -> Result<Shot, String> { if settings::sidecar(p).exists() { if let Some(s) = (1..=SIDE).contains(&want).then(|| kept(p)).flatten().or_else(|| std::panic::catch_unwind(|| make(p, want)).ok().flatten()) { return Ok(s); } } decode::open(p, want, develop) }
+pub fn thumbnail(p: &Path, size: usize) -> Result<(Pic, (usize, usize)), String> { if !settings::sidecar(p).exists() && !file::beside(p).exists() { return decode::thumbnail(p, size); } let s = open(p, size, false)?; let (w, h) = s.pic.fit(size, size); Ok((s.pic.resized_with(w, h, fast_image_resize::FilterType::CatmullRom), s.full)) }
+/// Tells apart the RAW settings that a picture was made with.
+pub fn stamp(p: &Path) -> u64 { time(&settings::sidecar(p)).map(|t| t as u64).unwrap_or(0) }

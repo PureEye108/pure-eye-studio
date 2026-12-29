@@ -122,3 +122,11 @@ Click the photo and press E, or click “Develop RAW” at the top. The settings
 many photos same settings copy sync batch all chosen nhieu anh giong nhau chinh hang loat ap dung
 How do I give many photos the same settings?|Chỉnh nhiều ảnh giống nhau thế nào?
 Develop one photo, then choose the others in the strip below with Ctrl or Shift and click. Click “Same settings for all chosen” (Ctrl+Shift+S) and choose what is copied. “Automatic for all” measures every photo by itself.|Chỉnh một ảnh trước, rồi chọn các ảnh khác ở dải phim bên dưới bằng Ctrl hoặc Shift và bấm. Bấm “Chỉnh giống nhau cho các ảnh đã chọn” (Ctrl+Shift+S) và chọn những gì muốn chép. “Tự động cho tất cả” đo từng ảnh riêng.
+
+steps workflow order begin start import choose bird sharp blurred best series cac buoc thu tu chon chim net mo loat dep nhat
+In which order do I work?|Làm việc theo thứ tự nào?
+The four steps are at the top. 1 Photos: look at everything. 2 Choose (F3): every photo shows the bird close up and says sharp, soft or blurred; “Choose the best of every series” marks one of each series, a click on the circle marks by hand. 3 Develop RAW (E): light and colour. 4 Detail editing (F4): layers, repairs, text.|Bốn bước ở trên cùng. 1 Ảnh: xem tất cả. 2 Chọn (F3): mỗi ảnh phóng to con chim và ghi nét, hơi mềm hay mờ; “Chọn ảnh đẹp nhất của mỗi loạt” đánh dấu một ảnh mỗi loạt, bấm vào vòng tròn để tự chọn. 3 Chỉnh RAW (E): ánh sáng và màu. 4 Chỉnh chi tiết (F4): lớp, xóa vết, chữ.
+
+photoshop layer layers retouch heal stamp brush eraser selection mask text psd remove wire branch lop xoa vet cho dong dau chu day dien canh cay
+Can it do what Photoshop does?|Có làm được như Photoshop không?
+The main things, in step 4 (F4): layers with masks and 16 ways of mixing, healing (J), stamp (S), brush (B), eraser (E), selections by hand or by AI (Subject, Background, Sky), adjustments, text, crop, turn. It saves in name.NEF.layers beside the photo; Export also writes a .psd for Photoshop with the layers. The photo itself never changes.|Những phần chính, ở bước 4 (F4): lớp có mặt nạ và 16 kiểu hòa trộn, xóa vết (J), đóng dấu (S), cọ (B), tẩy (E), chọn vùng bằng tay hoặc bằng AI (Chủ thể, Nền, Bầu trời), lớp điều chỉnh, chữ, cắt, xoay. Lưu trong tên.NEF.layers cạnh ảnh; Xuất ảnh cũng ghi được .psd cho Photoshop, giữ các lớp. Ảnh gốc không bao giờ thay đổi.

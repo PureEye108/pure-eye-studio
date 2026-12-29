@@ -1,5 +1,5 @@
 //! The window: browser, full view, comparing, slide show. Editing is in `edit.rs`, other windows in `dialogs.rs`.
-pub mod raw; mod browse; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod places; pub mod style; mod view; mod work;
+pub mod raw; pub mod retouch; mod browse; pub mod choose; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod places; pub mod style; mod view; mod work;
 pub use work::local as local_time;
 use crate::{batch, decode, extra, lang, lang::t, meta, save, store::{self, Store}, sys};
 use eframe::egui::{self, Color32, Key, Modifiers, TextureHandle};
@@ -15,7 +15,7 @@ pub enum Sort { Name, Taken, Changed, Size, Kind, Stars, Pixels, /// the user's 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Cfg {
-    pub raw: raw::Cfg,
+    pub raw: raw::Cfg, pub retouch: retouch::Likes, pub choose: choose::Likes,
     pub lang: usize, /// ask when a memory card is put in
     pub card_ask: bool, pub theme: Theme, pub scale: f32, pub thumb: f32, pub sort: Sort, pub desc: bool, pub deep: bool, pub names: bool,
     pub develop: bool, pub grow: bool, pub around: bool, pub wheel_zoom: bool, pub jpeg_inside: bool, pub ask_delete: bool, pub go_on: bool, pub facts: bool, pub windowed: bool,
@@ -38,7 +38,7 @@ pub struct Cfg {
     /// only the simple viewer; the user has chosen; similar photos get the same place; the list of cities is shut
     pub simple: bool, pub kind_asked: bool, pub copy_place: bool, pub cities_shut: bool,
 }
-impl Default for Cfg { fn default() -> Self { Cfg { raw: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: true, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, simple: false, kind_asked: false, copy_place: true, cities_shut: false } } }
+impl Default for Cfg { fn default() -> Self { Cfg { raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: true, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, simple: false, kind_asked: false, copy_place: true, cities_shut: false } } }
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Filter { pub text: String, pub stars: i8, pub exact: bool, pub labels: u8, pub tagged: bool, pub kind: u8, /// 0 off, 1 the subject is in focus, 2 also a little soft, 3 not in focus, 4 no subject found
@@ -54,7 +54,7 @@ impl Filter { pub fn sharp_ok(&self, s: Option<&crate::focus::Short>) -> bool {
 } }
 
 #[derive(PartialEq, Clone, Copy)]
-pub enum Mode { Browse, Full, Compare, Edit, Slides, Map, Film, Develop }
+pub enum Mode { Browse, Full, Compare, Edit, Slides, Map, Film, Develop, Retouch, Choose }
 
 pub struct App {
     pub cfg: Cfg, saved: String, pub work: Arc<Work>, rx: mpsc::Receiver<Msg>,
@@ -68,7 +68,7 @@ pub struct App {
     writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
     #[cfg(windows)] hwnd: isize, last_seen: Option<PathBuf>, fwd: Vec<PathBuf>, pub covers: HashMap<PathBuf, layout::Cover>, cover_busy: usize, wall: Vec<egui::Rect>, drag: Option<Vec<PathBuf>>, pulled: Option<PathBuf>, drop_to: Option<layout::Drop>, own: HashMap<String, usize>, seed: u64, clip: Option<(Vec<PathBuf>, bool)>, v_was: bool,
     /// comparing: one picture zoomed (times) and moved by itself
-    alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw,
+    alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose,
 }
 
 pub fn run(start: Option<PathBuf>) -> Result<(), String> {
@@ -106,7 +106,7 @@ impl App {
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
             edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, undo_name: vec![],
-            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(),
+            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), retouch: None, choose: Default::default(),
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
         if !a.cfg.asked { a.dlg = Some(dialogs::Dialog::More(more::More::Welcome)); } else if a.cfg.level_asked && !a.cfg.report.asked && !a.cfg.simple { a.dlg = Some(dialogs::Dialog::More(more::More::Share)); }
@@ -329,7 +329,7 @@ impl App {
 
     fn keys(&mut self, ctx: &egui::Context) {
         if self.dlg.is_none() && self.mode != Mode::Slides && !self.simple() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F8)) { self.toggle_chat(); }
-        if self.dlg.is_some() || ctx.wants_keyboard_input() || matches!(self.mode, Mode::Edit | Mode::Map | Mode::Film | Mode::Develop) { return; }
+        if self.dlg.is_some() || ctx.wants_keyboard_input() || matches!(self.mode, Mode::Edit | Mode::Map | Mode::Film | Mode::Develop | Mode::Retouch | Mode::Choose) { return; }
         let k = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k));
         let c = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, k));
         let big = matches!(self.mode, Mode::Full | Mode::Slides);
@@ -345,7 +345,7 @@ impl App {
         if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::Delete)) || k(Key::Delete) { let v = self.targets(); if !v.is_empty() { if self.cfg.ask_delete { self.dlg = Some(dialogs::Dialog::Delete(v)); } else { self.delete(v); } } }
         if self.mode != Mode::Slides {
             if k(Key::L) { self.turn(8); } if k(Key::R) { self.turn(6); }
-            if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::E)) { self.start_edit(); } if k(Key::E) || k(Key::V) { self.start_raw(); return; }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::E)) { self.start_edit(); } if k(Key::E) || k(Key::V) { self.start_raw(); return; } if k(Key::F4) { self.start_retouch(); return; } if k(Key::F3) { self.start_choose(); return; }
             if k(Key::S) { self.start_slides(); }
             if ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::I)) || ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter)) { self.file_properties(); }
             if k(Key::I) { self.cfg.facts = !self.cfg.facts; } if c(Key::H) { self.cfg.hist = !self.cfg.hist; }
@@ -381,7 +381,7 @@ impl App {
                 let mv: Option<isize> = if k(Key::ArrowRight) { Some(1) } else if k(Key::ArrowLeft) { Some(-1) } else if k(Key::ArrowDown) { Some(self.wall_step(true).map(|i| i as isize - self.cur as isize).unwrap_or(n)) } else if k(Key::ArrowUp) { Some(self.wall_step(false).map(|i| i as isize - self.cur as isize).unwrap_or(-n)) } else if k(Key::PageDown) { Some(page) } else if k(Key::PageUp) { Some(-page) } else if k(Key::Home) { Some(-(self.shown.len() as isize)) } else if k(Key::End) { Some(self.shown.len() as isize) } else { None };
                 if let Some(d) = mv { let a = self.cfg.around; self.cfg.around = false; self.step(d); self.cfg.around = a; self.toasts.retain(|x| x.1 || (x.0 != t("This is the last picture.") && x.0 != t("This is the first picture."))); }
             }
-            Mode::Map | Mode::Film | Mode::Develop => {}
+            Mode::Map | Mode::Film | Mode::Develop | Mode::Retouch | Mode::Choose => {}
             Mode::Full | Mode::Slides => {
                 let many = |l: [Key; 4]| -> isize { ctx.input_mut(|i| l.iter().map(|x| i.count_and_consume_key(Modifiers::NONE, *x)).sum::<usize>()) as isize }; let d = many([Key::ArrowRight, Key::PageDown, Key::ArrowDown, Key::Space]) - many([Key::ArrowLeft, Key::PageUp, Key::ArrowUp, Key::Backspace]); if d != 0 { self.step(d); self.full.next_at = None; }
                 if c(Key::Enter) { self.cfg.layout = 5; self.set_mode(Mode::Browse); }
@@ -577,7 +577,8 @@ impl eframe::App for App {
         let want = matches!(self.mode, Mode::Slides) || (self.mode == Mode::Full && !self.cfg.windowed) || (self.mode == Mode::Compare && self.solo && !self.cfg.windowed);
         if want != self.asked_fullscreen { self.asked_fullscreen = want; ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(want)); }
         self.ai_bar(ctx); self.chat_panel(ctx);
-        match self.mode { Mode::Browse => { self.browse(ctx); self.arrange(ctx); } Mode::Full | Mode::Slides => self.full_view(ctx), Mode::Compare => self.compare_view(ctx), Mode::Edit => self.edit_view(ctx), Mode::Map => self.map_view(ctx), Mode::Develop => self.raw_view(ctx), Mode::Film => {} }
+        self.steps(ctx);
+        match self.mode { Mode::Choose => self.choose_view(ctx), Mode::Browse => { self.browse(ctx); self.arrange(ctx); } Mode::Full | Mode::Slides => self.full_view(ctx), Mode::Compare => self.compare_view(ctx), Mode::Edit => self.edit_view(ctx), Mode::Map => self.map_view(ctx), Mode::Develop => self.raw_view(ctx), Mode::Retouch => self.retouch_view(ctx), Mode::Film => {} }
         self.dialogs(ctx); /* settings are kept every few seconds, not only when the app is closed */ let id = egui::Id::new("kept"); let now = ctx.input(|i| i.time); if self.cfg.asked && now - ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(-9.0) > 2.0 { ctx.data_mut(|d| d.insert_temp(id, now)); self.save_cfg(); if self.saved.is_empty() { ctx.request_repaint(); } }
         self.ask_card(ctx); self.fetching(ctx); self.toasts(ctx); self.undo_line(ctx);
         // prepare neighbours, so that the next picture is there at once
@@ -591,7 +592,7 @@ impl eframe::App for App {
             else if self.writing > 0 || self.busy.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("One moment: files are still being written.")); }
         }
         // and if the window library itself hangs while closing
-        if ctx.input(|i| i.viewport().close_requested()) && self.writing == 0 && self.busy.is_none() && !(self.edit.as_ref().is_some_and(|e| e.dirty()) && !self.close_after) { self.keep_raw(); self.save_cfg(); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); sys::end(); }); }
+        if ctx.input(|i| i.viewport().close_requested()) && self.writing == 0 && self.busy.is_none() && !(self.edit.as_ref().is_some_and(|e| e.dirty()) && !self.close_after) { self.keep_raw(); self.keep_retouch(true); self.save_cfg(); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); sys::end(); }); }
         // after the window library has set its own
         #[cfg(windows)] if self.hwnd != 0 && matches!(self.shown_frames, 1 | 5) { sys::window_icon(self.hwnd); }
         self.shown_frames += 1; if self.shown_frames == 5 && std::env::var_os("PVAI_TEST").is_some() { store::log("window ready"); }
@@ -604,12 +605,12 @@ impl eframe::App for App {
         }
     }
     // the drivers of the graphics card can hang when they are unloaded after the bird models were used, so the program ends at once
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
 }
 impl App {
     fn keep_list(&mut self) -> (Vec<PathBuf>, Vec<PathBuf>) {
         if self.mode == Mode::Compare { return (self.compare.clone(), self.compare.clone()); }
-        if matches!(self.mode, Mode::Edit | Mode::Develop) { return (vec![], vec![]); }
+        if matches!(self.mode, Mode::Edit | Mode::Develop | Mode::Retouch | Mode::Choose) { return (vec![], vec![]); }
         let n = self.shown.len(); if n == 0 { return (vec![], vec![]); }
         let c = self.cur as isize; let d = if self.full.dir < 0 { -1 } else { 1 };
         let deep = if self.mode == Mode::Browse && !self.has_big() { 1 } else { 3 };

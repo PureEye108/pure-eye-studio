@@ -1,8 +1,21 @@
-PURE RAW 1.0
+PURE RAW 1.1
 
 ENGLISH
 First time: double click "SETUP - run once.bat". It takes about 2 minutes.
 After that: double click "Pure Raw.exe".
+THE FOUR STEPS (at the top of the window)
+1 Photos: open a folder and look.
+2 Choose (F3): the bird close up, with the word sharp, soft or blurred.
+  "Choose the best of every series" marks the best ones. Click the
+  circle to choose by hand. Then "Develop the chosen ones".
+3 Develop RAW (E): light and colour. See below.
+4 Detail editing (F4): like Photoshop. Layers, masks, healing (J),
+  stamp (S), brush (B), eraser (E), selection by hand or AI, text,
+  crop, filters. "Save" keeps the layers in _BIR0001.NEF.layers.
+  "Export" writes JPEG, TIFF, PNG or a Photoshop file (.psd).
+  Changed the RAW settings later? Click "Renew the photo".
+
+STEP 3 IN DETAIL
 1. Open a folder. All photos show at once. Arrow keys go on.
 2. Press E, or click "Develop RAW" at the top.
 3. Press "Auto". Then move the lines at the right.
@@ -25,6 +38,18 @@ so it is not downloaded twice.
 TIẾNG VIỆT
 Lần đầu: bấm đúp "SETUP - run once.bat". Mất khoảng 2 phút.
 Sau đó: bấm đúp "Pure Raw.exe".
+BỐN BƯỚC (ở trên cùng cửa sổ)
+1 Ảnh: mở thư mục và xem.
+2 Chọn (F3): phóng to con chim, có ghi nét, hơi mềm hay mờ.
+  Có nút chọn ảnh đẹp nhất của mỗi loạt. Bấm vào vòng tròn để
+  tự chọn. Sau đó chỉnh RAW các ảnh đã chọn.
+3 Chỉnh RAW (E): ánh sáng và màu. Xem bên dưới.
+4 Chỉnh chi tiết (F4): giống Photoshop. Lớp, mặt nạ, xóa vết (J),
+  đóng dấu (S), cọ (B), tẩy (E), chọn vùng bằng tay hoặc AI, chữ,
+  cắt ảnh, bộ lọc. Các lớp lưu trong _BIR0001.NEF.layers.
+  Xuất ra JPEG, TIFF, PNG hoặc tệp Photoshop (.psd).
+
+BƯỚC 3 CHI TIẾT
 1. Mở một thư mục. Ảnh hiện ra ngay. Phím mũi tên để xem tiếp.
 2. Nhấn E, hoặc bấm "Chỉnh ảnh RAW" ở trên.
 3. Bấm "Tự động". Sau đó kéo các thanh bên phải.

@@ -4,7 +4,7 @@ use crate::{decode::Pic, lang::{self, t}, ui::style::{self, ic}};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke as Line, TextureHandle, Ui};
 use std::{path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering::SeqCst}, mpsc, Arc}, time::{Duration, Instant}};
 #[path = "ui_panels.rs"] mod panels; #[path = "ui_canvas.rs"] mod canvas; #[path = "ui_work.rs"] mod work;
-use work::{Ask, Tell}; pub use panels::groups;
+use work::{Ask, Tell}; pub use panels::{bar, curve_box, groups};
 
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Tab { Light, Crop, Masks, Repair, Talk }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Tool { None, Grey, Brush, Rect, Circle, Linear, Object, Colour, Repair, Level, Sample }
@@ -15,7 +15,7 @@ use work::{Ask, Tell}; pub use panels::groups;
 pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope, pub warn: bool, pub grid: bool, pub left: bool, pub big_net: bool, pub brush: f32, pub soft: f32, pub groups: [bool; 9], pub overlay: u8, /// which parts of the panel are open
     pub open: u16 }
 impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111 } } }
-struct Photo { w: usize, h: usize, wb: [f32; 2], raw: bool, learned: bool, info: String, fringe: [f32; 2] }
+struct Photo { w: usize, h: usize, wb: [f32; 2], learned: bool, info: String, fringe: [f32; 2] }
 struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
 #[derive(Clone)] struct Line_ { me: bool, text: String }
 pub struct Editor {
@@ -65,7 +65,7 @@ impl Editor {
     fn listen(&mut self) {
         while let Ok(m) = self.tell.try_recv() { match m {
             Tell::First(n, p) if n == self.serial.load(SeqCst) => { self.first = Some(tex(&self.ctx, "first", &p)); }
-            Tell::Opened(n, r) if n == self.serial.load(SeqCst) => match r { Ok(o) => { self.opened_at = Instant::now(); self.photo = Some(Photo { w: o.w, h: o.h, wb: o.wb, raw: o.raw, learned: o.learned, info: o.info, fringe: o.fringe }); } Err(e) => self.error = Some(e) },
+            Tell::Opened(n, r) if n == self.serial.load(SeqCst) => match r { Ok(o) => { self.opened_at = Instant::now(); self.photo = Some(Photo { w: o.w, h: o.h, wb: o.wb, learned: o.learned, info: o.info, fringe: o.fringe }); } Err(e) => self.error = Some(e) },
             Tell::Shown { n, pic, view, kind, scope, ms, points } if n == self.serial.load(SeqCst) => { self.wait = self.wait.saturating_sub(1); let s = Shown { tex: tex(&self.ctx, "photo", &pic), at: view.at, whole: view.whole }; if kind == 1 { self.before = Some(s); } else { self.ms = ms; if !points.is_empty() { self.sampled = points; } if view.at == [0.0, 0.0, 1.0, 1.0] { self.base = Some(Shown { tex: s.tex.clone(), at: s.at, whole: s.whole }); } self.shown = Some(s); if let Some(p) = scope { self.scope = Some(tex(&self.ctx, "scope", &p)); } } }
             Tell::Map(n, i, p) if n == self.serial.load(SeqCst) => self.map = Some((tex(&self.ctx, "mask", &p), i)),
             Tell::New(n, r, what) if n == self.serial.load(SeqCst) => { self.busy = None; match r { Ok(s) => self.use_settings(*s, what), Err(e) => self.note(e, true) } }

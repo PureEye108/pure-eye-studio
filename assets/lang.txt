@@ -1349,3 +1349,143 @@ Before and after|Trước và sau
 Undo and redo|Hoàn tác và làm lại
 Copy and paste the settings|Chép và dán các chỉnh sửa
 Write, draw|Viết, vẽ
+Add (Shift)|Thêm vào (Shift)
+Adjustment layer: changes everything below, can be changed again at any time|Lớp điều chỉnh: thay đổi mọi thứ bên dưới, lúc nào cũng sửa lại được
+All layers become one|Gộp tất cả các lớp thành một
+Black and white (D)|Đen và trắng (D)
+Blue-green to red|Xanh lơ đến đỏ
+Choose none|Bỏ chọn hết
+Choose the best of every series|Chọn ảnh đẹp nhất của mỗi loạt
+Chosen|Đã chọn
+Click into the picture to write. Text and colour are at the right.|Bấm vào ảnh để viết chữ. Chữ và màu ở bên phải.
+Click the mask and paint: black hides, white shows (X swaps).|Bấm vào mặt nạ rồi tô: đen che đi, trắng hiện ra (X để đổi).
+Click: choose. Right click: the whole photo.|Bấm: chọn. Bấm chuột phải: xem cả ảnh.
+Colour and light|Màu và ánh sáng
+Colour and structure|Màu và cấu trúc
+Colour and structure apart (for skin and feathers)|Tách màu và cấu trúc (cho da và lông)
+Darker|Tối hơn
+Darker background|Nền tối hơn
+Deleted|Đã xóa
+Detail editing|Chỉnh chi tiết
+Develop the chosen ones|Chỉnh RAW các ảnh đã chọn
+Dodge and burn|Làm sáng và tối
+Double the layer or the selection|Nhân đôi lớp hoặc vùng chọn
+Eraser|Tẩy
+Everything as a layer|Tất cả thành một lớp
+Everything seen as one new layer|Tất cả đang thấy thành một lớp mới
+Fill similar colours|Đổ màu vào chỗ cùng màu
+Fill with what fits|Lấp bằng chỗ phù hợp
+Filters for this layer|Bộ lọc cho lớp này
+Finds the birds and helps to choose the best photos|Tìm chim và giúp chọn những ảnh đẹp nhất
+First hold Alt and click the place to copy from.|Trước hết giữ Alt và bấm vào chỗ muốn chép.
+Forget the source|Bỏ chỗ nguồn
+Hardness|Độ cứng
+Heal: paint over spots and twigs|Chữa vết: tô lên đốm và cành cây
+Import and look at photos|Nhập và xem ảnh
+Larger or smaller|Rộng ra hoặc hẹp lại
+Layer|Lớp
+Layer changed|Đã đổi lớp
+Layer for lighter and darker (dodge and burn)|Lớp để làm sáng và tối (dodge and burn)
+Layer removed|Đã bỏ lớp
+Layers, brushes, selections, text, like in Photoshop|Lớp, cọ, vùng chọn, chữ, giống Photoshop
+Length|Độ dài
+Less colour|Bớt màu
+Lighter|Sáng hơn
+Looking for birds|Đang tìm chim
+Magenta to green|Tím đến xanh lá
+Make the bird sharper (own layer)|Làm chim nét hơn (lớp riêng)
+Marks the sharpest and largest bird of every series. Nothing is deleted.|Đánh dấu con chim nét nhất và lớn nhất của mỗi loạt. Không xóa ảnh nào.
+Mask from the selection. With Alt: hide the selection|Mặt nạ từ vùng chọn. Giữ Alt: che vùng chọn
+Merge down|Gộp xuống
+Merged|Đã gộp
+Mixing|Cách trộn
+More colour|Thêm màu
+Move the layer|Di chuyển lớp
+Move the view|Di chuyển khung nhìn
+New|Mới
+New empty layer|Lớp trống mới
+New layer|Lớp mới
+New layer from the selection|Lớp mới từ vùng chọn
+No photo fits here.|Không có ảnh nào phù hợp.
+Nothing selected|Bỏ vùng chọn
+One layer|Một lớp
+Only connected|Chỉ chỗ liền nhau
+Only on the layer below|Chỉ trên lớp bên dưới
+Opening the photo|Đang mở ảnh
+Order of the layers|Thứ tự các lớp
+Pasted|Đã dán
+Photo|Ảnh
+Photos|Ảnh
+Photoshop file (.psd) with layers|Tệp Photoshop (.psd) có các lớp
+Picture as a new layer|Thêm ảnh thành lớp mới
+Pull the layer with the mouse; arrow keys move it by one pixel.|Kéo lớp bằng chuột; phím mũi tên dời từng điểm ảnh.
+Quality of JPEG|Chất lượng JPEG
+Quiet and darker background|Nền êm và tối hơn
+Ready recipes|Công thức có sẵn
+Remove this layer|Bỏ lớp này
+Renew the photo|Cập nhật ảnh
+Saved with all layers.|Đã lưu cùng tất cả các lớp.
+Saving|Đang lưu
+Select a rectangle|Chọn hình chữ nhật
+Select a thing: draw a box around it|Chọn một vật: vẽ khung quanh nó
+Select an oval|Chọn hình bầu dục
+Select by drawing around|Chọn bằng cách vẽ quanh
+Select similar colours|Chọn chỗ cùng màu
+Selection|Vùng chọn
+Series: pause of|Loạt ảnh: cách nhau
+Sharp|Nét
+Sharper bird|Chim nét hơn
+Shift: to nothing. Alt: round.|Shift: mờ dần. Alt: hình tròn.
+Show or hide|Hiện hoặc ẩn
+Size and turn|Cỡ và xoay
+Size of the pictures|Cỡ ảnh
+Soft edge|Mép mềm
+Stamp: Alt and click takes the source|Đóng dấu: giữ Alt và bấm để lấy nguồn
+Structure|Cấu trúc
+Swap the colours (X)|Đổi hai màu (X)
+Take a colour|Lấy màu
+Take away (Alt)|Bớt đi (Alt)
+Takes the RAW settings of now into the lowest layer|Đưa các chỉnh sửa RAW hiện tại vào lớp dưới cùng
+Takes the selected thing away|Xóa vật đã chọn khỏi ảnh
+The RAW settings were changed since. “Renew the photo” takes them over.|Chỉnh sửa RAW đã thay đổi từ lần trước. Bấm “Cập nhật ảnh” để dùng bản mới.
+The file goes into the folder “Finished” beside the photo.|Tệp sẽ nằm trong thư mục “Finished” cạnh ảnh.
+The layers could not be saved.|Không lưu được các lớp.
+The photo was renewed|Đã cập nhật ảnh
+Turn round|Đảo ngược
+With a bird or animal|Có chim hoặc thú
+With all layers, beside the photo (Ctrl+S)|Cùng tất cả các lớp, cạnh ảnh (Ctrl+S)
+Writing the file|Đang ghi tệp
+Yellow to blue|Vàng đến xanh dương
+best|đẹp nhất
+blurred|mờ
+no bird found|không thấy chim
+not measured|chưa đo được
+nothing was changed|không có gì thay đổi
+photos chosen|ảnh đã chọn
+sharp|nét
+Normal|Bình thường
+Darken|Tối lại
+Multiply|Nhân (Multiply)
+Colour burn|Màu cháy (Color burn)
+Lighten|Sáng lên
+Colour dodge|Màu sáng (Color dodge)
+Overlay|Phủ (Overlay)
+Soft light|Ánh sáng mềm
+Hard light|Ánh sáng gắt
+Linear light|Ánh sáng thẳng
+Difference|Hiệu số
+Brightness only|Chỉ độ sáng
+Brightness and contrast|Độ sáng và tương phản
+Levels|Mức sáng (Levels)
+Hue and saturation|Sắc màu và độ bão hòa
+Colour balance|Cân bằng màu
+High pass (for sharpening)|High pass (để làm nét)
+Add grain|Thêm hạt
+Reduce noise|Giảm nhiễu
+Motion blur|Mờ chuyển động
+This layer is hidden. Show it first (eye).|Lớp này đang ẩn. Hãy hiện nó trước (con mắt).
+On a mask only brush and eraser work.|Trên mặt nạ chỉ dùng được cọ và tẩy.
+An adjustment has no pixels. Choose another layer, or its mask.|Lớp điều chỉnh không có điểm ảnh. Hãy chọn lớp khác, hoặc mặt nạ của nó.
+photos in a series|ảnh trong một loạt
+single photos|ảnh lẻ
+This is text. Make a new layer first (first button at the right), or merge it down.|Đây là chữ. Hãy tạo lớp mới trước (nút đầu tiên bên phải), hoặc gộp xuống.

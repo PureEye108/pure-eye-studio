@@ -157,7 +157,7 @@ pub struct Info {
 }
 pub const LABELS: [&str; 6] = ["", "Red", "Yellow", "Green", "Blue", "Purple"];
 
-pub fn sidecars(p: &Path) -> [PathBuf; 3] { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".xmp"); [p.with_extension("xmp"), p.with_file_name(n), crate::develop::settings::sidecar(p)] }
+pub fn sidecars(p: &Path) -> [PathBuf; 4] { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".xmp"); [p.with_extension("xmp"), p.with_file_name(n), crate::develop::settings::sidecar(p), crate::retouch::file::beside(p)] }
 
 /// Value of a simple XMP property, written as an attribute or as an element.
 fn xmp_get(x: &str, key: &str) -> Option<String> {
@@ -349,7 +349,7 @@ fn change_xmp(p: &Path, jpeg_inside: bool, set: impl Fn(&str) -> String) -> Resu
         return Ok(());
     }
     // RAW files use name.xmp like Adobe programs do; others name.ext.xmp, so that two pictures never share one
-    let [a, b, _] = sidecars(p);
+    let [a, b, _, _] = sidecars(p);
     let f = if decode::is_raw(p) { if b.exists() && !a.exists() { b } else { a } } else { b };
     let old = std::fs::read_to_string(&f).unwrap_or_default();
     let new = set(&old); if says_nothing(&new) { return if f.exists() { std::fs::remove_file(&f).map_err(|e| e.to_string()) } else { Ok(()) }; }

@@ -13,7 +13,9 @@ fn area(s: &Spot, w: usize, h: usize, border: f32) -> Option<Area> {
 }
 /// Looks for a place near the spot whose surroundings fit best. Done on the small level, the answer is a shift in parts of the photo.
 pub fn find(levels: &[Level], s: &Spot) -> [f32; 2] {
-    let l = &levels[level_for_maps(levels)]; let (w, h) = (l.w as isize, l.h as isize); let Some(a) = area(s, l.w, l.h, 0.8) else { return [0.05, 0.0] };
+    let l = &levels[level_for_maps(levels)]; let Some(a) = area(s, l.w, l.h, 0.8) else { return [0.05, 0.0] }; search(l, &a)
+}
+fn search(l: &Level, a: &Area) -> [f32; 2] { let (w, h) = (l.w as isize, l.h as isize);
     let g = |i: usize| l.px[i].map(|v| (v as f32).sqrt()); let mut ring = vec![]; let n = (a.w * a.h / 500).max(1); for (k, m) in a.a.iter().enumerate() { if *m == 0.0 && (k * 7919) % n == 0 { ring.push(((a.x0 + k % a.w) as isize, (a.y0 + k / a.w) as isize)); } } if ring.is_empty() { return [0.05, 0.0]; }
     let small = a.w.min(a.h) as f32; let long = w.max(h) as f32; let mut try_: Vec<(isize, isize)> = vec![]; for r in 0..9 { let d = small * 0.75 + (small * 0.35 + long * 0.012) * r as f32; let m = 12 + r * 5; for k in 0..m { let t = k as f32 * std::f32::consts::TAU / m as f32; try_.push(((t.cos() * d) as isize, (t.sin() * d) as isize)); } }
     // the new place must lie inside the photo and not touch the spot itself
@@ -31,12 +33,18 @@ fn fill(v: &mut Vec<[f32; 4]>, w: usize, h: usize) {
 /// A copy of the level with all repairs.
 pub fn repaired(l: &Level, spots: &[Spot]) -> Level {
     if spots.is_empty() { return l.clone(); } let mut px = l.px.as_ref().clone(); let (w, h) = (l.w, l.h);
-    for s in spots { let Some(a) = area(s, w, h, 0.25) else { continue }; let d = s.from.unwrap_or([0.05, 0.0]); let (dx, dy) = ((d[0] * w as f32).round() as isize, (d[1] * h as f32).round() as isize);
-        let src: Vec<[f32; 3]> = (0..a.w * a.h).into_par_iter().map(|k| { let (x, y) = (((a.x0 + k % a.w) as isize + dx).clamp(0, w as isize - 1) as usize, ((a.y0 + k / a.w) as isize + dy).clamp(0, h as isize - 1) as usize); px[y * w + x].map(|v| (v as f32).sqrt()) }).collect();
-        let mut diff: Vec<[f32; 4]> = vec![]; if s.kind != Fix::Clone { diff = (0..a.w * a.h).map(|k| { let p = px[(a.y0 + k / a.w) * w + a.x0 + k % a.w].map(|v| (v as f32).sqrt()); if a.a[k] == 0.0 { [p[0] - src[k][0], p[1] - src[k][1], p[2] - src[k][2], 1.0] } else { [0.0; 4] } }).collect(); if diff.iter().any(|d| d[3] > 0.0) { fill(&mut diff, a.w, a.h); } }
-        for y in 0..a.h { for x in 0..a.w { let k = y * a.w + x; let m = a.a[k]; if m == 0.0 { continue; } let o = &mut px[(a.y0 + y) * w + a.x0 + x]; for c in 0..3 { let n = (src[k][c] + if diff.is_empty() { 0.0 } else { diff[k][c] }).max(0.0).powi(2); o[c] = (o[c] as f32 * (1.0 - m) + n * m).clamp(0.0, 65535.0) as u16; } } }
-    } Level { w, h, px: Arc::new(px) }
+    for s in spots { let Some(a) = area(s, w, h, 0.25) else { continue }; put(&mut px, w, h, &a, s.from.unwrap_or([0.05, 0.0]), s.kind == Fix::Clone); } Level { w, h, px: Arc::new(px) }
 }
+fn put(px: &mut [[u16; 3]], w: usize, h: usize, a: &Area, d: [f32; 2], exact: bool) {
+        let (dx, dy) = ((d[0] * w as f32).round() as isize, (d[1] * h as f32).round() as isize);
+        let src: Vec<[f32; 3]> = (0..a.w * a.h).into_par_iter().map(|k| { let (x, y) = (((a.x0 + k % a.w) as isize + dx).clamp(0, w as isize - 1) as usize, ((a.y0 + k / a.w) as isize + dy).clamp(0, h as isize - 1) as usize); px[y * w + x].map(|v| (v as f32).sqrt()) }).collect();
+        let mut diff: Vec<[f32; 4]> = vec![]; if !exact { diff = (0..a.w * a.h).map(|k| { let p = px[(a.y0 + k / a.w) * w + a.x0 + k % a.w].map(|v| (v as f32).sqrt()); if a.a[k] == 0.0 { [p[0] - src[k][0], p[1] - src[k][1], p[2] - src[k][2], 1.0] } else { [0.0; 4] } }).collect(); if diff.iter().any(|d| d[3] > 0.0) { fill(&mut diff, a.w, a.h); } }
+        for y in 0..a.h { for x in 0..a.w { let k = y * a.w + x; let m = a.a[k]; if m == 0.0 { continue; } let o = &mut px[(a.y0 + y) * w + a.x0 + x]; for c in 0..3 { let n = (src[k][c] + if diff.is_empty() { 0.0 } else { diff[k][c] }).max(0.0).powi(2); o[c] = (o[c] as f32 * (1.0 - m) + n * m).clamp(0.0, 65535.0) as u16; } } }
+}
+/// Where an area of any shape finds what fits, as a shift in parts of the picture.
+pub fn shift(l: &Level, m: Vec<f32>) -> [f32; 2] { let (mut b, w) = ([usize::MAX, usize::MAX, 0, 0], l.w); for (i, v) in m.iter().enumerate() { if *v > 0.0 { let (x, y) = (i % w, i / w); b = [b[0].min(x), b[1].min(y), b[2].max(x + 1), b[3].max(y + 1)]; } } if b[2] == 0 { return [0.05, 0.0]; } let n = ((b[2] - b[0]).max(b[3] - b[1]) / 3).max(4); let (x0, y0, x1, y1) = (b[0].saturating_sub(n), b[1].saturating_sub(n), (b[2] + n).min(w), (b[3] + n).min(l.h)); let a = (y0..y1).flat_map(|y| m[y * w + x0..y * w + x1].to_vec()).collect(); search(l, &Area { x0, y0, w: x1 - x0, h: y1 - y0, a }) }
+/// Fills a painted area of any shape (0 to 1, as large as the level) from a place that fits, or from the given shift in pixels. Used by the detail editor.
+pub fn filled(l: &Level, m: Vec<f32>, from: Option<[f32; 2]>) -> Level { let a = Area { x0: 0, y0: 0, w: l.w, h: l.h, a: m }; let d = from.map(|d| [d[0] / l.w as f32, d[1] / l.h as f32]).unwrap_or_else(|| search(l, &a)); let mut px = l.px.as_ref().clone(); put(&mut px, l.w, l.h, &a, d, false); Level { w: l.w, h: l.h, px: Arc::new(px) } }
 #[cfg(test)] mod tests {
     use super::*;
     #[test] fn a_spot_disappears() {

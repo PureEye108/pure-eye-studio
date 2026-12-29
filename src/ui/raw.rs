@@ -17,7 +17,8 @@ impl App {
         if self.raw.ed.is_none() { self.raw.ed = Some(Editor::new(&self.work.ctx, self.cfg.raw.likes.clone())); } self.raw.dlg = None; self.set_mode(Mode::Develop); self.raw_open(&p); self.scroll_to = true;
     }
     /// Looks now and then which photos of the folder were worked on.
-    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); self.work.later(move || std::fs::read_dir(d).map(|l| l.flatten().filter_map(|e| { let p = e.path(); (p.extension()? == "develop").then(|| p.with_extension("")) }).collect()).unwrap_or_default(), |a, l| a.raw.done = l); }
+    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); self.work.later(move || std::fs::read_dir(d).map(|l| l.flatten().filter_map(|e| { let p = e.path(); (p.extension()? == "develop" || p.extension()? == "layers").then(|| p.with_extension("")) }).collect()).unwrap_or_default(), |a, l| a.raw.done = l); }
+    pub fn raw_look_again(&mut self) { self.raw.seen = None; }
     pub fn raw_mark(&self, p: &egui::Painter, f: &Path, at: egui::Pos2) { if self.raw.done.contains(f) { p.circle_filled(at, 10.0, Color32::from_rgb(23, 145, 143)); p.text(at, Align2::CENTER_CENTER, ic::SLIDERS_HORIZONTAL, egui::FontId::proportional(12.5), Color32::WHITE); } }
     /// Back to where the editor was opened. The work is saved already.
     pub fn leave_raw(&mut self) { if let Some(e) = &mut self.raw.ed { e.close(); } let to = if self.came_from == Mode::Full { Mode::Full } else { Mode::Browse }; self.raw.dlg = None; self.set_mode(to); if to == Mode::Browse { self.scroll_to = true; } }
@@ -42,7 +43,6 @@ impl App {
             if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::A)) { self.sel = self.shown.iter().map(|i| self.files[*i].path.clone()).collect(); } if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::S)) { self.raw.dlg = Some(Box_::Together); }
         }
         egui::TopBottomPanel::top("raw-line").exact_height(38.0).show(ctx, |ui| ui.horizontal_centered(|ui| {
-            if ui.button(format!("{}  {}", ic::ARROW_LEFT, t("Back to the photos"))).on_hover_text("Esc").clicked() { self.leave_raw(); return; } ui.separator();
             if style::icon_sized(ui, ic::CARET_LEFT, t("Previous picture"), false, 28.0).clicked() && self.cur > 0 { self.raw_go(self.cur - 1); } if style::icon_sized(ui, ic::CARET_RIGHT, t("Next picture"), false, 28.0).clicked() && self.cur + 1 < n { self.raw_go(self.cur + 1); }
             let f = self.at(self.cur).cloned(); if let Some(f) = f { ui.label(style::bold(&f.name)); if let Some(s) = style::stars(ui, f.stars(), 18.0) { self.rate_these(vec![f.path.clone()], s); } } ui.label(RichText::new(format!("{} / {n}", self.cur + 1)).color(style::soft(ui)));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { let v = self.raw_chosen(); if let Some((what, p)) = self.busy.clone() { if style::icon_sized(ui, ic::X, t("Stop"), false, 26.0).clicked() { p.stop.store(true, SeqCst); } let (a, b) = (p.done.load(SeqCst), p.all.load(SeqCst).max(1)); ui.add(egui::ProgressBar::new(a as f32 / b as f32).desired_width(220.0).text(format!("{what} {} / {b}", (a + 1).min(b)))); ctx.request_repaint_after(std::time::Duration::from_millis(200)); }
@@ -109,4 +109,4 @@ impl App {
 }
 fn write_one(p: &Path, o: &export::Options, i: usize, stop: &dyn Fn() -> bool) -> Result<PathBuf, String> { let mut d = Doc::open(p)?; let s = settings::load(p).map(|s| s.versions[s.now].1.clone()).unwrap_or_default(); export::one(&mut d, &s, p, o, i, |_| !stop()) }
 /// Work that needs a thread of its own with a large stack.
-fn heavy<T: Send + 'static>(w: &Arc<work::Work>, f: impl FnOnce() -> T + Send + 'static, then: impl FnOnce(&mut App, T) + Send + 'static) { let w = w.clone(); std::thread::Builder::new().name("raw-many".into()).stack_size(16 << 20).spawn(move || { let r = f(); w.send(work::Msg::Call(Box::new(move |a: &mut App| then(a, r)))); }).expect("thread"); }
+pub fn heavy<T: Send + 'static>(w: &Arc<work::Work>, f: impl FnOnce() -> T + Send + 'static, then: impl FnOnce(&mut App, T) + Send + 'static) { let w = w.clone(); std::thread::Builder::new().name("raw-many".into()).stack_size(16 << 20).spawn(move || { let r = f(); w.send(work::Msg::Call(Box::new(move |a: &mut App| then(a, r)))); }).expect("thread"); }

@@ -3,7 +3,7 @@ use super::*;
 pub enum Ask { Open(PathBuf, /// the settings of the photo before, for its picture for quick looking
     Option<Settings>), /// the photo that probably comes next is opened in the background
     Ahead(PathBuf), Close(Option<Settings>), Render { set: Settings, view: View, kind: u8, warn: bool, scope: Option<Scope>, points: Vec<[f32; 2]> }, Map(Settings, usize, bool), Auto(Settings), Balance(Settings), Grey(Settings, [f32; 2]), ColourAt(Settings, [f32; 2], usize), Level(Settings), Three(Settings), Like(Settings, PathBuf), Find(Settings, Spot), Small(Settings), Picture(Settings, String), Cube(Settings, PathBuf), Forget, Models, Reply(u64, Result<ai::Reply, String>) }
-pub struct Opened { pub w: usize, pub h: usize, pub wb: [f32; 2], pub raw: bool, pub learned: bool, pub info: String, pub fringe: [f32; 2] }
+pub struct Opened { pub w: usize, pub h: usize, pub wb: [f32; 2], pub learned: bool, pub info: String, pub fringe: [f32; 2] }
 pub enum Tell { First(u64, Pic), Opened(u64, Result<Opened, String>), Shown { n: u64, pic: Pic, view: View, kind: u8, scope: Option<Pic>, ms: u64, points: Vec<[u8; 3]> }, Fresh(PathBuf), Map(u64, usize, Pic), New(u64, Result<Box<Settings>, String>, &'static str), Looks(u64, Vec<(String, Settings, Pic)>), Picture(u64, Vec<u8>, String), Reply(u64, Result<ai::Reply, String>), Models(Result<Vec<ai::Model>, String>), Small(PathBuf, Pic), Cube(Result<String, String>) }
 pub fn start(rx: mpsc::Receiver<Ask>, tx: mpsc::Sender<Tell>, ctx: egui::Context, serial: Arc<AtomicU64>) {
     std::thread::Builder::new().name("develop".into()).stack_size(16 << 20).spawn(move || {
@@ -26,7 +26,7 @@ fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &
         Ask::Ahead(p) => if ahead.as_ref().is_none_or(|a| a.0 != p) && d.as_ref().is_none_or(|d| d.1 != p) { let q = p.clone(); *ahead = std::thread::Builder::new().stack_size(16 << 20).spawn(move || std::panic::catch_unwind(|| Doc::open(&q).ok()).ok().flatten()).ok().map(|h| (p, h)); }
         Ask::Open(p, old) => {
             later(d.take(), old, tx, ctx); let n = serial.load(SeqCst); if let Ok(s) = crate::decode::open(&p, 1600, false) { let (w, h) = s.pic.fit(1600, 1600); send(Tell::First(n, s.pic.resized(w, h))); } if serial.load(SeqCst) != n { return; }
-            let ready = if ahead.as_ref().is_some_and(|a| a.0 == p) { ahead.take().and_then(|a| a.1.join().ok().flatten()) } else { None }; match ready.map(Ok).unwrap_or_else(|| Doc::open(&p)) { Ok(x) => { let i = &x.photo.info; let o = Opened { w: x.photo.w(), h: x.photo.h(), wb: x.photo.shot_wb, raw: x.photo.is_raw, learned: x.maps.look.learned, info: crate::meta::line(i), fringe: x.maps.fringe }; *d = Some((n, p, x)); send(Tell::Opened(n, Ok(o))); } Err(e) => send(Tell::Opened(n, Err(e))) }
+            let ready = if ahead.as_ref().is_some_and(|a| a.0 == p) { ahead.take().and_then(|a| a.1.join().ok().flatten()) } else { None }; match ready.map(Ok).unwrap_or_else(|| Doc::open(&p)) { Ok(x) => { let i = &x.photo.info; let o = Opened { w: x.photo.w(), h: x.photo.h(), wb: x.photo.shot_wb, learned: x.maps.look.learned, info: crate::meta::line(i), fringe: x.maps.fringe }; *d = Some((n, p, x)); send(Tell::Opened(n, Ok(o))); } Err(e) => send(Tell::Opened(n, Err(e))) }
         }
         Ask::Models => { let (tx, ctx) = (tx.clone(), ctx.clone()); std::thread::spawn(move || { let _ = tx.send(Tell::Models(ai::models())); ctx.request_repaint(); }); }
         Ask::Reply(n, r) => send(Tell::Reply(n, r)),
