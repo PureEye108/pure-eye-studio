@@ -146,5 +146,5 @@ pub fn table(d: &super::Doc, s: &Settings, n: usize) -> Vec<[f32; 3]> {
 }
 
 #[cfg(test)] mod tests { use super::*;
-    #[test] fn calibration_keeps_grey() { assert!(calibration(&[9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]).is_none()); let m = calibration(&[0.0, 60.0, -40.0, 100.0, 80.0, -90.0, 30.0]).unwrap(); let o = app(&m, [0.4; 3]); assert!(o.iter().all(|x| (x - 0.4).abs() < 1e-5), "{o:?}"); let r = app(&m, [0.6, 0.1, 0.1]); assert!(r[0] < 0.6 && r[1] > 0.1 && r[1] > r[2]); }
+    #[test] fn calibration_keeps_grey() { assert!(calibration(&[9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]).is_none()); let m = calibration(&[0.0, 60.0, -40.0, 100.0, 80.0, -90.0, 30.0]).unwrap(); let o = app(&m, [0.4; 3]); assert!(o.iter().all(|x| (x - 0.4).abs() < 1e-5), "{o:?}"); let hue = app(&calibration(&[0.0, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0]).unwrap(), [0.6, 0.1, 0.1]); assert!(hue[1] > 0.15 && hue[2] < 0.11, "red goes to orange: {hue:?}"); let sat = app(&calibration(&[0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0]).unwrap(), [0.6, 0.1, 0.1]); assert!(sat[1] < 0.05 && sat[0] > 0.59, "stronger red: {sat:?}"); }
 }
