@@ -5,7 +5,7 @@ use std::{path::Path, sync::Arc};
 
 /// An opened photo with everything that is worked out only once.
 pub struct Doc { pub photo: Photo, pub levels: Vec<Level>, spots: Vec<Spot>, pub maps: maps::Maps, pub finder: mask::Finder, masks: Vec<(Mask, Arc<Vec<f32>>)>, ready: Vec<Vec<f32>>, lut: Option<(String, Result<lut::Lut, String>)>, path: std::path::PathBuf, /// without noise: as it came from the network, and with the repairs
-    clean: Option<(u8, Vec<Level>)>, cleaned: Vec<Level>, bird: Option<Arc<Vec<f32>>>, clean_bad: Option<String>, /// may the network be waited for (export), or is it asked from outside (window)?
+    clean: Option<(u8, Vec<Level>, clean::Area)>, cleaned: Vec<Level>, bird: Option<Arc<Vec<f32>>>, clean_bad: Option<String>, /// may the network be waited for (export), or is it asked from outside (window)?
     pub wait: bool }
 impl Doc {
     pub fn open(p: &Path) -> Result<Doc, String> {
@@ -17,9 +17,9 @@ impl Doc {
     pub fn prepare(&mut self, s: &Settings) {
         if self.spots != s.spots { self.levels = if s.spots.is_empty() { self.photo.levels.clone() } else { use rayon::prelude::*; self.photo.levels.par_iter().map(|l| repair::repaired(l, &s.spots)).collect() }; self.spots = s.spots.clone(); self.cleaned.clear(); let look = self.maps.look.clone(); self.maps = maps::Maps::new(&self.photo, &self.levels); self.maps.look = look; }
         if s.cleans() {
-            if self.clean.as_ref().is_none_or(|c| c.0 != s.clean_net) && self.clean_bad.is_none() { if let Some(l) = clean::kept(&self.path, s.clean_net).filter(|l| (l.w, l.h) == (self.photo.w(), self.photo.h())) { self.put_clean(s.clean_net, clean::pyramid(l)); } else if self.wait { match clean::run(&self.photo.levels[0], &self.photo.matrix, self.iso(), s.clean_net, &|_| true) { Ok(l) => { clean::keep(&self.path, s.clean_net, &l); self.put_clean(s.clean_net, clean::pyramid(l)); } Err(e) => { crate::store::log(&format!("noise: {e}")); self.clean_bad = Some(e); } } } }
             if self.bird.is_none() && s.clean[0] != s.clean[1] { self.bird = Some(Arc::new(self.finder.mask(&Mask::new("", settings::Kind::Subject)))); }
-            if self.cleaned.is_empty() { if let Some((_, l)) = &self.clean { self.cleaned = if self.spots.is_empty() { l.clone() } else { use rayon::prelude::*; l.par_iter().map(|l| repair::repaired(l, &self.spots)).collect() }; } }
+            if self.needs_clean(s) && self.clean_bad.is_none() { let all = [0, 0, self.photo.w(), self.photo.h()]; if let Some(l) = clean::kept(&self.path, s.clean_net).filter(|l| (l.w, l.h) == (self.photo.w(), self.photo.h())) { self.put_clean(s.clean_net, clean::pyramid(l), all); } else if self.wait { let a = self.clean_area(s); match clean::runs(&self.photo.levels[0], &self.photo.matrix, self.iso(), s.clean_net, &[a], &|_| true, &mut |_, _| ()) { Ok(l) => { if a == all { clean::keep(&self.path, s.clean_net, &l); } self.put_clean(s.clean_net, clean::pyramid(l), a); } Err(e) => { crate::store::log(&format!("noise: {e}")); self.clean_bad = Some(e); } } } }
+            if self.cleaned.is_empty() { if let Some((_, l, _)) = &self.clean { self.cleaned = if self.spots.is_empty() { l.clone() } else { use rayon::prelude::*; l.par_iter().map(|l| repair::repaired(l, &self.spots)).collect() }; } }
         }
         // the strength of a mask's adjustments does not change its shape
         let shape = |m: &Mask| { let mut m = m.clone(); m.adj = Default::default(); m.on = true; m.name.clear(); m };
@@ -28,15 +28,17 @@ impl Doc {
         if s.lut.is_empty() { self.lut = None; } else if self.lut.as_ref().is_none_or(|l| l.0 != s.lut) { self.lut = Some((s.lut.clone(), lut::Lut::read(Path::new(&s.lut)))); }
     }
     pub fn iso(&self) -> f32 { if self.photo.info.iso > 0 { self.photo.info.iso as f32 } else { 1600.0 } }
-    pub fn put_clean(&mut self, net: u8, l: Vec<Level>) { self.clean = Some((net, l)); self.cleaned.clear(); }
+    pub fn put_clean(&mut self, net: u8, l: Vec<Level>, a: clean::Area) { self.clean = Some((net, l, a)); self.cleaned.clear(); }
+    /// Which part of the photo must go through the network: only the surroundings of the subject when nothing else is wanted.
+    pub fn clean_area(&self, s: &Settings) -> clean::Area { let (w, h) = (self.photo.w(), self.photo.h()); match &self.bird { Some(b) if s.clean[0] <= 0.0 => clean::around(b, self.maps.w, self.maps.h, w, h), _ => [0, 0, w, h] } }
     /// The settings want the network, but its work is not here yet.
-    pub fn needs_clean(&self, s: &Settings) -> bool { s.cleans() && self.clean.as_ref().is_none_or(|c| c.0 != s.clean_net) }
+    pub fn needs_clean(&self, s: &Settings) -> bool { s.cleans() && self.clean.as_ref().is_none_or(|c| c.0 != s.clean_net || !clean::covers(&c.2, &self.clean_area(s))) }
     /// Why the noise could not be removed; an export must not go on silently then.
     pub fn clean_error(&self, s: &Settings) -> Result<(), String> { if self.needs_clean(s) { Err(format!("{} {}", crate::lang::t("The noise could not be removed."), self.clean_bad.as_deref().unwrap_or(""))) } else { Ok(()) } }
     /// Self-test: removes the noise only in the background and measures what changed there and on the subject.
     pub fn clean_test(&mut self, net: u8, seen: &dyn Fn(f32) -> bool) -> Result<String, String> {
         use rayon::prelude::*; let t = std::time::Instant::now(); let l = clean::run(&self.photo.levels[0], &self.photo.matrix, self.iso(), net, seen)?; let secs = t.elapsed().as_secs_f32(); let (a, b) = (maps::noise(&self.photo.levels[0]), maps::noise(&l)); if !(b < a * 0.6) { return Err(format!("the noise is still there: {a:.5} -> {b:.5}")); }
-        self.put_clean(net, clean::pyramid(l)); let mut s = Settings { sharp: 0.0, clean_net: net, ..Default::default() }; let was = self.whole(&s); s.clean = [100.0, 0.0]; let now = self.whole(&s); let Some(m) = self.bird.clone() else { return Err("no mask".into()) }; let (mw, mh) = (self.maps.w, self.maps.h);
+        self.put_clean(net, clean::pyramid(l), [0, 0, self.photo.w(), self.photo.h()]); let mut s = Settings { sharp: 0.0, clean_net: net, ..Default::default() }; let was = self.whole(&s); s.clean = [100.0, 0.0]; let now = self.whole(&s); let Some(m) = self.bird.clone() else { return Err("no mask".into()) }; let (mw, mh) = (self.maps.w, self.maps.h);
         let d: [(f64, u64); 2] = (0..was.h).into_par_iter().step_by(3).map(|y| { let mut d = [(0f64, 0u64); 2]; for x in (0..was.w).step_by(3) { let k = m[(y * mh / was.h).min(mh - 1) * mw + (x * mw / was.w).min(mw - 1)]; let i = (y * was.w + x) * 4; let e = (0..3).map(|c| was.px[i + c].abs_diff(now.px[i + c]) as f64).sum::<f64>(); if k < 0.02 { d[0].0 += e; d[0].1 += 1; } else if k > 0.98 { d[1].0 += e; d[1].1 += 1; } } d }).reduce(|| [(0.0, 0); 2], |a, b| [(a[0].0 + b[0].0, a[0].1 + b[0].1), (a[1].0 + b[1].0, a[1].1 + b[1].1)]);
         let (bg, su) = (d[0].0 / d[0].1.max(1) as f64, d[1].0 / d[1].1.max(1) as f64); if bg < 0.2 || (d[1].1 > 0 && su > bg * 0.2) { return Err(format!("only the background: changed {bg:.2} there and {su:.2} on the subject")); }
         Ok(format!("{} {secs:.0} s, noise {a:.5} -> {b:.5}, only background: changed {bg:.2} there, {su:.2} on the subject", clean::NETS[net as usize]))

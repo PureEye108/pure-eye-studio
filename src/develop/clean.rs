@@ -13,10 +13,31 @@ const T: usize = 512; const OVER: usize = 64;
 
 fn starts(n: usize) -> Vec<usize> { if n <= T { return vec![0]; } let mut v: Vec<usize> = (0..n - T).step_by(T - OVER).collect(); v.push(n - T); v }
 fn window() -> Vec<f32> { (0..T).map(|i| ((i + 1).min(T - i) as f32 / 48.0).min(1.0)).collect() }
+/// left, top, right, bottom in pixels of the sensor
+pub type Area = [usize; 4];
+pub fn covers(a: &Area, b: &Area) -> bool { size(b) == 0 || (a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3]) }
+pub fn size(a: &Area) -> usize { a[2].saturating_sub(a[0]) * a[3].saturating_sub(a[1]) }
+pub fn both(a: &Area, b: &Area) -> Area { let c = [a[0].max(b[0]), a[1].max(b[1]), a[2].min(b[2]), a[3].min(b[3])]; if c[0] >= c[2] || c[1] >= c[3] { [0; 4] } else { c } }
+/// With an edge around it, and never smaller than one piece of the network.
+fn wider(a: &Area, w: usize, h: usize) -> Area { let f = |a: usize, b: usize, n: usize| { let (mut a, mut b) = (a.saturating_sub(32), (b + 32).min(n)); if b - a < T { a = ((a + b) / 2).saturating_sub(T / 2); b = (a + T).min(n); a = b.saturating_sub(T); } (a, b) }; let ((x0, x1), (y0, y1)) = (f(a[0], a[2], w), f(a[1], a[3], h)); [x0, y0, x1, y1] }
+/// Where a mask is not empty, for a photo of `w` x `h`.
+pub fn around(m: &[f32], mw: usize, mh: usize, w: usize, h: usize) -> Area { let mut b = [usize::MAX, usize::MAX, 0, 0]; for (i, v) in m.iter().enumerate() { if *v > 0.004 { let (x, y) = (i % mw, i / mw); b = [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)]; } } if b[0] == usize::MAX { return [0; 4]; } [b[0].saturating_sub(2) * w / mw, b[1].saturating_sub(2) * h / mh, ((b[2] + 3) * w).div_ceil(mw).min(w), ((b[3] + 3) * h).div_ceil(mh).min(h)] }
+
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 /// `tell` hears the finished share and may say stop. `m`: camera colours to linear Rec. 2020.
-pub fn run(l: &Level, m: &M3, iso: f32, net: u8, tell: &dyn Fn(f32) -> bool) -> Result<Level, String> {
-    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(()); let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); let name = NETS[net.min(1) as usize]; let mut n = brain::Cleaner::open(name, true)?;
-    work(l, m, tell, &mut |d| { let t = std::time::Instant::now(); let r = match n.run(&d, iso) { Err(e) if n.gpu() => { store::log(&format!("noise on the graphics card: {e}")); n = brain::Cleaner::open(name, false)?; n.run(&d, iso) } r => r }; n.took(t.elapsed().as_secs_f32()); if n.too_slow() { store::log("noise: the graphics card is full, the processor goes on"); n = brain::Cleaner::open(name, false)?; } r })
+pub fn run(l: &Level, m: &M3, iso: f32, net: u8, tell: &dyn Fn(f32) -> bool) -> Result<Level, String> { runs(l, m, iso, net, &[[0, 0, l.w, l.h]], tell, &mut |_, _| ()) }
+/// Only these parts, one after the other; `got` hears each one. Everything else stays as it was. The last picture comes back.
+pub fn runs(l: &Level, m: &M3, iso: f32, net: u8, parts: &[Area], tell: &dyn Fn(f32) -> bool, got: &mut dyn FnMut(&Level, Area)) -> Result<Level, String> {
+    if parts.iter().all(|a| size(a) == 0) { return Ok(l.clone()); }
+    let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); let name = NETS[net.min(1) as usize]; let mut n = brain::Cleaner::open(name, true)?; let mut old: Option<brain::Cleaner> = None; let mut last = l.clone(); let all = parts.iter().map(size).sum::<usize>().max(1) as f32; let mut before = 0.0;
+    for (i, a) in parts.iter().enumerate() {
+        let mut one = |d: Vec<f32>| { let t = std::time::Instant::now(); let r = match n.run(&d, iso) { Err(e) if n.gpu() => { store::log(&format!("noise on the graphics card: {e}")); n = brain::Cleaner::open(name, false)?; n.run(&d, iso) } r => r }; n.took(t.elapsed().as_secs_f32());
+            // a busy graphics card can be slower than the processor: both are tried and the quicker one goes on
+            if n.too_slow() && old.is_none() { store::log(&format!("noise: the graphics card is busy, {:.1} s for each piece; trying the processor", n.pace())); old = Some(std::mem::replace(&mut n, brain::Cleaner::open(name, false)?)); } else if !n.gpu() && n.count() == 3 { if let Some(o) = old.as_ref() { store::log(&format!("noise: the processor needs {:.1} s", n.pace())); if o.pace() < n.pace() { n = old.take().unwrap(); n.stay(); } } } r };
+        let part = size(a) as f32 / all; let far = |f: f32| tell(before + f * part);
+        last = if size(a) >= l.w * l.h { work(l, m, &far, &mut one)? } else { let b = wider(a, l.w, l.h); let (bw, bh) = (b[2] - b[0], b[3] - b[1]); let c = Level { w: bw, h: bh, px: Arc::new((b[1]..b[3]).flat_map(|y| l.px[y * l.w + b[0]..y * l.w + b[2]].iter().copied()).collect()) }; let o = work(&c, m, &far, &mut one)?; let mut px = l.px.to_vec(); for y in a[1]..a[3] { let k = (y - b[1]) * bw + a[0] - b[0]; px[y * l.w + a[0]..y * l.w + a[2]].copy_from_slice(&o.px[k..k + a[2] - a[0]]); } Level { w: l.w, h: l.h, px: Arc::new(px) } };
+        before += part; if i + 1 < parts.len() { got(&last, *a); }
+    } Ok(last)
 }
 fn work(l: &Level, m: &M3, tell: &dyn Fn(f32) -> bool, net: &mut dyn FnMut(Vec<f32>) -> Result<Vec<f32>, String>) -> Result<Level, String> {
     let (w, h) = (l.w, l.h); let back = inv(m); let win = window(); let (xs, ys) = (starts(w), starts(h)); let mut out = vec![[0u16; 3]; w * h]; let (mut sum, mut wt) = (vec![[0f32; 3]; w * T], vec![0f32; w * T]); let mir = |i: usize, n: usize| if n == 1 { 0 } else { let k = i % (2 * n - 2); if k < n { k } else { 2 * n - 2 - k } }; let mut gain = 1.0f32; let all = (xs.len() * ys.len()) as f32; let mut done = 0.0;
@@ -54,5 +75,6 @@ pub fn keep(p: &Path, net: u8, l: &Level) {
 #[cfg(test)] mod tests { use super::*;
     fn pic(w: usize, h: usize) -> Level { Level { w, h, px: Arc::new((0..w * h).map(|i| { let (x, y) = (i % w, i / w); [(x * 9 % 9000) as u16, (y * 7 % 9000 + 200) as u16, ((x + y) * 5 % 12000) as u16] }).collect()) } }
     #[test] fn tiles_fit_together() { let m = [[0.7, 0.2, 0.1], [0.1, 0.8, 0.1], [0.0, 0.1, 0.9]]; for (w, h) in [(1200, 700), (300, 900), (512, 512)] { let l = pic(w, h); let o = work(&l, &m, &|_| true, &mut |d| Ok(d.iter().map(|v| v * -4.0e6).collect())).unwrap(); let e = l.px.iter().zip(o.px.iter()).map(|(a, b)| (0..3).map(|k| (a[k] as i32 - b[k] as i32).abs()).max().unwrap()).max().unwrap(); assert!(e <= 3, "{w}x{h}: {e}"); } assert!(work(&pic(600, 600), &m, &|_| false, &mut Ok).is_err()); }
+    #[test] fn areas() { let m = { let mut m = vec![0.0; 40 * 30]; m[10 * 40 + 20] = 1.0; m }; let a = around(&m, 40, 30, 4000, 3000); assert_eq!(a, [1800, 800, 2300, 1300]); assert_eq!(around(&[0.0; 4], 2, 2, 9, 9), [0; 4]); let b = wider(&a, 4000, 3000); assert_eq!(b, [1768, 768, 2332, 1332]); assert_eq!(wider(&[0, 0, 10, 10], 4000, 300), [0, 0, 512, 300]); assert_eq!(wider(&[3990, 0, 4000, 10], 4000, 3000), [3488, 0, 4000, 512]); assert!(covers(&b, &a) && !covers(&a, &b) && covers(&a, &[0; 4])); assert_eq!(both(&a, &[0, 0, 5, 5]), [0; 4]); assert_eq!(both(&a, &[2000, 0, 9000, 9000]), [2000, 800, 2300, 1300]); }
     #[test] fn kept_on_the_disk() { let p = std::env::temp_dir().join("clean-test.nef"); std::fs::write(&p, b"x").unwrap(); let l = pic(333, 150); keep(&p, 1, &l); let k = kept(&p, 1).unwrap(); assert!(k.w == 333 && *k.px == *l.px); assert!(kept(&p, 0).is_none()); let _ = std::fs::remove_file(place(&p, 1).unwrap()); let _ = std::fs::remove_file(p); }
 }

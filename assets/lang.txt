@@ -1515,6 +1515,7 @@ Only sharp photos|Chỉ ảnh nét
 Only subject|Chỉ chủ thể
 Remove the noise (AI)|Khử nhiễu (AI)
 Remove the noise only in the background (AI)|Chỉ khử nhiễu phần nền (AI)
+Remove the noise only on the bird (AI)|Chỉ khử nhiễu con chim (AI)
 Say how the photo should look. Enter sends it.|Nói bạn muốn ảnh trông thế nào. Nhấn Enter để gửi.
 Select the background|Chọn vùng nền
 Select the bird|Chọn vùng con chim
