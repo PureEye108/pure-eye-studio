@@ -708,12 +708,13 @@ For most computers. Says “sure” more often.|Cho đa số máy. Nói “chắ
 For old or weak computers. Small and quick.|Cho máy cũ hoặc yếu. Nhỏ và nhanh.
 Free, not for selling. It works without the internet and sends nothing.|Miễn phí, không được bán. Chạy không cần mạng và không gửi gì đi.
 Guide|Hướng dẫn
+Videos and manual on the web|Video và hướng dẫn trên web
 Heavy|Nặng
 How should the birds be named?|Đặt tên chim bằng cách nào?
 I do not know|Tôi không biết
 I do not know. These names are only a guess.|Tôi không biết. Các tên này chỉ là đoán.
 In this folder|Trong thư mục này
-It names the birds in your photos and says honestly when it is not sure. It is also a quick viewer for RAW files with stars, comparing and a focus check.|Chương trình đặt tên chim trong ảnh của bạn và nói thật khi không chắc. Nó cũng là trình xem ảnh RAW nhanh, có chấm sao, so sánh và kiểm tra nét.
+A quick photo viewer and RAW editor in four steps: look, choose the sharp ones, develop, and edit details with layers. With names of birds, noise removal and an AI helper on your own computer.|Xem ảnh nhanh và chỉnh ảnh RAW trong bốn bước: xem, chọn ảnh nét, chỉnh RAW, rồi chỉnh chi tiết bằng lớp. Có tên chim, khử nhiễu và trợ lý AI ngay trên máy của bạn.
 Later|Để sau
 Light, medium or heavy|Nhẹ, vừa hay nặng
 Light (small)|Nhẹ (nhỏ)
@@ -743,7 +744,7 @@ South|Miền Nam
 Sure|Chắc chắn
 Testing this computer ...|Đang thử máy này ...
 The bird models are missing. The folder “models” must lie beside the program.|Thiếu các tệp nhận dạng chim. Thư mục “models” phải nằm cạnh chương trình.
-The bird models: BirdTrace (CC BY-NC 4.0, only for programs that earn no money), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Names: AviList 2026. Places and months: GBIF. Example photos: iNaturalist, the photographers are named under every photo.|Mô hình nhận dạng: BirdTrace (CC BY-NC 4.0, chỉ cho chương trình không kiếm tiền), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Tên: AviList 2026. Nơi và tháng: GBIF. Ảnh mẫu: iNaturalist, tên người chụp ghi dưới mỗi ảnh.
+Noise removal: Okeinla 1.2 (GPL-3.0), TreeNet of RawForge (MIT). The bird models: BirdTrace (CC BY-NC 4.0, only for programs that earn no money), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Names: AviList 2026. Places and months: GBIF. Example photos: iNaturalist, the photographers are named under every photo.|Khử nhiễu: Okeinla 1.2 (GPL-3.0), TreeNet của RawForge (MIT). Mô hình nhận dạng: BirdTrace (CC BY-NC 4.0, chỉ cho chương trình không kiếm tiền), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Tên: AviList 2026. Nơi và tháng: GBIF. Ảnh mẫu: iNaturalist, tên người chụp ghi dưới mỗi ảnh.
 The files of this size are not here.|Chưa có tệp của cỡ này.
 The names are a guess.|Tên loài chỉ là đoán.
 The birds are named on this computer. No program is always right: please check rare birds.|Việc nhận tên chim diễn ra trên máy này. Không chương trình nào luôn đúng: hãy kiểm tra lại các loài hiếm.

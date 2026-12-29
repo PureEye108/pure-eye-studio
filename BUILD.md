@@ -8,9 +8,9 @@ Rust, CMake, NASM and a C++ compiler. The program is built on Linux for Windows;
 
 **Use plain `cargo build`, never `cargo zigbuild`**: Zig compiles the JPEG library with native thread memory and the program then crashes on real Windows at the first JPEG.
 
-The program needs these beside it; the easiest way is to take them from the zip of the [last release](https://github.com/PureEye108/pure-view-with-ai/releases/latest):
+The program needs these beside it; the easiest way is to take them from the zip of the [last release](https://github.com/PureEye108/pure-raw/releases/latest):
 
-- `models/` with birdtrace.onnx, osea.onnx, finder.onnx, birds.dat, bioclip-*.onnx, bioclip-names.bin
+- `models/` with birdtrace.onnx, osea.onnx, finder.onnx, birds.dat, bioclip-*.onnx, bioclip-names.bin, noise-strong.onnx, noise-fine.onnx
 - `onnxruntime.dll` 1.24.4 (DirectML) and `DirectML.dll` 1.15.4
 - `languages/`
 - `film/` with `tools/ffmpeg.exe`, `music/` and `packs/provinces.jmg` (also in the download of [Memory Film Studio](https://github.com/PureEye108/memory-film-studio))

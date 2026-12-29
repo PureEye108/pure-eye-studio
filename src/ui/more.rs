@@ -98,12 +98,12 @@ impl App {
             More::About => {
                 ScrollArea::vertical().max_height((high - 60.0).max(200.0)).auto_shrink([false, true]).show(ui, |ui| {
                     ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold("Pure Raw").size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
-                    ui.add_space(8.0); ui.add(egui::Label::new(t("It names the birds in your photos and says honestly when it is not sure. It is also a quick viewer for RAW files with stars, comparing and a focus check.")).wrap());
+                    ui.add_space(8.0); ui.add(egui::Label::new(t("A quick photo viewer and RAW editor in four steps: look, choose the sharp ones, develop, and edit details with layers. With names of birds, noise removal and an AI helper on your own computer.")).wrap());
                     ui.separator(); ui.label(style::bold(t("Who made it")).size(16.0));
                     ui.label(style::bold("Phùng Quang Hưng")); ui.label(t("Wildlife and documentary photographer in Da Nang, Vietnam")); ui.add_space(4.0);
-                    link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");
+                    link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::GITHUB_LOGO, "github.com/PureEye108/pure-raw", "https://github.com/PureEye108/pure-raw"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");
                     ui.separator(); ui.label(style::bold(t("The program")).size(16.0));
-                    ui.add(egui::Label::new(t("The bird models: BirdTrace (CC BY-NC 4.0, only for programs that earn no money), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Names: AviList 2026. Places and months: GBIF. Example photos: iNaturalist, the photographers are named under every photo.")).wrap()); ui.add_space(4.0);
+                    ui.add(egui::Label::new(t("Noise removal: Okeinla 1.2 (GPL-3.0), TreeNet of RawForge (MIT). The bird models: BirdTrace (CC BY-NC 4.0, only for programs that earn no money), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Names: AviList 2026. Places and months: GBIF. Example photos: iNaturalist, the photographers are named under every photo.")).wrap()); ui.add_space(4.0);
                     ui.add(egui::Label::new(RichText::new(format!("{} LibRaw, libjpeg-turbo, egui, resvg, jxl-oxide, heifer, moxcms, SQLite, tract, ONNX Runtime, DirectML, YOLOX, Be Vietnam Pro, Phosphor Icons", t("Made with:"))).small().weak()).wrap());
                     ui.horizontal_wrapped(|ui| { ui.label(RichText::new(format!("{}: {}", t("Settings and saved thumbnails"), crate::store::data_dir().display())).small().weak()); if ui.small_button(t("Open")).clicked() { let _ = sys::open(crate::store::data_dir().as_os_str()); } });
                 });

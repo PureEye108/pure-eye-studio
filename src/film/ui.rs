@@ -4,7 +4,7 @@ use eframe::egui::{self, Color32, RichText, Vec2};
 use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::{atomic::Ordering::*, mpsc, Arc, RwLock}, time::Instant};
 
 const RED: Color32 = Color32::from_rgb(160, 38, 42); const INK: Color32 = Color32::from_rgb(46, 42, 40); const SOFT: Color32 = Color32::from_rgb(112, 100, 90); const BG: Color32 = Color32::from_rgb(247, 241, 231); const CARD: Color32 = Color32::from_rgb(255, 252, 246); const LINE: Color32 = Color32::from_rgb(222, 208, 188);
-const CONTACT: &str = "https://pureeye.art/#contact"; const GITHUB: &str = "https://github.com/PureEye108/pure-view-with-ai"; const ISSUES: &str = "https://github.com/PureEye108/pure-view-with-ai/issues";
+const CONTACT: &str = "https://pureeye.art/#contact"; const GITHUB: &str = "https://github.com/PureEye108/pure-raw"; const ISSUES: &str = "https://github.com/PureEye108/pure-raw/issues";
 enum Msg { Scanned(Vec<media::Item>, Vec<PathBuf>), Map(egui::ColorImage, u64), Scene(Result<Arc<scene::Scene>, String>, Box<Project>), Made(Result<(PathBuf, String), String>), Pack(Result<String, String>), Note(String), Small(Result<PathBuf, String>), Frame(f64, egui::ColorImage), Big(PathBuf, egui::ColorImage), MusicLen(Option<f64>) }
 struct Play { sc: Arc<scene::Scene>, want: mpsc::Sender<f64>, t: f64, on: Option<(Instant, f64)>, busy: bool, tex: Option<egui::TextureHandle>, made_of: Box<Project> }
 /// latitude, longitude, name of the place
