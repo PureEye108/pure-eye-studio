@@ -44,6 +44,8 @@ The colour space OKLab is by Björn Ottosson (public domain).
 | `osea.onnx` | [OSEA](https://github.com/sun-jiao/osea) by Sun Jiao, turned into 8 bit | GPL-3.0 (`licenses/GPL-3.0.txt`), changes and scripts: `research/README.md` |
 | `bioclip.bin`, `bioclip-*.onnx`, `bioclip-names.bin` | [BioCLIP 2.5](https://huggingface.co/imageomics) by the Imageomics Institute, turned into 8 bit | MIT |
 | `finder.onnx` | [YOLOX-s](https://github.com/Megvii-BaseDetection/YOLOX) by Megvii | Apache-2.0 |
+| `noise-strong.onnx` | Okeinla 1.2 Linear, a [NAFNet](https://github.com/megvii-research/NAFNet) (MIT), unchanged from [rawlab-models](https://huggingface.co/AyedaOk/rawlab-models) | GPL-3.0 (`licenses/GPL-3.0.txt`) |
+| `noise-fine.onnx` | TreeNet Denoise Heavy from RawForge, from [rawlab-models](https://huggingface.co/AyedaOk/rawlab-models), changed to parts of 512 pixels and ordinary numbers in and out | MIT |
 | `birds.dat` | names: [AviList 2026](https://www.avilist.org) (CC BY 4.0), Wikidata (CC0), Vietnamese names (with a star: translated automatically); places and months: counts from [GBIF](https://www.gbif.org); example photos from [iNaturalist](https://www.inaturalist.org), CC0, CC BY and CC BY-SA, cut out and made smaller, with the photographer and licence under every photo in the program | as named; photos under CC BY-SA stay under CC BY-SA |
 | `languages/*.txt` | translated with [MADLAD-400](https://huggingface.co/google/madlad400-3b-mt) | Apache-2.0 |
 | `languages/*.names` | Wikidata (CC0) and iNaturalist | as named |

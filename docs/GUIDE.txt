@@ -1,4 +1,4 @@
-PURE RAW 1.1
+PURE RAW 1.2
 
 ENGLISH
 First time: double click "SETUP - run once.bat". It takes about 2 minutes.
@@ -15,6 +15,15 @@ THE FOUR STEPS (at the top of the window)
   "Export" writes JPEG, TIFF, PNG or a Photoshop file (.psd).
   Changed the RAW settings later? Click "Renew the photo".
 
+THE AI PANEL (at the right, in every step)
+F8 or the tall AI button shows it and hides it.
+At the top: choose the AI model, or "Without AI".
+"What I can do here": click a line and it is done.
+Below: write your wish ("sky darker") or a question.
+In step 3 choose "Change the photo" or "Ask anything".
+"News": bird news in the language of the program, from Chim Ve and
+the press. No AI yet? Click "Install the AI" once.
+
 STEP 3 IN DETAIL
 1. Open a folder. All photos show at once. Arrow keys go on.
 2. Press E, or click "Develop RAW" at the top.
@@ -23,8 +32,10 @@ STEP 3 IN DETAIL
    Click on a title (Light, Colour, Detail ...) to open or close it.
    Eraser = this part back to the start. Hold the eye = without this part.
 4. Only the bird: the third button at the right (masks), "Subject".
-5. Ask the AI: the fifth button at the right. Write "sky darker" or
-   "con chim sáng hơn". If there is no AI, click "Install the AI".
+5. Noise: open "Detail", then "AI noise removal". Choose Whole photo,
+   Only background or Only subject. "Strongest" is the smoothest,
+   "Natural" keeps the finest feathers. It takes time once for each
+   photo; the result is kept, so the next time it is quick.
 6. Many photos: Ctrl or Shift and click in the strip below, then
    "Same settings for all chosen" or "Automatic for all".
 7. "Export" (Ctrl+E) writes the finished photos in a new folder
@@ -49,6 +60,15 @@ BỐN BƯỚC (ở trên cùng cửa sổ)
   cắt ảnh, bộ lọc. Các lớp lưu trong _BIR0001.NEF.layers.
   Xuất ra JPEG, TIFF, PNG hoặc tệp Photoshop (.psd).
 
+BẢNG AI (bên phải, có ở mọi bước)
+F8 hoặc nút AI cao ở mép phải để hiện hoặc ẩn.
+Trên cùng: chọn mô hình AI, hoặc "Không dùng AI".
+"Tôi làm được gì ở đây": bấm một dòng là AI làm ngay.
+Bên dưới: gõ yêu cầu ("trời tối hơn") hoặc câu hỏi.
+Ở bước 3 chọn "Chỉnh ảnh" hoặc "Hỏi bất cứ điều gì".
+"Tin tức": tin về chim bằng ngôn ngữ của chương trình, từ Chim Về và
+báo chí. Chưa có AI? Bấm "Cài AI" một lần.
+
 BƯỚC 3 CHI TIẾT
 1. Mở một thư mục. Ảnh hiện ra ngay. Phím mũi tên để xem tiếp.
 2. Nhấn E, hoặc bấm "Chỉnh ảnh RAW" ở trên.
@@ -57,8 +77,10 @@ BƯỚC 3 CHI TIẾT
    Bấm vào tên phần (Ánh sáng, Màu, Chi tiết ...) để mở hoặc đóng.
    Cục tẩy = phần này về ban đầu. Giữ con mắt = xem khi không có phần này.
 4. Chỉ chỉnh con chim: nút thứ ba bên phải (vùng chọn), "Chủ thể".
-5. Nhờ AI: nút thứ năm bên phải. Gõ "trời tối hơn" hoặc
-   "con chim sáng hơn". Nếu máy chưa có AI, bấm "Cài AI".
+5. Khử nhiễu: mở phần "Chi tiết", rồi "Khử nhiễu bằng AI". Chọn
+   Cả ảnh, Chỉ phần nền hoặc Chỉ chủ thể. "Mạnh nhất" mịn nhất,
+   "Tự nhiên" giữ lông chim rõ nhất. Mỗi ảnh chỉ phải chờ một lần;
+   kết quả được giữ lại nên lần sau rất nhanh.
 6. Nhiều ảnh: giữ Ctrl hoặc Shift và bấm ở dải phim bên dưới, rồi
    "Chỉnh giống nhau cho các ảnh đã chọn" hoặc "Tự động cho tất cả".
 7. "Xuất ảnh" (Ctrl+E) tạo ảnh hoàn chỉnh trong thư mục mới "Finished"

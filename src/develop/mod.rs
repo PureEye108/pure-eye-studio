@@ -33,6 +33,14 @@ impl Doc {
     pub fn needs_clean(&self, s: &Settings) -> bool { s.cleans() && self.clean.as_ref().is_none_or(|c| c.0 != s.clean_net) }
     /// Why the noise could not be removed; an export must not go on silently then.
     pub fn clean_error(&self, s: &Settings) -> Result<(), String> { if self.needs_clean(s) { Err(format!("{} {}", crate::lang::t("The noise could not be removed."), self.clean_bad.as_deref().unwrap_or(""))) } else { Ok(()) } }
+    /// Self-test: removes the noise only in the background and measures what changed there and on the subject.
+    pub fn clean_test(&mut self, net: u8, seen: &dyn Fn(f32) -> bool) -> Result<String, String> {
+        use rayon::prelude::*; let t = std::time::Instant::now(); let l = clean::run(&self.photo.levels[0], &self.photo.matrix, self.iso(), net, seen)?; let secs = t.elapsed().as_secs_f32(); let (a, b) = (maps::noise(&self.photo.levels[0]), maps::noise(&l)); if !(b < a * 0.6) { return Err(format!("the noise is still there: {a:.5} -> {b:.5}")); }
+        self.put_clean(net, clean::pyramid(l)); let mut s = Settings { sharp: 0.0, clean_net: net, ..Default::default() }; let was = self.whole(&s); s.clean = [100.0, 0.0]; let now = self.whole(&s); let Some(m) = self.bird.clone() else { return Err("no mask".into()) }; let (mw, mh) = (self.maps.w, self.maps.h);
+        let d: [(f64, u64); 2] = (0..was.h).into_par_iter().step_by(3).map(|y| { let mut d = [(0f64, 0u64); 2]; for x in (0..was.w).step_by(3) { let k = m[(y * mh / was.h).min(mh - 1) * mw + (x * mw / was.w).min(mw - 1)]; let i = (y * was.w + x) * 4; let e = (0..3).map(|c| was.px[i + c].abs_diff(now.px[i + c]) as f64).sum::<f64>(); if k < 0.02 { d[0].0 += e; d[0].1 += 1; } else if k > 0.98 { d[1].0 += e; d[1].1 += 1; } } d }).reduce(|| [(0.0, 0); 2], |a, b| [(a[0].0 + b[0].0, a[0].1 + b[0].1), (a[1].0 + b[1].0, a[1].1 + b[1].1)]);
+        let (bg, su) = (d[0].0 / d[0].1.max(1) as f64, d[1].0 / d[1].1.max(1) as f64); if bg < 0.2 || (d[1].1 > 0 && su > bg * 0.2) { return Err(format!("only the background: changed {bg:.2} there and {su:.2} on the subject")); }
+        Ok(format!("{} {secs:.0} s, noise {a:.5} -> {b:.5}, only background: changed {bg:.2} there, {su:.2} on the subject", clean::NETS[net as usize]))
+    }
     pub fn lut_error(&self) -> Option<&str> { self.lut.as_ref().and_then(|l| l.1.as_ref().err()).map(|s| s.as_str()) }
     pub fn mask_map(&self, i: usize) -> Option<&[f32]> { self.ready.get(i).map(|v| v.as_slice()) }
     pub fn job<'a>(&'a self, s: &'a Settings, space: Space) -> Job<'a> { Job { photo: &self.photo, levels: &self.levels, maps: &self.maps, set: s, masks: &self.ready, clean: if s.cleans() && self.clean.as_ref().is_some_and(|c| c.0 == s.clean_net) && self.cleaned.len() == self.levels.len() { Some((&self.cleaned[..], self.bird.as_ref().map(|b| b.as_slice()))) } else { None }, lut: self.lut.as_ref().and_then(|l| l.1.as_ref().ok()), space } }

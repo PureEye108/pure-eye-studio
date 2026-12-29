@@ -37,7 +37,7 @@ rows=[('Choose photos (new, step 2)',[
 ('Detail, effects, lens',[
 ('Sharpness with edge control',Y,Y,Y,'?',Y,''),
 ('Noise reduction: brightness and colour',Y,Y,Y,'?',Y,'Classic method. New: keep contrast, colour detail, evenness'),
-('AI noise reduction',N,Y,Y,Y,N,''),
+('AI noise reduction',N,Y,Y,Y,Y,'New: two networks, for the whole photo, only the background or only the subject'),
 ('Vignette (three kinds), grain, glow',P,Y,Y,'?',Y,''),
 ('Colour fringes: automatic and by hand',N,Y,Y,'?',Y,''),
 ('Bent lines and dark corners by hand',N,Y,Y,'?',Y,'No list of lenses yet, so not automatic'),
