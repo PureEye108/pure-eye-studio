@@ -6,6 +6,7 @@ description = "Shows many photos quickly and develops RAW photos, with an AI on 
 license = "MIT"
 
 [dependencies]
+libm = "0.2"
 eframe = { version = "0.32", default-features = false, features = ["glow", "default_fonts"] }
 egui-phosphor = { version = "0.10", default-features = false, features = ["regular", "fill"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "tiff", "bmp", "ico", "tga", "pnm", "hdr", "exr", "qoi", "dds"] }

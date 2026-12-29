@@ -28,3 +28,5 @@ Tests: `PVAI_MODELS=<folder models> cargo test`. Names on the command line: `--b
 | `src/film/`, `assets/film/` | films, from Memory Film Studio |
 | `src/ai.rs`, `src/ui/chat.rs`, `assets/help.txt` | AI helper |
 | `src/report.rs`, `server/` | corrections and errors that users agreed to send; the server (Cloudflare Worker and D1) |
+
+Windows: `src/quick.rs` replaces powf, expf, sinf ... of the mingw C library, which are 5 to 15 times slower. Keep it.

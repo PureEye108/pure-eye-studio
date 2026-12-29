@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Pure Raw: looks at photos quickly, rates, compares, edits and converts them.
-mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod sys; mod ui;
+mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod sys; mod ui;
 use std::path::{Path, PathBuf};
 
 /// Commands without a window, also used by the tests:

@@ -3645,6 +3645,7 @@ dependencies = [
  "jpeg-decoder",
  "jxl-oxide",
  "kamadak-exif",
+ "libm",
  "memmap2",
  "moxcms 0.7.11",
  "ort",
