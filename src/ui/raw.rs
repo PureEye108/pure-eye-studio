@@ -19,7 +19,7 @@ impl App {
         if self.raw.ed.is_none() { self.raw.ed = Some(Editor::new(&self.work.ctx, self.cfg.raw.likes.clone())); } self.raw.dlg = None; self.set_mode(Mode::Develop); self.raw_open(&p); self.scroll_to = true;
     }
     /// Looks now and then which photos of the folder were worked on.
-    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); self.work.later(move || std::fs::read_dir(d).map(|l| l.flatten().filter_map(|e| { let p = e.path(); (p.extension()? == "develop" || p.extension()? == "layers").then(|| p.with_extension("")) }).collect()).unwrap_or_default(), |a, l| a.raw.done = l); }
+    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); self.work.later(move || std::fs::read_dir(d).map(|l| l.flatten().filter_map(|e| { let p = e.path(); (p.extension()? == "develop" || p.extension()? == "layers" || crate::craft::is_work(&p)).then(|| p.with_extension("")) }).collect()).unwrap_or_default(), |a, l| a.raw.done = l); }
     pub fn raw_look_again(&mut self) { self.raw.seen = None; }
     pub fn raw_mark(&self, p: &egui::Painter, f: &Path, at: egui::Pos2) { if self.raw.done.contains(f) { p.circle_filled(at, 10.0, Color32::from_rgb(23, 145, 143)); p.text(at, Align2::CENTER_CENTER, ic::SLIDERS_HORIZONTAL, egui::FontId::proportional(12.5), Color32::WHITE); } }
     /// Back to where the editor was opened. The work is saved already.

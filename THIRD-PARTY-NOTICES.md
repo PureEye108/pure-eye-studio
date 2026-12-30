@@ -25,6 +25,7 @@ The source code of Pure Eye Studio is under the MIT licence. It was written new 
 | [BiRefNet Lite](https://github.com/ZhengPeng7/BiRefNet) (not included; downloaded when wanted, from [onnx-community](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX)) | cutting out, finest | MIT |
 | [U²-Net, small version](https://github.com/xuebinqin/U-2-Net) (`assets/shape.onnx`, from the rembg project, stored with 16 bits) | the exact shape of the subject | Apache-2.0 |
 | [IS-Net](https://github.com/xuebinqin/DIS) (not inside; downloaded only when the user asks) | the same, finer | Apache-2.0 |
+| [PhotoCraft](https://github.com/storytold/photocraft) and [craft-libs](https://github.com/storytold/craft-libs), Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors (`pure_eye_details.dll`; changed: it works without a window of its own, has no updates or links, and does not carry the name PhotoCraft; the changes are in `details/`). Its licence texts and the list of the parts inside it are in `licences/detail-editor.txt` | the full detail editor of step 4 | MIT or Apache-2.0 |
 | [PhotoCraft](https://github.com/storytold/photocraft) and [craft-libs](https://github.com/storytold/craft-libs), Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors | the order and the set of controls of the RAW panel were learned from theirs; the code here was written new | MIT or Apache-2.0 |
 | [tract](https://github.com/sonos/tract) | runs that network | MIT or Apache-2.0 |
 | [Phosphor Icons](https://phosphoricons.com) | icons | MIT |

@@ -1,0 +1,1200 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 2fb022c..5bfcd2e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8006,6 +8006,68 @@ dependencies = [
+  "unarray",
+ ]
+ 
++[[package]]
++name = "pure-eye-details"
++version = "0.26.0"
++dependencies = [
++ "arboard",
++ "async-io",
++ "async-signal",
++ "blake3",
++ "cap",
++ "chrono",
++ "clap",
++ "clipboard-win",
++ "core-graphics2",
++ "craft",
++ "craft-cms",
++ "craft-haptics",
++ "craft-image-codecs",
++ "craft-nightly",
++ "craft-svg",
++ "craft-tablet",
++ "craft-update",
++ "craft-win32",
++ "craft-xml",
++ "eframe",
++ "egui",
++ "fmv-macos-events",
++ "futures-lite",
++ "log",
++ "mimalloc",
++ "objc2 0.6.5",
++ "objc2-app-kit 0.3.2",
++ "objc2-foundation 0.3.2",
++ "open",
++ "photocraft-automation",
++ "photocraft-color",
++ "photocraft-compose",
++ "photocraft-doc",
++ "photocraft-engine",
++ "photocraft-format",
++ "photocraft-geom",
++ "photocraft-io",
++ "photocraft-raster",
++ "photocraft-ui-egui",
++ "plist",
++ "pollster 0.4.0",
++ "rfd",
++ "ron",
++ "rustix 1.1.6",
++ "serde",
++ "serde_json",
++ "tempfile",
++ "thiserror 2.0.21",
++ "tiny-skia 0.12.0",
++ "wayland-backend",
++ "winit",
++ "winsafe",
++ "wl-clipboard-rs",
++ "x11rb",
++ "xcap",
++ "zbus",
++]
++
+ [[package]]
+ name = "pxfm"
+ version = "0.1.30"
+diff --git a/apps/pure-eye-details/Cargo.toml b/apps/pure-eye-details/Cargo.toml
+new file mode 100644
+index 0000000..ca9d7d9
+--- /dev/null
++++ b/apps/pure-eye-details/Cargo.toml
+@@ -0,0 +1,146 @@
++[package]
++name = "pure-eye-details"
++version.workspace = true
++edition.workspace = true
++license.workspace = true
++description = "The detail editor of Pure Eye Studio, made from the open source code of PhotoCraft"
++
++[features]
++# HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
++# it; official builds (CI, packaging/, release) build with `--features heif`.
++heif = ["photocraft-codecs/heif"]
++
++[lib]
++name = "pure_eye_details"
++crate-type = ["cdylib"]
++
++[dependencies]
++photocraft-doc = { workspace = true }
++photocraft-color = { workspace = true }
++photocraft-raster = { workspace = true }
++photocraft-geom = { workspace = true }
++photocraft-compose = { workspace = true }
++photocraft-engine = { workspace = true }
++photocraft-codecs = { workspace = true }
++photocraft-io = { workspace = true }
++photocraft-format = { workspace = true }
++photocraft-automation = { workspace = true }
++photocraft-ui-egui = { workspace = true }
++# Pen tablet input on macOS, Windows (Ink and WinTab), X11 and Wayland.
++craft-tablet = { workspace = true }
++# Haptic mouse pulses (Windows; a no-op elsewhere).
++craft-haptics = { workspace = true }
++# The framework facade: `craft::host` (Wake, window services), `craft::menu` (the macOS menu bar)
++# and `craft::automation` (the control server, the agent link and the launcher's agents switch);
++# `craft::platform::trash` for RAW Develop's Done (raws marked for deletion); `ui-app` for
++# `craft::ui::shell::embed::listed_monitors`, the window system that lists the connected monitors (#13599).
++craft = { workspace = true, features = ["agent", "ui", "ui-app", "menu", "automation-agents", "control-agents", "platform-trash", "platform-clipboard-system"] }
++craft-nightly = { workspace = true }
++eframe = { workspace = true, features = ["wgpu", "accesskit", "wayland", "x11", "persistence", "clipboard"] }
++egui = { workspace = true }
++serde = { workspace = true }
++serde_json = { workspace = true }
++pollster = "0.4"
++log = { workspace = true }
++blake3 = { version = "1.8", default-features = false, features = ["pure"] }
++chrono = { workspace = true }
++clap = { workspace = true }
++thiserror = { workspace = true }
++
++[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++# Counts the process's heap for the memory budget; a safe wrapper around the system allocator
++# (no `unsafe` here). Pinned exactly: review the diff before bumping.
++cap = "=0.1.2"
++tempfile = "=3.27.0"
++craft-xml = { workspace = true }
++craft-update = { workspace = true }
++rfd = { workspace = true }
++arboard = { version = "3.7", features = ["wayland-data-control"] }
++open = "5"
++# Reads the saved window layout (eframe persistence) to drop values that would abort startup.
++ron = "0.12"
++# Background release checks; HTTPS with Rust TLS, no async runtime.
++
++[target.'cfg(windows)'.dependencies]
++# Reads packed V5 clipboard images that arboard's BMP decoder rejects (#23493).
++# This is the same clipboard library and version arboard already uses.
++clipboard-win = "=5.4.3"
++craft = { workspace = true, features = ["metafile"] }
++tiny-skia = "0.12"
++# The process allocator on Windows (main.rs): the system heap's alloc and free were about 14 % of the UI
++# thread in a frame (#15493). MIT.
++mimalloc = { version = "0.1", default-features = false }
++# The displays and the ICC profile Windows uses for each (monitor_profile.rs), without a script host.
++craft-win32 = { workspace = true }
++
++[target.'cfg(target_os = "macos")'.dependencies]
++# Safe CoreGraphics bindings, compatible with the existing macOS 11 deployment target.
++# `event` (CGEventSource) is used for the Caps Lock poll (#1758).
++core-graphics2 = { version = "=0.6.1", default-features = false, features = ["display", "window", "link", "event"] }
++# Finder double-click / Open With / Dock drops arrive as Apple events; this small audited crate
++# registers the handler (Objective-C interop needs unsafe, which our workspace forbids) behind a
++# safe API. Pinned exactly: review the diff before bumping.
++fmv-macos-events = "=0.1.0"
++# Safe AppKit calls only: turn off AppKit's title bar dragging (mac_window.rs) and find where the
++# pointer is when files are dropped (cursor.rs; winit 0.30 drops carry no position), and play the
++# system alert sound for Beep When Done (services.rs, NSBeep). Already in
++# Cargo.lock (winit, craft-tablet); pinned exactly to the same versions.
++objc2 = "=0.6.5"
++objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSGeometry"] }
++objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSApplication", "NSApplicationScripting", "NSEvent", "NSGraphics", "NSResponder", "NSView", "NSWindow"] }
++
++[target.'cfg(unix)'.dependencies]
++rustix = { version = "=1.1.6", features = ["fs"] }
++# Reads CFBundleExecutable from a chosen macOS application bundle's Info.plist (XML or binary) for
++# external vector editing. Already in Cargo.lock (craft-update); built on every Unix so Linux CI
++# compiles and tests the bundle checks. The event-stream reader (behind plist's "unstable"
++# feature) lets us cap nesting: building a `Value`, or serde's ignored fields, recurses per level.
++# Pinned exactly because that API may change in a minor release: review the diff before bumping.
++plist = { version = "=1.10.3", features = ["enable_unstable_features_that_may_break_with_minor_version_bumps"] }
++
++# Drop position on X11 (`cursor.rs`): pure-Rust X client, already in Cargo.lock; pinned exactly.
++[target.'cfg(target_os = "linux")'.dependencies]
++# Caps Lock in a native Wayland window (`caps_lock.rs`, #27041).
++craft = { workspace = true, features = ["window-wayland"] }
++craft-cms = { workspace = true }
++# craft-tablet's Wayland reader (craft-wayland) uses libwayland-client; `dlopen` loads it at run time, so the app
++# still starts (and builds) without it, as it did with PhotoCraft's own tablet crate. winit's own `wayland-dlopen`
++# feature is off in the app's build. The version winit 0.30 already uses (Cargo.lock), pinned exactly.
++wayland-backend = { version = "=0.3.17", default-features = false, features = ["client_system", "dlopen"] }
++# The print portal's PDF: a private (0600) temporary file, removed when the dialog is done.
++tempfile = "3"
++x11rb = { version = "=0.13.2", default-features = false, features = ["image", "randr", "xkb"] }
++# Clipboard images in types other than PNG on Wayland (`services.rs`, #2546): arboard asks for
++# image/png only. Already in Cargo.lock (arboard's wayland-data-control); pinned exactly.
++wl-clipboard-rs = { version = "=0.9.4", default-features = false }
++# Wayland desktop color selection through the existing XDG portal transport.
++zbus = "=5.19.0"
++# Caption button glyphs from the desktop's icon theme (`caption_style.rs`): SVG paths only, no
++# text or images. Already in Cargo.lock (photocraft-io).
++craft-svg = { workspace = true }
++# Already used by the portal stack; bounded waits let cancelling close the OS request.
++futures-lite = "=2.6.1"
++async-io = "=2.6.0"
++# SIGTERM, SIGINT and SIGHUP while the GPU startup marker is held (gpu_startup.rs, #12401): a
++# safe signal stream. Already in Cargo.lock (async-process, under zbus); pinned exactly.
++async-signal = "=0.2.14"
++# Open the window through Xwayland by preference (Linux display server = X11): eframe doesn't
++# re-export winit's `EventLoopBuilderExtX11`. Already in Cargo.lock (eframe); pinned exactly.
++winit = { version = "=0.30.13", default-features = false, features = ["wayland-csd-adwaita-notitle", "x11"] }
++
++# FreeBSD runs the same Wayland and X11 stack, so the System Title Bar preference should get winit's
++# font-free Adwaita controls there as well: without them winit draws sctk's plain fallback frame on
++# compositors without server-side decorations (GNOME). Already in Cargo.lock (eframe); pinned exactly.
++[target.'cfg(target_os = "freebsd")'.dependencies]
++winit = { version = "=0.30.13", default-features = false, features = ["wayland-csd-adwaita-notitle"] }
++
++# Safe Win32 wrappers on Windows: the pointer position for file drops (`cursor.rs`,
++# GetCursorPos), the custom title bar (`window_frame.rs`, window styles), and the GPU vendor
++# preflight (`gpu_startup.rs`, DXGI). No dependencies of its own; review the diff before bumping.
++[target.'cfg(target_os = "windows")'.dependencies]
++# Safe Windows screen-capture bindings; Linux uses the pure-Rust X11 client/portal.
++xcap = "=0.9.8"
++clipboard-win = "=5.4.3"
++winsafe = { version = "=0.0.29", default-features = false, features = ["user", "shell", "dxgi"] }
++
++
+diff --git a/apps/pure-eye-details/src/app_dirs b/apps/pure-eye-details/src/app_dirs
+new file mode 120000
+index 0000000..5a5b1bf
+--- /dev/null
++++ b/apps/pure-eye-details/src/app_dirs
+@@ -0,0 +1 @@
++../../photocraft/src/app_dirs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/app_dirs.rs b/apps/pure-eye-details/src/app_dirs.rs
+new file mode 120000
+index 0000000..88fca6e
+--- /dev/null
++++ b/apps/pure-eye-details/src/app_dirs.rs
+@@ -0,0 +1 @@
++../../photocraft/src/app_dirs.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/build_flavor.rs b/apps/pure-eye-details/src/build_flavor.rs
+new file mode 120000
+index 0000000..f0c2e52
+--- /dev/null
++++ b/apps/pure-eye-details/src/build_flavor.rs
+@@ -0,0 +1 @@
++../../photocraft/src/build_flavor.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/crash_guard.rs b/apps/pure-eye-details/src/crash_guard.rs
+new file mode 120000
+index 0000000..83280a9
+--- /dev/null
++++ b/apps/pure-eye-details/src/crash_guard.rs
+@@ -0,0 +1 @@
++../../photocraft/src/crash_guard.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/external_svg.rs b/apps/pure-eye-details/src/external_svg.rs
+new file mode 120000
+index 0000000..95656db
+--- /dev/null
++++ b/apps/pure-eye-details/src/external_svg.rs
+@@ -0,0 +1 @@
++../../photocraft/src/external_svg.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/external_svg_portal.rs b/apps/pure-eye-details/src/external_svg_portal.rs
+new file mode 120000
+index 0000000..bfc11f0
+--- /dev/null
++++ b/apps/pure-eye-details/src/external_svg_portal.rs
+@@ -0,0 +1 @@
++../../photocraft/src/external_svg_portal.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/gpu_startup b/apps/pure-eye-details/src/gpu_startup
+new file mode 120000
+index 0000000..a510a29
+--- /dev/null
++++ b/apps/pure-eye-details/src/gpu_startup
+@@ -0,0 +1 @@
++../../photocraft/src/gpu_startup
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/gpu_startup.rs b/apps/pure-eye-details/src/gpu_startup.rs
+new file mode 120000
+index 0000000..1652736
+--- /dev/null
++++ b/apps/pure-eye-details/src/gpu_startup.rs
+@@ -0,0 +1 @@
++../../photocraft/src/gpu_startup.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/launch_args.rs b/apps/pure-eye-details/src/launch_args.rs
+new file mode 120000
+index 0000000..1189947
+--- /dev/null
++++ b/apps/pure-eye-details/src/launch_args.rs
+@@ -0,0 +1 @@
++../../photocraft/src/launch_args.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/launch_profile.rs b/apps/pure-eye-details/src/launch_profile.rs
+new file mode 120000
+index 0000000..5c38542
+--- /dev/null
++++ b/apps/pure-eye-details/src/launch_profile.rs
+@@ -0,0 +1 @@
++../../photocraft/src/launch_profile.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/lib.rs b/apps/pure-eye-details/src/lib.rs
+new file mode 100644
+index 0000000..5398af8
+--- /dev/null
++++ b/apps/pure-eye-details/src/lib.rs
+@@ -0,0 +1,146 @@
++//! The detail editor of Pure Eye Studio: PhotoCraft's editor (MIT OR Apache-2.0) without a window of its own.
++//! The main program gives mouse, keys and size, and gets the finished picture of the surface back.
++#![allow(dead_code, unused_imports, unreachable_pub, clippy::all)]
++mod app_dirs;
++mod build_flavor;
++mod crash_guard;
++mod external_svg;
++mod gpu_startup;
++mod launch_profile;
++mod launch_args;
++mod photoshop_settings;
++mod process_identity;
++mod profile_root;
++mod services;
++mod presentation;
++
++use eframe::{App as _, egui_wgpu::{self, wgpu}};
++use egui::{Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, Rect, Vec2, ViewportCommand, ViewportId};
++use photocraft_engine::Session;
++use photocraft_engine::presets::PresetsExt;
++use photocraft_ui_egui::PhotocraftApp;
++use std::{ffi::c_void, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}}, time::{Duration, Instant}};
++
++/// Raised with every change of what the two sides say to each other.
++const TALK: u32 = 2;
++
++#[derive(serde::Deserialize)] struct Start { settings: String, language: String, dark: bool }
++#[derive(serde::Deserialize)] enum Ev { Move(f32, f32), Press(f32, f32, u8, bool, u8), Wheel(f32, f32, bool, u8), Zoom(f32), Gone, Key(String, bool, bool, u8), Text(String), Paste(String), Copy, Cut }
++#[derive(serde::Deserialize)] struct In { w: u32, h: u32, ppp: f32, time: f64, mods: u8, focused: bool, events: Vec<Ev>, open: Vec<String> }
++#[derive(serde::Serialize, Default)] struct Out { cursor: String, copied: Option<String>, url: Option<String>, again: u64, leave: bool, unsaved: bool, typing: bool, new: bool, gpu: String }
++
++/// When the editor itself asks for another picture: milliseconds from the start.
++struct Clock { t: Instant, next: AtomicU64 }
++pub struct Editor { app: Box<PhotocraftApp>, ctx: egui::Context, frame: eframe::Frame, rs: egui_wgpu::RenderState, clock: Arc<Clock>, target: Option<Target>, px: Vec<u8>, answer: Vec<u8>, first: bool, mods: Modifiers }
++struct Target { size: [u32; 2], tex: wgpu::Texture, view: wgpu::TextureView, buf: wgpu::Buffer, row: u32 }
++
++/// The graphics card: the first way that works. Without a card the software of the system draws.
++fn graphics() -> Result<egui_wgpu::RenderState, String> {
++    let asked = wgpu::Backends::from_env(); let mut why = vec![];
++    for b in if let Some(b) = asked { vec![b] } else if cfg!(windows) { vec![wgpu::Backends::DX12, wgpu::Backends::VULKAN, wgpu::Backends::GL] } else { vec![wgpu::Backends::PRIMARY, wgpu::Backends::GL] } {
++        for soft in [false, true] {
++            let r = catch_unwind(|| {
++                let mut setup = egui_wgpu::WgpuSetupCreateNew::without_display_handle(); setup.instance_descriptor.backends = b;
++                setup.native_adapter_selector = Some(Arc::new(move |all, _| { let mut v: Vec<_> = all.iter().filter(|a| (a.get_info().device_type == wgpu::DeviceType::Cpu) == soft).collect(); v.sort_by_key(|a| match a.get_info().device_type { wgpu::DeviceType::DiscreteGpu => 0, wgpu::DeviceType::IntegratedGpu => 1, _ => 2 }); v.first().map(|a| (*a).clone()).ok_or_else(|| "none".to_owned()) }));
++                let setup = egui_wgpu::WgpuSetup::CreateNew(setup); let instance = pollster::block_on(setup.new_instance()); let rs = pollster::block_on(egui_wgpu::RenderState::create(&egui_wgpu::WgpuConfiguration { wgpu_setup: setup, ..Default::default() }, &instance, None, egui_wgpu::RendererOptions::default())).map_err(|e| e.to_string())?;
++                // a small piece of real work shows whether the card answers
++                rs.device.push_error_scope(wgpu::ErrorFilter::Validation); let e = rs.device.create_command_encoder(&Default::default()); rs.queue.submit([e.finish()]); rs.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(Duration::from_secs(5)) }).map_err(|e| e.to_string())?; Ok::<_, String>(rs) });
++            match r { Ok(Ok(rs)) => return Ok(rs), Ok(Err(e)) => why.push(format!("{b:?}: {e}")), Err(e) => why.push(format!("{b:?}: {}", self::why(e))) }
++        }
++    }
++    Err(why.join("; "))
++}
++
++impl Editor {
++    fn new(s: Start) -> Result<Self, String> {
++        let dir = std::path::PathBuf::from(&s.settings); std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
++        // SAFETY: the main program starts the editor once, from its main thread, before the editor has threads
++        unsafe { std::env::set_var("PHOTOCRAFT_CONFIG_DIR", &dir) };
++        let rs = graphics()?;
++        let ctx = egui::Context::default(); ctx.set_embed_viewports(true);
++        let clock = Arc::new(Clock { t: Instant::now(), next: AtomicU64::new(0) }); { let c = clock.clone(); ctx.set_request_repaint_callback(move |i| { let at = (c.t.elapsed() + i.delay.min(Duration::from_secs(3600))).as_millis() as u64; c.next.fetch_min(at, Ordering::Relaxed); }); }
++        // the first start speaks the language of the main program; a save asks nothing, because the main program needs the finished picture in every file
++        let f = dir.join("config.toml"); if !f.exists() { let _ = std::fs::write(&f, format!("schema_version = 3\n\n[interface]\nlanguage = \"{}\"\n\n[general]\nautomaticallyCheckUpdates = false\nautoShowHomeScreen = false\n\n[fileHandling]\nmaximizePsdCompatibility = \"always\"\n\n[performance]\nmemoryUsagePercent = 50\n", match s.language.to_lowercase().as_str() { "pt" => "pt-br".to_owned(), "no" => "nb".to_owned(), l => l.to_owned() }.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>())); }
++        let settings = services::settings_store();
++        let wake = { let c = ctx.clone(); craft::host::Wake::new(move || c.request_repaint()) };
++        let mut services = services::native(None, wake, settings, #[cfg(target_os = "linux")] None);
++        services.preset_store = services::presets_dir().map(photocraft_engine::preset_store::open_dir_async);
++        let mut session = Session::new(); session.presets_mut().tool_presets_folder = services::tool_presets_dir();
++        PhotocraftApp::setup_context(&ctx, Default::default());
++        let mut app = PhotocraftApp::with_context(ctx.clone(), session, services); app.background_jobs = true;
++        if let Some(d) = app_dirs::recent_thumbnails_dir() { app.keep_recent_thumbnails(d); }
++        let info = rs.adapter.get_info(); app.perf.gpu_info.set_adapter(&info); photocraft_ui_egui::texel_guard::install(&ctx, &info); app.perf.gpu_info.canvas = "cpu".into();
++        if info.device_type != wgpu::DeviceType::Cpu { app.set_wgpu(rs.clone()); app.start_compositor(&ctx); } else { app.watch_window_device(&rs.device); }
++        let mut frame = eframe::Frame::_new_kittest(); frame.wgpu_render_state = Some(rs.clone());
++        Ok(Self { app, ctx, frame, rs, clock, target: None, px: vec![], answer: vec![], first: true, mods: Modifiers::default() })
++    }
++    fn step(&mut self, i: In) -> Out {
++        let held = |m: u8| Modifiers { alt: m & 1 != 0, ctrl: m & 2 != 0, shift: m & 4 != 0, mac_cmd: false, command: m & 2 != 0 };
++        if !i.open.is_empty() { self.app.open_paths(&i.open); }
++        let now = self.clock.t.elapsed().as_millis() as u64; let size = [i.w.max(16), i.h.max(16)];
++        let due = self.first || !i.events.is_empty() || !i.open.is_empty() || self.clock.next.load(Ordering::Relaxed) <= now || self.target.as_ref().is_none_or(|t| t.size != size);
++        let mut out = Out { gpu: self.rs.adapter.get_info().name, ..Default::default() };
++        if due {
++            self.first = false; self.clock.next.store(u64::MAX, Ordering::Relaxed);
++            let mut raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(size[0] as f32, size[1] as f32) / (i.ppp * self.ctx.zoom_factor()))), time: Some(i.time), focused: i.focused, max_texture_side: Some(self.rs.device.limits().max_texture_dimension_2d as usize), ..Default::default() };
++            let v = raw.viewports.entry(ViewportId::ROOT).or_default(); v.native_pixels_per_point = Some(i.ppp); v.focused = Some(i.focused); v.inner_rect = raw.screen_rect; v.outer_rect = raw.screen_rect; v.monitor_size = raw.screen_rect.map(|r| r.size());
++            let z = 1.0 / self.ctx.zoom_factor(); let at = |x: f32, y: f32| Pos2::new(x * z, y * z);
++            for e in i.events { let mods = match &e { Ev::Press(.., m) | Ev::Wheel(.., m) | Ev::Key(.., m) => held(*m), _ => self.mods }; if mods != self.mods { self.mods = mods; raw.events.push(Event::ModifiersChanged(mods)); } raw.events.push(match e {
++                Ev::Move(x, y) => Event::PointerMoved(at(x, y)), Ev::Gone => Event::PointerGone, Ev::Zoom(f) => Event::Zoom(f),
++                Ev::Press(x, y, b, pressed, _) => Event::PointerButton { pos: at(x, y), button: [PointerButton::Primary, PointerButton::Secondary, PointerButton::Middle, PointerButton::Extra1, PointerButton::Extra2][b.min(4) as usize], pressed, modifiers: mods },
++                Ev::Wheel(x, y, lines, _) => Event::MouseWheel { unit: if lines { MouseWheelUnit::Line } else { MouseWheelUnit::Point }, delta: Vec2::new(x, y), phase: egui::TouchPhase::Move, modifiers: mods, source: egui::MouseWheelSource::Unknown },
++                Ev::Key(n, pressed, repeat, _) => { let Some(key) = egui::Key::from_name(&n) else { continue }; Event::Key { key, physical_key: Some(key), pressed, repeat, modifiers: mods } }
++                Ev::Text(t) => Event::Text(t), Ev::Paste(t) => Event::Paste(t), Ev::Copy => Event::Copy, Ev::Cut => Event::Cut }); }
++            let mods = held(i.mods); if mods != self.mods { self.mods = mods; raw.events.push(Event::ModifiersChanged(mods)); }
++            self.app.raw_input_hook(&self.ctx.clone(), &mut raw); let (app, frame) = (&mut self.app, &mut self.frame);
++            let mut full = self.ctx.clone().run_ui(raw, |ui| { app.logic(&ui.ctx().clone(), frame); app.ui(ui, frame); });
++            for c in &full.platform_output.commands { match c { egui::OutputCommand::CopyText(t) => out.copied = Some(t.clone()), egui::OutputCommand::OpenUrl(u) => out.url = Some(u.url.clone()), _ => {} } }
++            out.cursor = format!("{:?}", full.platform_output.cursor_icon); out.typing = full.platform_output.ime.is_some();
++            if let Some(v) = full.viewport_output.get(&ViewportId::ROOT) { let stay = v.commands.contains(&ViewportCommand::CancelClose); out.leave = !stay && v.commands.contains(&ViewportCommand::Close); if v.repaint_delay < Duration::from_secs(3600) { let at = (self.clock.t.elapsed() + v.repaint_delay).as_millis() as u64; self.clock.next.fetch_min(at, Ordering::Relaxed); } }
++            self.draw(&mut full, size); out.new = true;
++        }
++        let now = self.clock.t.elapsed().as_millis() as u64; out.again = self.clock.next.load(Ordering::Relaxed).saturating_sub(now); out.unsaved = self.app.has_unsaved_work(); out
++    }
++    fn draw(&mut self, full: &mut egui::FullOutput, size: [u32; 2]) {
++        let (dev, q) = (&self.rs.device, &self.rs.queue); let mut r = self.rs.renderer.write();
++        for (id, v) in full.textures_delta.set.drain() { for d in v { r.update_texture(dev, q, id, &d); } }
++        if self.target.as_ref().is_none_or(|t| t.size != size) {
++            let tex = dev.create_texture(&wgpu::TextureDescriptor { label: Some("details"), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format: self.rs.target_format, usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC, view_formats: &[] });
++            let row = (size[0] * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT); let buf = dev.create_buffer(&wgpu::BufferDescriptor { label: Some("details"), size: row as u64 * size[1] as u64, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
++            self.target = Some(Target { size, view: tex.create_view(&Default::default()), tex, buf, row });
++        }
++        let t = self.target.as_ref().unwrap(); let screen = egui_wgpu::ScreenDescriptor { size_in_pixels: size, pixels_per_point: full.pixels_per_point }; let jobs = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
++        let mut e = dev.create_command_encoder(&Default::default()); let more = r.update_buffers(dev, q, &mut e, &jobs, &screen);
++        { let mut pass = e.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("details"), color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &t.view, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store }, depth_slice: None })], ..Default::default() }).forget_lifetime(); r.render(&mut pass, &jobs, &screen); }
++        e.copy_texture_to_buffer(t.tex.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &t.buf, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(t.row), rows_per_image: None } }, wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 });
++        q.submit(more.into_iter().chain([e.finish()])); for id in full.textures_delta.free.drain() { r.free_texture(&id); } drop(r);
++        let ok = Arc::new(std::sync::atomic::AtomicBool::new(false)); { let ok = ok.clone(); t.buf.slice(..).map_async(wgpu::MapMode::Read, move |x| ok.store(x.is_ok(), Ordering::SeqCst)); }
++        let _ = dev.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(Duration::from_secs(10)) }); if !ok.load(Ordering::SeqCst) { return; }
++        { let Ok(d) = t.buf.slice(..).get_mapped_range() else { return }; let w = size[0] as usize * 4; self.px.resize(w * size[1] as usize, 255); for (o, i) in self.px.chunks_exact_mut(w).zip(d.chunks(t.row as usize)) { o.copy_from_slice(&i[..w]); } } t.buf.unmap();
++        if matches!(self.rs.target_format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb) { for p in self.px.chunks_exact_mut(4) { p.swap(0, 2); } } for p in self.px.chunks_exact_mut(4) { p[3] = 255; }
++    }
++}
++
++// ---------- what the main program calls ----------
++static WRONG: Mutex<String> = Mutex::new(String::new());
++fn wrong(s: String) { *WRONG.lock().unwrap_or_else(|e| e.into_inner()) = s; }
++fn text(p: *const u8, n: usize) -> &'static [u8] { if p.is_null() { &[] } else { /* SAFETY: the main program keeps the text alive during the call */ unsafe { std::slice::from_raw_parts(p, n) } } }
++fn why(e: Box<dyn std::any::Any + Send>) -> String { e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "stopped at an error".into()) }
++#[repr(C)] pub struct Answer { px: *const u8, px_len: usize, text: *const u8, text_len: usize }
++
++#[unsafe(no_mangle)] pub extern "C" fn details_talk() -> u32 { TALK }
++#[unsafe(no_mangle)] pub extern "C" fn details_wrong(n: *mut usize) -> *const u8 { let s: &'static str = Box::leak(WRONG.lock().unwrap_or_else(|e| e.into_inner()).clone().into_boxed_str()); if !n.is_null() { unsafe { *n = s.len() } } s.as_ptr() }
++#[unsafe(no_mangle)] pub extern "C" fn details_start(p: *const u8, n: usize) -> *mut c_void {
++    match catch_unwind(|| serde_json::from_slice::<Start>(text(p, n)).map_err(|e| e.to_string()).and_then(Editor::new)) { Ok(Ok(e)) => Box::into_raw(Box::new(e)).cast(), Ok(Err(e)) => { wrong(e); std::ptr::null_mut() } Err(e) => { wrong(why(e)); std::ptr::null_mut() } }
++}
++/// One step. The answer is valid until the next call. No picture: something went wrong.
++#[unsafe(no_mangle)] pub extern "C" fn details_step(e: *mut c_void, p: *const u8, n: usize) -> Answer {
++    let none = Answer { px: std::ptr::null(), px_len: 0, text: std::ptr::null(), text_len: 0 }; if e.is_null() { return none; } let ed = unsafe { &mut *e.cast::<Editor>() };
++    match catch_unwind(AssertUnwindSafe(|| { let i = serde_json::from_slice::<In>(text(p, n)).map_err(|e| e.to_string())?; let o = ed.step(i); ed.answer = serde_json::to_vec(&o).map_err(|e| e.to_string())?; Ok::<_, String>(()) })) { Ok(Ok(())) => Answer { px: ed.px.as_ptr(), px_len: ed.px.len(), text: ed.answer.as_ptr(), text_len: ed.answer.len() }, Ok(Err(x)) => { wrong(x); none } Err(x) => { wrong(why(x)); none } }
++}
++#[unsafe(no_mangle)] pub extern "C" fn details_end(e: *mut c_void) { if !e.is_null() { let _ = catch_unwind(AssertUnwindSafe(|| { let mut e = unsafe { Box::from_raw(e.cast::<Editor>()) }; e.app.on_exit(); })); } }
++
++// ---------- other programs do not steer the editor from outside ----------
++const AGENT_APP_NAME: &str = "Pure Eye Studio";
++fn agent_default_folder() -> Option<std::path::PathBuf> { None }
++fn automation_workspace(_: &photocraft_automation::args::AutomationArgs, _: &craft::automation::agents::AgentSettings) -> Result<(photocraft_automation::workspace::AuthorizedWorkspace, Option<String>), photocraft_automation::AutomationError> { Err(photocraft_automation::AutomationError::BadRequest("not available".into())) }
+diff --git a/apps/pure-eye-details/src/photoshop_settings.rs b/apps/pure-eye-details/src/photoshop_settings.rs
+new file mode 120000
+index 0000000..60afe74
+--- /dev/null
++++ b/apps/pure-eye-details/src/photoshop_settings.rs
+@@ -0,0 +1 @@
++../../photocraft/src/photoshop_settings.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/presentation.rs b/apps/pure-eye-details/src/presentation.rs
+new file mode 120000
+index 0000000..17f33d5
+--- /dev/null
++++ b/apps/pure-eye-details/src/presentation.rs
+@@ -0,0 +1 @@
++../../photocraft/src/presentation.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/process_identity.rs b/apps/pure-eye-details/src/process_identity.rs
+new file mode 120000
+index 0000000..4da5d4a
+--- /dev/null
++++ b/apps/pure-eye-details/src/process_identity.rs
+@@ -0,0 +1 @@
++../../photocraft/src/process_identity.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/profile_root.rs b/apps/pure-eye-details/src/profile_root.rs
+new file mode 120000
+index 0000000..b1cb680
+--- /dev/null
++++ b/apps/pure-eye-details/src/profile_root.rs
+@@ -0,0 +1 @@
++../../photocraft/src/profile_root.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/services b/apps/pure-eye-details/src/services
+new file mode 120000
+index 0000000..e7f8203
+--- /dev/null
++++ b/apps/pure-eye-details/src/services
+@@ -0,0 +1 @@
++../../photocraft/src/services
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/services.rs b/apps/pure-eye-details/src/services.rs
+new file mode 120000
+index 0000000..a4f9658
+--- /dev/null
++++ b/apps/pure-eye-details/src/services.rs
+@@ -0,0 +1 @@
++../../photocraft/src/services.rs
+\ No newline at end of file
+diff --git a/apps/pure-eye-details/src/vector_conversion.rs b/apps/pure-eye-details/src/vector_conversion.rs
+new file mode 120000
+index 0000000..52af252
+--- /dev/null
++++ b/apps/pure-eye-details/src/vector_conversion.rs
+@@ -0,0 +1 @@
++../../photocraft/src/vector_conversion.rs
+\ No newline at end of file
+diff --git a/assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png b/assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png
+index 9f65c1fec187ca68da6c9c63ec71c49e23fb494e..5fcc40b0e3226896337e53d1b7bb9b2fdbc757b7 100644
+GIT binary patch
+literal 8315
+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
+FV1g;)1+)MF
+
+literal 18177
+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
+
+diff --git a/crates/engine-core/src/shell_commands.rs b/crates/engine-core/src/shell_commands.rs
+index ef64139..5b9cf8f 100644
+--- a/crates/engine-core/src/shell_commands.rs
++++ b/crates/engine-core/src/shell_commands.rs
+@@ -93,13 +93,13 @@ pub const SHELL_COMMANDS: &[(&str, &str, &[&str], Option<&str>)] = &[
+     ("window.previousDocument", "Previous Document", &[], Some("Ctrl+Shift+Tab")),
+     ("edit.search", "Search…", &["Edit"], Some("Cmd+F")),
+     ("plugin.manage", "Manage Plugins…", &["Plugins"], None),
+-    ("help.discord", "Join the ArtCraft Discord…", &["Help"], None),
+-    ("help.website", "PhotoCraft Website", &["Help"], None),
+-    ("help.artcraftWebsite", "ArtCraft Website", &["Help"], None),
+-    ("help.github", "PhotoCraft on GitHub", &["Help"], None),
+-    ("help.reportIssue", "Report an Issue…", &["Help"], None),
+-    ("help.checkForUpdates", "Check for Updates…", &["Help"], None),
+-    ("help.performanceReport", "Performance Report…", &["Help"], None),
++    ("help.discord", "Join the ArtCraft Discord…", &[], None),
++    ("help.website", "PhotoCraft Website", &[], None),
++    ("help.artcraftWebsite", "ArtCraft Website", &[], None),
++    ("help.github", "PhotoCraft on GitHub", &[], None),
++    ("help.reportIssue", "Report an Issue…", &[], None),
++    ("help.checkForUpdates", "Check for Updates…", &[], None),
++    ("help.performanceReport", "Performance Report…", &[], None),
+     ("help.systemInfo", "System Info…", &["Help"], None),
+     ("help.about", "About PhotoCraft", &["Help"], None),
+ ];
+diff --git a/crates/ui-base/src/i18n.rs b/crates/ui-base/src/i18n.rs
+index 0de1165..5b10757 100644
+--- a/crates/ui-base/src/i18n.rs
++++ b/crates/ui-base/src/i18n.rs
+@@ -511,7 +511,23 @@ pub fn t(s: &str) -> &str {
+ 
+ /// Translate an English UI string; unknown strings come back unchanged.
+ pub fn tr(lang: Lang, s: &str) -> &str {
+-    lang.i18n().t(lang.lang, s)
++    own_name(lang.i18n().t(lang.lang, s))
++}
++
++/// Pure Eye Studio: here the editor is a part of another program and does not carry PhotoCraft's name. The credits name it.
++fn own_name(s: &str) -> &str {
++    use std::{collections::HashMap, sync::{Mutex, OnceLock}};
++    static DONE: OnceLock<Mutex<HashMap<String, &'static str>>> = OnceLock::new();
++    if !s.contains("PhotoCraft") {
++        return s;
++    }
++    let mut done = DONE.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    if let Some(t) = done.get(s) {
++        return t;
++    }
++    let t: &'static str = Box::leak(s.replace("PhotoCraft", "Pure Eye Studio").into_boxed_str());
++    done.insert(s.to_owned(), t);
++    t
+ }
+ 
+ /// Like [`tr`], for an English string that needs a disambiguating `context`.
+diff --git a/crates/ui-egui/src/app/framework.rs b/crates/ui-egui/src/app/framework.rs
+index 9452173..9bda56d 100644
+--- a/crates/ui-egui/src/app/framework.rs
++++ b/crates/ui-egui/src/app/framework.rs
+@@ -416,7 +416,7 @@ impl Default for Framework {
+ }
+ 
+ fn build_host(sections: &Arc<PrefSections>, lang: &str, files: Option<&Arc<dyn Files>>, i18n: &Arc<craft::i18n::I18n>) -> Host {
+-    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") })
++    let mut builder = Host::builder(AppInfo { id: "photocraft", name: "Pure Eye Studio", version: env!("CARGO_PKG_VERSION") })
+         .i18n(Arc::clone(i18n))
+         .settings(Arc::clone(sections) as Arc<dyn SectionStore>)
+         .jobs(craft::host::default_jobs());
+@@ -1135,7 +1135,7 @@ impl Framework {
+     pub(crate) fn use_number_region(&mut self, tag: &str) {
+         let (i18n, _) = craft::i18n::I18n::from_owned(Vec::new(), &["en"]);
+         i18n.set_region(&craft::i18n::Region::from_tag(tag), craft::i18n::Digits::Latin);
+-        let host = Host::builder(AppInfo { id: "photocraft", name: "PhotoCraft", version: env!("CARGO_PKG_VERSION") }).i18n(Arc::new(i18n));
++        let host = Host::builder(AppInfo { id: "photocraft", name: "Pure Eye Studio", version: env!("CARGO_PKG_VERSION") }).i18n(Arc::new(i18n));
+         self.host = Arc::new(host.build());
+     }
+ }
+diff --git a/crates/ui-egui/src/canvas/start_screen.rs b/crates/ui-egui/src/canvas/start_screen.rs
+index d38ce6c..d75e6d2 100644
+--- a/crates/ui-egui/src/canvas/start_screen.rs
++++ b/crates/ui-egui/src/canvas/start_screen.rs
+@@ -83,21 +83,15 @@ fn reveal(app: &mut PhotocraftApp, path: &std::path::Path) {
+ 
+ /// The navigation of the Home rail: Home (the page shown, so selected), which leaves Home for the open documents, then
+ /// Learn.
+-fn links() -> [StartLink; 2] {
++fn links() -> [StartLink; 1] {
+     [
+         StartLink::command(tl!("Home"), Some(IconId::new("home")), "window.home").selected(true),
+-        StartLink::url(tl!("Learn"), Some(IconId::new("sparkles")), crate::links::TUTORIALS),
+     ]
+ }
+ 
+ /// The community pages, at the bottom of the Home rail.
+-fn footer_links() -> [StartLink; 3] {
+-    [
+-        StartLink::url(tl!("Website"), Some(IconId::new("link")), crate::links::APP_PAGE),
+-        // A speech bubble and a chain link, as the rail showed before the framework move (#15449).
+-        StartLink::url(tl!("Discord"), Some(IconId::new("note")), crate::links::DISCORD),
+-        StartLink::url(tl!("GitHub"), Some(IconId::new("link_layers")), crate::links::GITHUB),
+-    ]
++fn footer_links() -> [StartLink; 0] {
++    []
+ }
+ 
+ /// Shows Home over the open documents, or leaves it for them: the rule of the options bar's Home button, the Home
+diff --git a/crates/ui-egui/src/dialogs/alerts.rs b/crates/ui-egui/src/dialogs/alerts.rs
+index 734a69a..1ecf71c 100644
+--- a/crates/ui-egui/src/dialogs/alerts.rs
++++ b/crates/ui-egui/src/dialogs/alerts.rs
+@@ -22,7 +22,7 @@ struct ResetWarningDialogs;
+ struct ResetPreferencesOnQuit;
+ 
+ /// The default title for app alerts.
+-const TITLE: &str = "PhotoCraft";
++const TITLE: &str = "Pure Eye Studio";
+ 
+ /// Shows `alert` on the host. One alert is open at a time, and the same message opened again while it
+ /// is up adds nothing: the open alert's id comes back.
+diff --git a/crates/ui-egui/src/dialogs/credits.rs b/crates/ui-egui/src/dialogs/credits.rs
+index d3518b9..df54752 100644
+--- a/crates/ui-egui/src/dialogs/credits.rs
++++ b/crates/ui-egui/src/dialogs/credits.rs
+@@ -84,18 +84,13 @@ pub fn about_info(_app: &PhotocraftApp) -> AboutInfo {
+ 
+ fn about_info_for(identity: crate::os_window::LaunchIdentity, version: String, commit: Option<&str>) -> AboutInfo {
+     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
+-    let mut links = vec![
+-        AboutLink::new(tl!("PhotoCraft website"), crate::links::APP_PAGE),
+-        AboutLink::new(tl!("GitHub"), crate::links::GITHUB),
+-        AboutLink::new(tl!("ArtCraft"), crate::links::ARTCRAFT_WEBSITE),
+-    ];
++    let mut links = vec![AboutLink::new("PhotoCraft, source code", crate::links::GITHUB)];
+     if nightly {
+         // Opens only after a user click. No diagnostics, paths or documents are sent automatically.
+         links.push(AboutLink::new(tl!("Report a problem"), crate::links::ISSUES));
+     }
+     let version = if nightly { nightly_about_version(&version, commit) } else { version };
+-    AboutInfo::new(crate::os_window::name_for(identity), tl!("PhotoCraft — an open-source, native image editor written in Rust."), version)
+-        .community(AboutLink::new(tl!("Join us on Discord"), crate::links::DISCORD))
++    AboutInfo::new(crate::os_window::name_for(identity), "The detail editor, made from the open source code of PhotoCraft (MIT or Apache 2.0). Thank you to the people who wrote it:", version)
+         .links(links)
+         .built_with("egui · wgpu · photocraft-engine")
+ }
+diff --git a/crates/ui-egui/src/file_open.rs b/crates/ui-egui/src/file_open.rs
+index b83c947..d10ce8a 100644
+--- a/crates/ui-egui/src/file_open.rs
++++ b/crates/ui-egui/src/file_open.rs
+@@ -594,7 +594,7 @@ impl PhotocraftApp {
+             return;
+         }
+         let id = crate::jobs_ui::open_failure_id(self);
+-        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("PhotoCraft", failures.join("\n"))) });
++        self.framework.dialogs.open(OpenFailureAlert { id, alert: HostedAlert::new(Alert::new("Pure Eye Studio", failures.join("\n"))) });
+     }
+ 
+     /// Start queued batch opens while job slots are free, in the order given: a refusal at the
+diff --git a/crates/ui-egui/src/os_window.rs b/crates/ui-egui/src/os_window.rs
+index 83fdb9c..e2242c1 100644
+--- a/crates/ui-egui/src/os_window.rs
++++ b/crates/ui-egui/src/os_window.rs
+@@ -63,7 +63,7 @@ pub fn app_id() -> &'static str {
+ 
+ pub const fn name_for(identity: LaunchIdentity) -> &'static str {
+     match identity {
+-        LaunchIdentity::Stable => "PhotoCraft",
++        LaunchIdentity::Stable => "Pure Eye Studio",
+         LaunchIdentity::NightlyV1 => "PhotoCraft Nightly",
+     }
+ }

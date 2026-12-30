@@ -20,7 +20,7 @@ pub fn jpeg(p: &Pic, quality: u8) -> Result<Vec<u8>, String> {
 }
 
 /// EXIF for the new file: a copy from a JPEG original, or built from what is known about a RAW or HEIC file.
-fn exif_for(from: &Path) -> Option<Vec<u8>> {
+pub fn exif_for(from: &Path) -> Option<Vec<u8>> {
     let d = decode::map(from).ok()?;
     if d.starts_with(&[0xff, 0xd8]) { let mut e = meta::JpegParts::read(&d).exif?; meta::set_orientation(&mut e, 1); meta::drop_thumb(&mut e); return Some(e); }
     let i = meta::read(from);

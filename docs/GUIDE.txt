@@ -22,11 +22,20 @@ THE FIVE STEPS (at the top of the window)
   person, or kind of picture (close, half body, two people, group).
   All of this happens on your computer. Nothing is sent away.
 3 Develop RAW (E): light and colour. See below.
-4 Detail editing (F4): like Photoshop. Layers, masks, healing (J),
-  stamp (S), brush (B), eraser (E), selection by hand or AI, text,
-  crop, filters. "Save" keeps the layers in _BIR0001.NEF.layers.
-  "Export" writes JPEG, TIFF, PNG or a Photoshop file (.psd).
-  Changed the RAW settings later? Click "Renew the photo".
+4 Detail editing (F4): a full editor with the menus, tools and layers
+  of Photoshop, built in. The photo opens as you developed it, with
+  16 bit. All photos you open stay open as tabs.
+  Save with Ctrl+S. Then the new picture is in all steps, and all
+  layers stay in the file _BIR0001.NEF.psd (Photoshop opens it too).
+  The buttons in the top row, beside the name of the photo:
+    round arrow   start again from the developed photo
+    box + arrow   finished picture as JPEG, in the folder "Finished"
+    Quick repairs the small editor: it selects the bird by itself,
+                  heals (J), stamps (S), brushes (B), text, crop.
+                  "Full editor" brings you back.
+  Keys as in Photoshop: B brush, J heal, S stamp, V move, L lasso,
+  W select a thing, C crop, T text, [ and ] size of the brush,
+  Ctrl+Z back, Ctrl+J copy the layer, Ctrl+T turn and resize.
 5 Map: all photos with a place on the world map. Wheel = closer,
   pull = move. "Add a folder" looks through a whole library.
 A PROBLEM? Click the beetle at the top right. You see what is sent,
@@ -95,10 +104,20 @@ Báo lỗi: bấm hình con bọ ở góc trên bên phải.
   hoặc kiểu ảnh (cận, nửa người, hai người, nhóm người).
   Tất cả chạy trên máy của bạn, không gửi đi đâu.
 3 Chỉnh RAW (E): ánh sáng và màu. Xem bên dưới.
-4 Chỉnh chi tiết (F4): giống Photoshop. Lớp, mặt nạ, xóa vết (J),
-  đóng dấu (S), cọ (B), tẩy (E), chọn vùng bằng tay hoặc AI, chữ,
-  cắt ảnh, bộ lọc. Các lớp lưu trong _BIR0001.NEF.layers.
-  Xuất ra JPEG, TIFF, PNG hoặc tệp Photoshop (.psd).
+4 Chỉnh chi tiết (F4): trình sửa đầy đủ với menu, công cụ và lớp như
+  Photoshop, có sẵn trong chương trình. Ảnh mở đúng như bạn đã xử lý,
+  16 bit. Các ảnh đã mở nằm thành từng thẻ.
+  Lưu bằng Ctrl+S. Ảnh mới có ở mọi bước, các lớp nằm trong tệp
+  _BIR0001.NEF.psd (Photoshop cũng mở được).
+  Các nút ở hàng trên cùng, cạnh tên ảnh:
+    mũi tên tròn  làm lại từ ảnh đã xử lý
+    hộp + mũi tên xuất JPEG vào thư mục "Finished"
+    Sửa nhanh     trình sửa nhỏ: tự chọn con chim, xóa vết (J),
+                  đóng dấu (S), cọ (B), chữ, cắt ảnh.
+                  "Trình sửa đầy đủ" để quay lại.
+  Phím như Photoshop: B cọ, J xóa vết, S đóng dấu, V di chuyển,
+  L khoanh vùng, W chọn vật, C cắt, T chữ, [ và ] cỡ cọ,
+  Ctrl+Z lùi lại, Ctrl+J nhân đôi lớp, Ctrl+T xoay và đổi cỡ.
 
 BẢNG AI (bên phải, có ở mọi bước)
 F8 hoặc nút AI cao ở mép phải để hiện hoặc ẩn.

@@ -3630,10 +3630,11 @@ dependencies = [
 
 [[package]]
 name = "pure-eye-studio"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "ab_glyph",
  "base64",
+ "bytemuck",
  "cc",
  "chrono",
  "eframe",
@@ -3645,6 +3646,7 @@ dependencies = [
  "jpeg-decoder",
  "jxl-oxide",
  "kamadak-exif",
+ "libloading 0.8.9",
  "libm",
  "memmap2",
  "moxcms 0.7.11",

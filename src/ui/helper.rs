@@ -31,6 +31,7 @@ impl App {
             "best_of_series" => return match self.choose_best() { Some(n) => format!("{n} photos are marked"), None => { let s = t("One moment: the subjects are still being detected."); self.say(s); s.into() } },
             "develop_chosen" => { if !self.files.iter().any(|f| self.is_chosen(&f.path)) { let s = t("No photo is chosen yet."); self.say(s); return s.into(); } self.develop_chosen(); }
             "auto_light" => if let Some(e) = &mut self.raw.ed { e.measure(); }, "clean_noise" | "clean_background" | "clean_subject" => if let Some(e) = &mut self.raw.ed { e.clean(if k == "clean_subject" { 0.0 } else { 100.0 }, if k == "clean_background" { 0.0 } else { 100.0 }); }, "look" => if let Some(e) = &mut self.raw.ed { e.look_at_it(); },
+            _ if self.craft.is_some() => { let s = t("This works in the quick editor of step 4."); self.say(s); return "This works only in the quick editor. The user can open it with the button “Quick repairs” in step 4.".into(); }
             _ => { let Some(r) = self.retouch.as_mut().filter(|r| r.ready()) else { let s = t("One moment, the photo is still being opened."); self.say(s); return s.into(); }; if !r.wish(k) { return "There is no such action.".into(); } }
         } "done".into()
     }

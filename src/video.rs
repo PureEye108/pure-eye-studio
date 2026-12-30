@@ -7,7 +7,7 @@ pub const VIDEO: &[&str] = &["mp4", "mov", "m4v", "avi", "mkv", "mts", "m2ts", "
 pub const RAW_VIDEO: &[&str] = &["nev", "braw", "r3d", "crm", "rmf", "mlv"];
 pub fn is_video(p: &Path) -> bool { VIDEO.contains(&decode::ext(p).as_str()) }
 /// Everything that is shown in the lists.
-pub fn is_shown(p: &Path) -> bool { decode::is_picture(p) || is_video(p) }
+pub fn is_shown(p: &Path) -> bool { decode::is_picture(p) && !crate::craft::is_work(p) || is_video(p) }
 
 #[derive(Clone, Debug, Default)]
 pub struct Facts { pub w: usize, pub h: usize, pub fps: f64, pub secs: f64, pub sound: bool, pub codec: String, /// linear light of a sensor; bright HDR
