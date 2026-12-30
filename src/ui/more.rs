@@ -26,7 +26,7 @@ pub fn buttons(ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool) -> bool {
     if r { *keep = false; } r
 }
 fn logo(ui: &mut egui::Ui, size: f32) {
-    let c = ui.ctx().clone(); let id = egui::Id::new("logo"); let tx: egui::TextureHandle = c.data(|d| d.get_temp(id)).unwrap_or_else(|| { let s = decode::open_bytes(include_bytes!("../../assets/icon.png"), "png", 0, false).unwrap(); let tx = super::view::texture(&c, &s.pic, super::view::smooth()); c.data_mut(|d| d.insert_temp(id, tx.clone())); tx }); ui.image((tx.id(), vec2(size, size)));
+    let c = ui.ctx().clone(); let id = egui::Id::new("logo"); let tx: egui::TextureHandle = c.data(|d| d.get_temp(id)).unwrap_or_else(|| { let s = decode::open_bytes(if crate::store::VIEWER { &include_bytes!("../../assets/viewer.png")[..] } else { include_bytes!("../../assets/icon.png") }, "png", 0, false).unwrap(); let tx = super::view::texture(&c, &s.pic, super::view::smooth()); c.data_mut(|d| d.insert_temp(id, tx.clone())); tx }); ui.image((tx.id(), vec2(size, size)));
 }
 /// All languages in one list, with a field to search.
 pub fn language_box(ui: &mut egui::Ui, now: &mut usize) {

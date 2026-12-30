@@ -1,0 +1,67 @@
+PURE EYE VIEWER
+A small, quick viewer for photos, RAW files and videos. It names birds
+without the internet. No account, no chat, nothing is sent.
+
+START
+1. Unpack the whole folder. Keep everything in it together.
+2. Open "Pure Eye Viewer". Choose the language and the size of the text.
+3. Click a folder at the left.
+
+THE MOST USEFUL KEYS
+  Left, Right   next and previous photo
+  Enter         large and back
+  1 to 5, 0     give stars, remove stars
+  X             rejected            T   tag
+  N             name of the bird    Q   check names that are not sure
+  C             compare             S   slide show
+  O             focus check         M   map
+  Ctrl+E        open in another program
+  Del           to the recycle bin  F1  all keys
+
+NAMES OF BIRDS
+A tick means sure. A question mark means: please look again. Say once in
+which country the photos were taken (button "Whole world?"); then the names
+are better. The names can be written as keywords.
+Other animals: press N, then "Names of other animals", Download (365 MB).
+It is needed only once. After that it works without the internet too.
+
+GOOD TO KNOW
+Your photos are never changed. Stars and names of RAW files are kept in
+small .xmp files beside them.
+For developing RAW files and editing details there is the big sister,
+Pure Eye Studio: https://pureeye.art/software/pure-eye-studio
+
+
+TIẾNG VIỆT
+
+PURE EYE VIEWER
+Trình xem nhỏ và nhanh cho ảnh, tệp RAW và video. Gọi tên loài chim không
+cần internet. Không tài khoản, không trò chuyện, không gửi gì đi.
+
+BẮT ĐẦU
+1. Giải nén cả thư mục. Để mọi tệp nằm chung với nhau.
+2. Mở "Pure Eye Viewer". Chọn ngôn ngữ và cỡ chữ.
+3. Bấm vào một thư mục ở bên trái.
+
+CÁC PHÍM HAY DÙNG
+  Trái, Phải    ảnh trước, ảnh sau
+  Enter         phóng to, trở lại
+  1 đến 5, 0    chấm sao, bỏ sao
+  X             loại                T   đánh dấu
+  N             tên chim            Q   xem lại các tên chưa chắc
+  C             so sánh             S   trình chiếu
+  O             kiểm tra độ nét     M   bản đồ
+  Ctrl+E        mở bằng chương trình khác
+  Del           bỏ vào thùng rác    F1  tất cả các phím
+
+TÊN CHIM
+Dấu tích là chắc chắn. Dấu hỏi nghĩa là nên xem lại. Hãy chọn một lần nước
+đã chụp ảnh (nút "Cả thế giới?"), tên sẽ đúng hơn. Có thể ghi tên vào từ khóa.
+Các con vật khác: bấm N, rồi "Tên các con vật khác", Tải về (365 MB).
+Chỉ tải một lần. Sau đó dùng được cả khi không có mạng.
+
+NÊN BIẾT
+Ảnh của bạn không bao giờ bị thay đổi. Sao và tên của tệp RAW nằm trong tệp
+.xmp nhỏ bên cạnh ảnh.
+Muốn xử lý RAW và sửa chi tiết, hãy dùng bản lớn Pure Eye Studio:
+https://pureeye.art/software/pure-eye-studio-vi
