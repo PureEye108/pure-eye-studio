@@ -1,4 +1,4 @@
-PURE EYE STUDIO 1.3
+PURE EYE STUDIO 1.4
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
@@ -8,6 +8,9 @@ THE FOUR STEPS (at the top of the window)
 2 Choose (F3): the bird close up, with the word sharp, soft or blurred.
   "Choose the best of every series" marks the best ones. Click the
   circle to choose by hand. Then "Develop the chosen ones".
+  Groups: Series (by time), Same scene (also after a pause), Similar
+  pose (wings, head). A blurred bird says "it moved" or "out of focus"
+  when that is clear.
   For portraits click "People": you see the faces, with signs for
   sharp, eyes open, eyes closed and smile. Groups: series, same
   person, or kind of picture (close, half body, two people, group).
@@ -40,7 +43,10 @@ STEP 3 IN DETAIL
 4. Only the bird: the third button at the right (masks), "Subject".
    People: Skin, Face, Eyes, Under the eyes, Teeth, Lips, Hair, Clothes.
    "Even skin" takes spots away and keeps the pores.
-   "Blur the background" is in the part "Effects".
+   "Blur the background" is in the part "Effects": the branch of the
+   bird stays sharp, what is farther away becomes softer.
+   "Real detail" in the part "Detail" brings fine feathers back.
+   "Repair blur" (AI, in the same part) helps a slightly blurred bird.
 5. Noise: open "Detail", then "AI noise removal". Choose Whole photo,
    Only background or Only subject. "Strongest" is the smoothest,
    "Natural" keeps the finest feathers. It takes time once for each
@@ -63,6 +69,9 @@ BỐN BƯỚC (ở trên cùng cửa sổ)
 2 Chọn (F3): phóng to con chim, có ghi nét, hơi mềm hay mờ.
   Có nút chọn ảnh đẹp nhất của mỗi loạt. Bấm vào vòng tròn để
   tự chọn. Sau đó chỉnh RAW các ảnh đã chọn.
+  Nhóm: Loạt ảnh (theo giờ chụp), Cùng cảnh (kể cả chụp cách nhau),
+  Dáng giống nhau (cánh, đầu). Chim bị mờ sẽ ghi "chủ thể di chuyển"
+  hoặc "lệch nét" khi thấy rõ lý do.
   Chụp chân dung thì bấm "Người": xem cận cảnh khuôn mặt, có ký hiệu
   nét, mở mắt, nhắm mắt, cười. Nhóm theo loạt ảnh, cùng một người,
   hoặc kiểu ảnh (cận, nửa người, hai người, nhóm người).
@@ -94,7 +103,10 @@ BƯỚC 3 CHI TIẾT
 4. Chỉ chỉnh con chim: nút thứ ba bên phải (vùng chọn), "Chủ thể".
    Người: Da, Khuôn mặt, Mắt, Dưới mắt, Răng, Môi, Tóc, Quần áo.
    "Da đều màu, xóa mụn" giữ lại lỗ chân lông.
-   "Làm mờ nền" nằm trong phần "Hiệu ứng".
+   "Làm mờ nền" nằm trong phần "Hiệu ứng": cành chim đậu vẫn nét,
+   càng xa càng mờ.
+   "Chi tiết thật" trong phần "Chi tiết" làm rõ lông mịn.
+   "Sửa ảnh mờ" (AI, cùng phần đó) giúp con chim hơi bị mờ.
 5. Khử nhiễu: mở phần "Chi tiết", rồi "Khử nhiễu bằng AI". Chọn
    Cả ảnh, Chỉ phần nền hoặc Chỉ chủ thể. "Mạnh nhất" mịn nhất,
    "Tự nhiên" giữ lông chim rõ nhất. Mỗi ảnh chỉ phải chờ một lần;

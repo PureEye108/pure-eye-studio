@@ -5,10 +5,11 @@ use crate::{brain, store};
 use rayon::prelude::*;
 use std::{io::{Read, Write}, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU32}, Arc, Mutex}};
 
-pub const NETS: [&str; 2] = ["noise-strong.onnx", "noise-fine.onnx"];
+/// The third one does not take noise away but repairs a little blur: "DeepSharpen" (MIT, R. Mueller, RawForge).
+pub const NETS: [&str; 3] = ["noise-strong.onnx", "noise-fine.onnx", "sharp-bird.onnx"];
 /// How far the work is, in thousandths; 0 = nothing runs.
 pub static FAR: AtomicU32 = AtomicU32::new(0); pub static STOP: AtomicBool = AtomicBool::new(false);
-pub fn there(net: u8) -> bool { brain::file(NETS[net.min(1) as usize]).is_some() }
+pub fn there(net: u8) -> bool { brain::file(NETS[net.min(2) as usize]).is_some() }
 const T: usize = 512; const OVER: usize = 64;
 
 fn starts(n: usize) -> Vec<usize> { if n <= T { return vec![0]; } let mut v: Vec<usize> = (0..n - T).step_by(T - OVER).collect(); v.push(n - T); v }
@@ -32,7 +33,7 @@ pub fn run(l: &Level, m: &M3, iso: f32, net: u8, tell: &dyn Fn(f32) -> bool) -> 
 /// Only these parts, one after the other; `got` hears each one. Everything else stays as it was. The last picture comes back.
 pub fn runs(l: &Level, m: &M3, iso: f32, net: u8, parts: &[Area], tell: &dyn Fn(f32) -> bool, got: &mut dyn FnMut(&Level, Area)) -> Result<Level, String> {
     if parts.iter().all(|a| size(a) == 0) { return Ok(l.clone()); }
-    let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); let name = NETS[net.min(1) as usize]; let mut n = brain::Cleaner::open(name, true)?; let mut old: Option<brain::Cleaner> = None; let mut last = l.clone(); let all = parts.iter().map(size).sum::<usize>().max(1) as f32; let mut before = 0.0;
+    let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); let name = NETS[net.min(2) as usize]; let mut n = brain::Cleaner::open(name, true)?; let mut old: Option<brain::Cleaner> = None; let mut last = l.clone(); let all = parts.iter().map(size).sum::<usize>().max(1) as f32; let mut before = 0.0;
     for (i, a) in parts.iter().enumerate() {
         let mut one = |d: Vec<f32>| {
             // on the processor: the graphics card, busy before, is asked again now and then, because it is much quicker when it is free

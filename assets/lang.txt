@@ -1028,7 +1028,6 @@ Before and after side by side|Trước và sau cạnh nhau|Avant et après côte
 Before|Trước|Avant|Antes|Vorher
 Bent lines|Đường bị cong|Lignes courbées|Líneas curvadas|Gebogene Linien
 Beside the photo again|Lại lưu cạnh ảnh|De nouveau à côté de la photo|Otra vez junto a la foto|Wieder neben dem Foto
-Better subject finder (slower)|Tìm chủ thể tốt hơn (chậm hơn)|Meilleure détection du sujet (plus lente)|Mejor buscador de sujeto (más lento)|Bessere Motiverkennung (langsamer)
 Bird against the light|Chim ngược sáng|Oiseau à contre-jour|Ave a contraluz|Vogel im Gegenlicht
 Bird: clear feathers|Chim: rõ lông|Oiseau : plumes nettes|Ave: plumas nítidas|Vogel: klare Federn
 Bird: quiet background|Chim: nền êm dịu|Oiseau : fond calme|Ave: fondo tranquilo|Vogel: ruhiger Hintergrund
@@ -1099,7 +1098,6 @@ Follow edges|Bám theo viền|Suivre les contours|Seguir los bordes|Kanten folge
 Fringe blue|Viền xanh dương|Frange bleue|Franja azul|Farbsaum Blau
 Fringe red|Viền đỏ|Frange rouge|Franja roja|Farbsaum Rot
 Full size|Cỡ đầy đủ|Taille réelle|Tamaño completo|Volle Größe
-Get the better subject finder (170 MB)|Tải bộ tìm chủ thể tốt hơn (170 MB)|Obtenir la meilleure détection (170 Mo)|Obtener el mejor buscador (170 MB)|Bessere Motiverkennung holen (170 MB)
 Give all the settings of this photo|Áp dụng chỉnh sửa của ảnh này cho tất cả|Donner à toutes les réglages de cette photo|Dar a todas los ajustes de esta foto|Allen die Einstellungen dieses Fotos geben
 Glow|Hào quang|Lueur|Resplandor|Leuchten
 Golden evening|Chiều vàng|Soir doré|Tarde dorada|Goldener Abend
@@ -1618,3 +1616,23 @@ Takes back the last change of many photos|Hoàn tác lần thay đổi nhiều �
 photos are as before|ảnh đã trở lại như trước|photos sont comme avant|fotos están como antes|Fotos sind wie vorher
 photos were changed again since then and stay as they are|ảnh đã được chỉnh lại sau đó nên giữ nguyên|photos ont été modifiées depuis et restent telles quelles|fotos se cambiaron después y quedan como están|Fotos wurden danach wieder geändert und bleiben so
 The window stays open because your layers could not be saved. Close it again to leave without them.|Cửa sổ chưa đóng vì không lưu được các lớp. Đóng lần nữa nếu muốn thoát mà không lưu.|La fenêtre reste ouverte car vos calques n’ont pas pu être enregistrés. Fermez-la encore pour quitter sans eux.|La ventana sigue abierta porque no se pudieron guardar las capas. Ciérrela otra vez para salir sin ellas.|Das Fenster bleibt offen, weil die Ebenen nicht gespeichert werden konnten. Noch einmal schließen, um ohne sie zu gehen.
+Cutting out|Tách chủ thể|Détourage|Recorte|Freistellen
+Quick|Nhanh|Rapide|Rápido|Schnell
+Exact|Chính xác|Précis|Preciso|Genau
+Finest|Tinh nhất|Le plus fin|El más fino|Am feinsten
+The small network inside the program|Mạng nhỏ có sẵn trong chương trình|Le petit réseau intégré au programme|La red pequeña dentro del programa|Das kleine Netz im Programm
+Finds feet, tail and thin parts better. This is the normal choice.|Tìm chân, đuôi và phần mảnh tốt hơn. Nên dùng lựa chọn này.|Trouve mieux pattes, queue et parties fines. C’est le choix normal.|Encuentra mejor patas, cola y partes finas. Es la opción normal.|Findet Füße, Schwanz und dünne Teile besser. Das ist die normale Wahl.
+The slowest and most careful one. Needs a computer with 16 GB of memory or a good graphics card.|Chậm nhất và kỹ nhất. Cần máy có 16 GB bộ nhớ hoặc card đồ họa tốt.|Le plus lent et le plus soigneux. Il faut 16 Go de mémoire ou une bonne carte graphique.|El más lento y cuidadoso. Necesita 16 GB de memoria o una buena tarjeta gráfica.|Das langsamste und sorgfältigste. Braucht 16 GB Speicher oder eine gute Grafikkarte.
+Getting it once from the internet|Đang tải một lần từ internet|Téléchargement unique depuis internet|Se descarga una vez de internet|Wird einmal aus dem Internet geholt
+Real detail (lens softness)|Chi tiết thật (bù độ mềm ống kính)|Détail réel (douceur de l’objectif)|Detalle real (suavidad del objetivo)|Echtes Detail (Weichheit der Linse)
+Repair blur|Sửa ảnh mờ|Corriger le flou|Reparar desenfoque|Unschärfe reparieren
+Not for noise: gives a slightly blurred or moved bird some detail back. Best with Only subject.|Không phải để khử nhiễu: trả lại một phần chi tiết cho con chim hơi mờ hoặc hơi rung. Tốt nhất khi chọn Chỉ chủ thể.|Pas pour le bruit : redonne un peu de détail à un oiseau légèrement flou ou bougé. De préférence avec Sujet seulement.|No es para el ruido: devuelve algo de detalle a un ave un poco desenfocada o movida. Mejor con Solo sujeto.|Nicht für Rauschen: gibt einem leicht unscharfen oder verwackelten Vogel etwas Detail zurück. Am besten mit Nur Motiv.
+Same scene|Cùng cảnh|Même scène|Misma escena|Gleiche Szene
+Photos of the same place and subject, also after a pause|Ảnh cùng nơi và cùng chủ thể, kể cả khi chụp cách nhau|Photos du même lieu et du même sujet, même après une pause|Fotos del mismo lugar y sujeto, también tras una pausa|Fotos vom selben Ort und Motiv, auch nach einer Pause
+photos of the same scene|ảnh cùng cảnh|photos de la même scène|fotos de la misma escena|Fotos derselben Szene
+Choose the best of every group|Chọn ảnh đẹp nhất của mỗi nhóm|Choisir la meilleure de chaque groupe|Elegir la mejor de cada grupo|Das Beste jeder Gruppe wählen
+blurred: it moved|mờ: chủ thể di chuyển|flou : il a bougé|borrosa: se movió|unscharf: bewegt
+blurred: out of focus|mờ: lệch nét|flou : mise au point|borrosa: fuera de foco|unscharf: falscher Fokus
+Similar pose|Dáng giống nhau|Pose semblable|Pose parecida|Ähnliche Haltung
+Photos where the subject holds itself in a similar way|Ảnh có chủ thể ở tư thế gần giống nhau|Photos où le sujet a une attitude semblable|Fotos con el sujeto en una postura parecida|Fotos, auf denen das Motiv eine ähnliche Haltung hat
+photos with a similar pose|ảnh có dáng giống nhau|photos avec une pose semblable|fotos con una pose parecida|Fotos mit ähnlicher Haltung

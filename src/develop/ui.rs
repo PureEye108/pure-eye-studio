@@ -90,7 +90,7 @@ impl Editor {
     pub fn talk_empty(&self) -> bool { self.chat.is_empty() && self.busy_ai.is_none() }
     pub fn new_talk(&mut self) { if self.busy_ai.take().is_some() { ai::STOP.store(true, SeqCst); } self.chat.clear(); }
     /// Strong noise removal: strength for background and subject.
-    pub fn clean(&mut self, b: f32, s: f32) { if self.photo.is_none() { return; } self.set.clean = [b, s]; if !clean::there(self.set.clean_net) { if clean::there(1 - self.set.clean_net) { self.set.clean_net = 1 - self.set.clean_net; } else if self.fetch.is_none() { self.fetch = Some(super::fetch::start(1)); } } self.done(t("AI noise removal")); }
+    pub fn clean(&mut self, b: f32, s: f32) { if self.photo.is_none() { return; } self.set.clean = [b, s]; if !clean::there(self.set.clean_net) { self.set.clean_net = self.set.clean_net.min(1); if clean::there(1 - self.set.clean_net) { self.set.clean_net = 1 - self.set.clean_net; } else if self.fetch.is_none() { self.fetch = Some(super::fetch::start(1)); } } self.done(t("AI noise removal")); }
     pub fn measure(&mut self) { if self.photo.is_some() { self.start(t("Measuring the photo"), Ask::Auto(self.set.clone())); } }
     fn wish(&mut self, text: String) {
         let vi = lang::is_vi(); self.chat.push(Line_ { me: true, text: text.clone() }); let say = |e: &mut Editor, s: String| e.chat.push(Line_ { me: false, text: s });

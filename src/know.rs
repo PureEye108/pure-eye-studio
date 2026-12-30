@@ -280,6 +280,13 @@ fn seek(pic: &Pic, more: bool) -> Vec<Found> {
     for f in l { let same = |o: &Found| { let c = |a: usize| ((f.b[a] + f.b[a + 2]).min(o.b[a] + o.b[a + 2]) - f.b[a].max(o.b[a])).max(0.0); let i = c(0) * c(1); i > 0.35 * (f.b[2] * f.b[3]).min(o.b[2] * o.b[3]) }; if !keep.iter().any(same) { keep.push(f); } } keep
 }
 pub fn find_faces(p: &Pic, more: bool) -> Vec<([f32; 4], [[f32; 2]; 5])> { let long = p.w.max(p.h) as f32; seek(p, more).into_iter().filter(|f| f.b[2] >= long * 0.012).map(|f| (f.b, f.k)).collect() }
+/// 384 numbers that are similar for photos that look alike. Network: DINOv2 Small (Apache-2.0). None when it is not here.
+pub fn alike(p: &Pic) -> Option<Vec<i8>> {
+    let f = crate::brain::file("likeness.onnx")?; const N: usize = 224; let s = p.resized_with(N, N, fast_image_resize::FilterType::Bilinear); let mut d = vec![0f32; 3 * N * N]; for (i, p) in s.px.chunks_exact(4).enumerate() { for (k, (m, v)) in [(0.485, 0.229), (0.456, 0.224), (0.406, 0.225)].into_iter().enumerate() { d[k * N * N + i] = (p[k] as f32 / 255.0 - m) / v; } }
+    let o = crate::brain::ask(&f, &[1, 3, N, N], d)?; if o.len() < 384 * 2 { return None; } let n = o[..384].iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6); Some(o[..384].iter().map(|x| (x / n * 500.0).round().clamp(-127.0, 127.0) as i8).collect())
+}
+/// How similar two such lists are: 1 = the same.
+pub fn similar(a: &[i8], b: &[i8]) -> f32 { if a.len() != b.len() || a.is_empty() { return 0.0; } let (mut x, mut y, mut z) = (0f32, 0f32, 0f32); for (a, b) in a.iter().zip(b) { let (a, b) = (*a as f32, *b as f32); x += a * b; y += a * a; z += b * b; } x / (y * z).sqrt().max(1e-6) }
 /// 128 numbers that are similar for the same person.
 pub fn who(pic: &Pic, k: &[[f32; 2]; 5]) -> Option<Vec<i8>> {
     static M: OnceLock<Option<Net>> = OnceLock::new(); let net = M.get_or_init(|| load(include_bytes!("../assets/people.onnx"), [2, 3, 112, 112])).as_ref()?;

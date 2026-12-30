@@ -152,6 +152,16 @@ pub fn measure(p: &Pic, af: Af) -> Report {
     let mut all = cells.clone(); all.sort_by(|a, b| a.blur.total_cmp(&b.blur)); let best = all.get(all.len() / 200).copied();
     Report { af, cells, cw, ch, at_spot, best, ..Default::default() }
 }
+/// Did a blurred subject move, or was the focus beside it? Movement takes fine detail away in one direction only. Answer: 0 = the same in all directions, 1 = only in one; and the direction in degrees.
+pub fn one_way(p: &Pic, b: &Subject) -> Option<(f32, f32)> {
+    use rayon::prelude::*; const N: usize = 8; let (w, h) = (p.w as f32, p.h as f32); let (x0, x1) = (((b.x - b.w * 0.4) * w).max(16.0) as usize, ((b.x + b.w * 0.4) * w).min(w - 17.0) as usize); let (y0, y1) = (((b.y - b.h * 0.4) * h).max(16.0) as usize, ((b.y + b.h * 0.4) * h).min(h - 17.0) as usize); if x1 < x0 + 40 || y1 < y0 + 40 { return None; }
+    let g = |x: f32, y: f32| { let (i, j) = (x as usize, y as usize); let (f, k) = (x - i as f32, y - j as f32); let v = |i: usize, j: usize| decode::luma(&p.px[(j * p.w + i) * 4..]) as f32; (v(i, j) * (1.0 - f) + v(i + 1, j) * f) * (1.0 - k) + (v(i, j + 1) * (1.0 - f) + v(i + 1, j + 1) * f) * k };
+    let st = (((x1 - x0) * (y1 - y0)) as f32 / 160_000.0).sqrt().max(1.0) as usize; let pts: Vec<(f32, f32)> = (y0..y1).step_by(st).flat_map(|y| (x0..x1).step_by(st).map(move |x| (x as f32 + 0.5, y as f32 + 0.5))).filter(|(x, y)| { let (u, v) = ((x / w - b.x) / (b.w * 0.42), (y / h - b.y) / (b.h * 0.42)); u * u + v * v < 1.0 }).collect();
+    // for every direction: how much changes over a short way, compared with a longer way. The places with the strongest edges count, the grain is taken off.
+    let r: Vec<f32> = (0..N).map(|n| { let (s, c) = (n as f32 * std::f32::consts::PI / N as f32).sin_cos(); let mut v: Vec<(f32, f32)> = pts.par_iter().map(|(x, y)| { let d = |r: f32| (g(x + c * r, y + s * r) - g(x - c * r, y - s * r)).powi(2); (d(1.5), d(6.0)) }).collect(); v.sort_by(|a, b| b.1.total_cmp(&a.1)); let calm = &v[v.len() * 7 / 10..]; let noise = calm.iter().map(|x| x.0).sum::<f32>() / calm.len().max(1) as f32; let e = &v[..v.len() / 8 + 1]; let (a, b) = e.iter().fold((0.0, 0.0), |q, x| (q.0 + x.0 - noise, q.1 + x.1 - noise)); (a / b.max(1.0)).max(0.003) }).collect();
+    // neighbouring directions belong together
+    let r: Vec<f32> = (0..N).map(|i| (r[(i + N - 1) % N] * r[i] * r[i] * r[(i + 1) % N]).powf(0.25)).collect(); let i = (0..N).min_by(|a, b| r[*a].total_cmp(&r[*b]))?; let across = r[(i + N / 2) % N]; Some(((1.0 - (r[i] / across).sqrt()).clamp(0.0, 1.0), i as f32 * 180.0 / N as f32))
+}
 /// Reads and measures one file. RAW files are measured in the camera's own full picture, or developed if that is too small.
 pub fn check(p: &Path) -> Result<Report, String> { look(p).map(|x| x.0) }
 /// The same, and the picture that was measured.
