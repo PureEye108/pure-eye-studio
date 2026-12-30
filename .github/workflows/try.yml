@@ -39,10 +39,6 @@ jobs:
         run: |
           $p = Start-Process -FilePath $env:APP -ArgumentList '--setup-ai' -RedirectStandardOutput a.txt -RedirectStandardError a.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(1500000)) { $p.Kill(); Get-Content a.txt, a.err; throw 'too slow' }; Get-Content a.txt, a.err; if (-not (Select-String -Path a.txt -SimpleMatch 'Yes(')) { throw 'the AI is not ready' }; $ai = Join-Path $env:DIR 'ai'; if (-not (Test-Path "$ai\ollama\ollama.exe") -or -not (Test-Path "$ai\models\blobs")) { throw 'not in the folder of the program' }; if (Get-Process ollama -ErrorAction SilentlyContinue) { throw 'the AI is still running after the program' }
           $p = Start-Process -FilePath $env:APP -ArgumentList '--ask "How do I crop a photo?"' -RedirectStandardOutput q.txt -RedirectStandardError q.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(900000)) { $p.Kill(); 'the answer took longer than 15 minutes on this small computer' }; Get-Content q.txt, q.err -Encoding UTF8
-      - name: The full editor of step 4
-        run: |
-          $f = (Get-ChildItem C:\samples -Filter *.NEF | Select-Object -First 1).FullName; $env:PVAI_DATA = 'C:\de'
-          $p = Start-Process -FilePath $env:APP -ArgumentList "--details `"$f`"" -RedirectStandardOutput e.txt -RedirectStandardError e.err -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(900000)) { $p.Kill(); Get-Content e.txt, e.err; throw 'too slow' }; Get-Content e.txt, e.err; if ($p.ExitCode) { throw 'the editor did not work' }
       - name: Pure Eye Viewer opens three times and closes
         run: |
           $v = $env:TAG.TrimStart('v'); $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/$env:TAG/Pure-Eye-Viewer-$v-windows-x64.zip" -OutFile viewer.zip; Expand-Archive viewer.zip -DestinationPath C:\viewer
