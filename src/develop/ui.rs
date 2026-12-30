@@ -13,8 +13,9 @@ use work::{Ask, Tell}; pub use panels::{bar, curve_box, groups};
 /// What the user likes, kept for the next start by the program around.
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)] #[serde(default)]
 pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope, pub warn: bool, pub grid: bool, pub left: bool, pub big_net: bool, pub brush: f32, pub soft: f32, pub groups: [bool; 9], pub overlay: u8, /// which parts of the panel are open
-    pub open: u16 }
-impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111 } } }
+    pub open: u16, /// the open group of looks
+    pub look_group: u8 }
+impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0 } } }
 struct Photo { w: usize, h: usize, wb: [f32; 2], learned: bool, info: String, fringe: [f32; 2] }
 struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
 #[derive(Clone)] struct Line_ { me: bool, text: String }
@@ -23,7 +24,7 @@ pub struct Editor {
     past: Vec<(String, Settings)>, at: usize, last: Settings, step: String,
     ask: mpsc::Sender<Ask>, tell: mpsc::Receiver<Tell>, serial: Arc<AtomicU64>, pub tab: Tab, tool: Tool, zoom: Option<f32>, mid: [f32; 2], shown: Option<Shown>, base: Option<Shown>, before: Option<Shown>, first: Option<TextureHandle>, compare: Compare, split: f32,
     scope: Option<TextureHandle>, sent: Option<(Settings, View, bool, Vec<[f32; 2]>, bool)>, sent_before: Option<(Settings, View)>, wait: u32, mask: usize, map: Option<(TextureHandle, usize)>, map_for: Option<Mask>, part_join: Join, line: Vec<[f32; 2]>, grab: Option<canvas::Grab>, spot: Option<usize>, fix: Fix,
-    curve: usize, hsl: usize, looks: Vec<(String, Settings, Option<TextureHandle>)>, preview: Option<Settings>, own: Vec<(String, PathBuf, Settings)>, strength: f32, name: String, pub clip: Option<Settings>, chat: Vec<Line_>,  models: Option<Result<Vec<ai::Model>, String>>, busy_ai: Option<Instant>, busy: Option<&'static str>, pub notes: Vec<(String, bool)>, pub fetch: Option<Arc<super::fetch::Progress>>, pub want_export: bool, pub small: Option<(PathBuf, Pic)>, menu_name: Option<(usize, String)>, ms: u64, part: Option<&'static str>, /// the settings when the photo was opened, and those of the photo before
+    curve: usize, hsl: usize, looks: Vec<(String, Settings, Option<TextureHandle>)>, preview: Option<Settings>, tiles: Vec<Option<TextureHandle>>, tiles_for: String, tiles_no: u64, own: Vec<(String, PathBuf, Settings)>, strength: f32, name: String, pub clip: Option<Settings>, chat: Vec<Line_>,  models: Option<Result<Vec<ai::Model>, String>>, busy_ai: Option<Instant>, busy: Option<&'static str>, pub notes: Vec<(String, bool)>, pub fetch: Option<Arc<super::fetch::Progress>>, pub want_export: bool, pub small: Option<(PathBuf, Pic)>, menu_name: Option<(usize, String)>, ms: u64, part: Option<&'static str>, /// the settings when the photo was opened, and those of the photo before
     opened: Settings, pub previous: Option<Settings>, samples: Vec<[f32; 2]>, sampled: Vec<[u8; 3]>, /// the user wants an AI on this computer; the program around gets it and tells how far it is (step, share)
     pub want_ai: bool, /// the user wants to talk: the program shows its AI panel
     pub want_talk: bool, /// a finished larger picture of this photo was put away for quick looking
@@ -32,7 +33,7 @@ pub struct Editor {
 impl Editor {
     pub fn new(ctx: &egui::Context, likes: Likes) -> Editor {
         let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_big(likes.big_net);
-        Editor { likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
+        Editor { likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
     }
     pub fn note(&mut self, s: impl Into<String>, bad: bool) { self.notes.push((s.into(), bad)); }
     /// Opens a photo. The one before is saved first.
@@ -43,6 +44,7 @@ impl Editor {
         self.serial.fetch_add(1, SeqCst); self.wait = 0; let _ = self.ask.send(Ask::Open(p.into(), old));
     }
     /// Leaves the photo: everything is saved and the memory is given back.
+    pub fn show_looks(&mut self, group: u8) { self.likes.left = true; self.likes.look_group = group; }
     pub fn close(&mut self) { self.keep(); ai::STOP.store(true, SeqCst); if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later(); self.serial.fetch_add(1, SeqCst); let _ = self.ask.send(Ask::Close(old)); self.path = None; self.photo = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.map = None; }
     fn for_later(&mut self) -> Option<Settings> { (std::mem::take(&mut self.worked) && self.photo.is_some() && self.set != Settings::default()).then(|| self.set.clone()) }
     /// Something to look at until the photo is opened.
@@ -69,6 +71,7 @@ impl Editor {
             Tell::Shown { n, pic, view, kind, scope, ms, points } if n == self.serial.load(SeqCst) => { self.wait = self.wait.saturating_sub(1); let s = Shown { tex: tex(&self.ctx, "photo", &pic), at: view.at, whole: view.whole }; if kind == 1 { self.before = Some(s); } else { self.ms = ms; if !points.is_empty() { self.sampled = points; } if view.at == [0.0, 0.0, 1.0, 1.0] { self.base = Some(Shown { tex: s.tex.clone(), at: s.at, whole: s.whole }); } self.shown = Some(s); if let Some(p) = scope { self.scope = Some(tex(&self.ctx, "scope", &p)); } } }
             Tell::Map(n, i, p) if n == self.serial.load(SeqCst) => self.map = Some((tex(&self.ctx, "mask", &p), i)),
             Tell::New(n, r, what) if n == self.serial.load(SeqCst) => { self.busy = None; match r { Ok(s) => self.use_settings(*s, what), Err(e) => self.note(e, true) } }
+            Tell::Tile(n, i, p) if n == self.tiles_no => { let x = tex(&self.ctx, "tile", &p); if let Some(q) = self.tiles.get_mut(i) { *q = Some(x); } }
             Tell::Looks(n, l) if n == self.serial.load(SeqCst) => { self.busy = None; self.looks = l.into_iter().map(|(a, s, p)| { let x = tex(&self.ctx, "look", &p); (a, s, Some(x)) }).collect(); }
             Tell::Picture(n, j, wish) if n == self.serial.load(SeqCst) => self.talk_now(j, wish),
             Tell::Reply(n, r) if n == self.serial.load(SeqCst) => { self.busy_ai = None; match r { Ok(r) => { self.chat.push(Line_ { me: false, text: if r.say.is_empty() { t("Done.").into() } else { r.say } }); let asked = self.chat.iter().rev().find(|c| c.me).is_some_and(|c| c.text.contains('?') && c.text != t("Look at the photo. What could be better? Improve it gently.")); if r.changed && !asked { self.use_settings(r.set, t("AI helper")); } } Err(e) if e == "stopped" => {} Err(e) => self.chat.push(Line_ { me: false, text: format!("{} {e}", t("The AI could not answer:")) }) } }
@@ -113,7 +116,7 @@ impl Editor {
         self.listen(); self.keys(ctx); self.preview = None; let on = self.photo.is_some();
         egui::TopBottomPanel::top("dev-top").exact_height(44.0).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.bar(ui)); });
         egui::SidePanel::right("dev-right").exact_width(348.0).resizable(false).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.right(ui)); });
-        if self.likes.left { egui::SidePanel::left("dev-left").exact_width(236.0).resizable(false).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.left(ui)); }); }
+        if self.likes.left { egui::SidePanel::left("dev-left").exact_width(268.0).resizable(false).show(ctx, |ui| { ui.add_enabled_ui(on, |ui| self.left(ui)); }); }
         egui::CentralPanel::default().frame(egui::Frame::new().fill(Color32::from_gray(if ctx.style().visuals.dark_mode { 20 } else { 118 }))).show(ctx, |ui| self.canvas(ui));
         if !ctx.input(|i| i.pointer.any_down()) && !ctx.wants_keyboard_input() && self.set != self.last { let s = if self.step.is_empty() { t("Changed").to_string() } else { self.step.clone() }; self.done(&s); }
         if self.dirty.is_some_and(|d| d.elapsed() > Duration::from_millis(1500)) { self.keep(); } else if self.dirty.is_some() { ctx.request_repaint_after(Duration::from_millis(400)); }

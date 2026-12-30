@@ -270,22 +270,28 @@ fn upright(p: &Pic, k: &[[f32; 2]; 5], mirror: bool) -> Vec<f32> {
     for y in 0..N { for x in 0..N { let mut s = [0.0; 3]; for j in 0..n { for i in 0..n { let (u, w) = (x as f32 + (i as f32 + 0.5) / n as f32 - 0.5 - ms[0], y as f32 + (j as f32 + 0.5) / n as f32 - 0.5 - ms[1]); let c = at(a * u - b * w + md[0], b * u + a * w + md[1]); for q in 0..3 { s[q] += c[q]; } } } let x = if mirror { N - 1 - x } else { x }; for c in 0..3 { d[(c * N + y) * N + x] = s[c] / (n * n) as f32; } } }
     d
 }
-/// All faces of a file that are large enough, each with a small picture.
-pub fn faces(p: &Path) -> Result<Vec<(Face, Vec<u8>)>, String> {
-    static M: OnceLock<Option<Net>> = OnceLock::new(); let net = M.get_or_init(|| load(include_bytes!("../assets/people.onnx"), [2, 3, 112, 112])).as_ref().ok_or("the network failed")?;
-    let pic = decode::open(p, 2200, false)?.pic; let long = pic.w.max(pic.h); if pic.w < 40 || pic.h < 40 { return Ok(vec![]); }
+/// Faces of a picture: box x y w h and five points, in pixels. `more` looks a second time in four parts, for small faces.
+fn seek(pic: &Pic, more: bool) -> Vec<Found> {
+    let long = pic.w.max(pic.h); if pic.w < 40 || pic.h < 40 { return vec![]; }
     let mut l = vec![]; let at = |side: usize| { let r = (side as f32 / long as f32).min(1.0); let (w, h) = (((pic.w as f32 * r) as usize).max(1), ((pic.h as f32 * r) as usize).max(1)); (pic.resized_with(w, h, fast_image_resize::FilterType::Bilinear), 1.0 / r) };
     let (a, k) = at(SIDE); detect(&a, &mut l, 0.0, 0.0, k);
-    // a second time in four parts, for small faces
-    if long > SIDE * 5 / 4 { let (a, k) = at(1240); let put = |n: usize| if n > SIDE { vec![0, n - SIDE] } else { vec![0] }; for y in put(a.h) { for x in put(a.w) { let c = cut(&a, x, y, SIDE.min(a.w - x), SIDE.min(a.h - y)); detect(&c, &mut l, x as f32, y as f32, k); } } }
+    if more && long > SIDE * 5 / 4 { let (a, k) = at(1240); let put = |n: usize| if n > SIDE { vec![0, n - SIDE] } else { vec![0] }; for y in put(a.h) { for x in put(a.w) { let c = cut(&a, x, y, SIDE.min(a.w - x), SIDE.min(a.h - y)); detect(&c, &mut l, x as f32, y as f32, k); } } }
     l.sort_by(|a, b| b.sure.total_cmp(&a.sure)); let mut keep: Vec<Found> = vec![];
-    for f in l { let same = |o: &Found| { let c = |a: usize| ((f.b[a] + f.b[a + 2]).min(o.b[a] + o.b[a + 2]) - f.b[a].max(o.b[a])).max(0.0); let i = c(0) * c(1); i > 0.35 * (f.b[2] * f.b[3]).min(o.b[2] * o.b[3]) }; if f.b[2] >= long as f32 * 0.014 && f.b[2] >= 22.0 && !keep.iter().any(same) { keep.push(f); } }
-    keep.truncate(40); let mut out = vec![];
-    for f in keep {
-        let mut d = upright(&pic, &f.k, false); d.extend(upright(&pic, &f.k, true)); let Some(o) = run(net, [2, 3, 112, 112], &d) else { continue }; let Some(o) = o.first().filter(|o| o.len() == 2 * V) else { continue };
-        let mut v: Vec<f32> = (0..V).map(|i| o[i] + o[V + i]).collect(); let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6); for x in &mut v { *x /= n; }
-        let at = Part { x: (f.b[0] / pic.w as f32).max(0.0), y: (f.b[1] / pic.h as f32).max(0.0), w: f.b[2] / pic.w as f32, h: f.b[3] / pic.h as f32 };
-        out.push((Face { at, sure: f.sure, v: v.iter().map(|x| (x * 250.0).round().clamp(-127.0, 127.0) as i8).collect() }, small(&pic, at, 1.5, 200)));
+    for f in l { let same = |o: &Found| { let c = |a: usize| ((f.b[a] + f.b[a + 2]).min(o.b[a] + o.b[a + 2]) - f.b[a].max(o.b[a])).max(0.0); let i = c(0) * c(1); i > 0.35 * (f.b[2] * f.b[3]).min(o.b[2] * o.b[3]) }; if !keep.iter().any(same) { keep.push(f); } } keep
+}
+pub fn find_faces(p: &Pic, more: bool) -> Vec<([f32; 4], [[f32; 2]; 5])> { let long = p.w.max(p.h) as f32; seek(p, more).into_iter().filter(|f| f.b[2] >= long * 0.012).map(|f| (f.b, f.k)).collect() }
+/// 128 numbers that are similar for the same person.
+pub fn who(pic: &Pic, k: &[[f32; 2]; 5]) -> Option<Vec<i8>> {
+    static M: OnceLock<Option<Net>> = OnceLock::new(); let net = M.get_or_init(|| load(include_bytes!("../assets/people.onnx"), [2, 3, 112, 112])).as_ref()?;
+    let mut d = upright(pic, k, false); d.extend(upright(pic, k, true)); let o = run(net, [2, 3, 112, 112], &d)?; let o = o.first().filter(|o| o.len() == 2 * V)?;
+    let mut v: Vec<f32> = (0..V).map(|i| o[i] + o[V + i]).collect(); let n = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-6); for x in &mut v { *x /= n; } Some(v.iter().map(|x| (x * 250.0).round().clamp(-127.0, 127.0) as i8).collect())
+}
+/// All faces of a file that are large enough, each with a small picture.
+pub fn faces(p: &Path) -> Result<Vec<(Face, Vec<u8>)>, String> {
+    let pic = decode::open(p, 2200, false)?.pic; let long = pic.w.max(pic.h); let mut out = vec![];
+    for f in seek(&pic, true).into_iter().filter(|f| f.b[2] >= long as f32 * 0.014 && f.b[2] >= 22.0).take(40) {
+        let Some(v) = who(&pic, &f.k) else { continue }; let at = Part { x: (f.b[0] / pic.w as f32).max(0.0), y: (f.b[1] / pic.h as f32).max(0.0), w: f.b[2] / pic.w as f32, h: f.b[3] / pic.h as f32 };
+        out.push((Face { at, sure: f.sure, v }, small(&pic, at, 1.5, 200)));
     }
     Ok(out)
 }
@@ -332,14 +338,6 @@ pub fn bursts(v: &[Shot], how: usize) -> Vec<Vec<usize>> {
 }
 /// Counts of things in lists.
 pub fn count<K: std::hash::Hash + Eq>(i: impl Iterator<Item = K>) -> HashMap<K, usize> { let mut m = HashMap::new(); for k in i { *m.entry(k).or_default() += 1; } m }
-
-/// Faces with eyes, nose and mouth, in parts of the picture: box x y w h, then five points.
-pub fn face_marks(p: &Pic) -> Vec<([f32; 4], [[f32; 2]; 5])> {
-    let long = p.w.max(p.h); if p.w < 40 || p.h < 40 { return vec![]; } let r = (SIDE as f32 / long as f32).min(1.0); let a = p.resized_with(((p.w as f32 * r) as usize).max(1), ((p.h as f32 * r) as usize).max(1), fast_image_resize::FilterType::Bilinear);
-    let mut l = vec![]; detect(&a, &mut l, 0.0, 0.0, 1.0 / r); l.sort_by(|a, b| b.sure.total_cmp(&a.sure)); let mut keep: Vec<Found> = vec![];
-    for f in l { if !keep.iter().any(|o| { let c = |a: usize| ((f.b[a] + f.b[a + 2]).min(o.b[a] + o.b[a + 2]) - f.b[a].max(o.b[a])).max(0.0); c(0) * c(1) > 0.35 * (f.b[2] * f.b[3]).min(o.b[2] * o.b[3]) }) { keep.push(f); } }
-    let (w, h) = (p.w as f32, p.h as f32); keep.into_iter().take(20).map(|f| ([f.b[0] / w, f.b[1] / h, f.b[2] / w, f.b[3] / h], f.k.map(|k| [k[0] / w, k[1] / h]))).collect()
-}
 
 #[cfg(test)]
 mod tests {

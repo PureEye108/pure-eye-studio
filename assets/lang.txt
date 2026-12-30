@@ -1537,3 +1537,76 @@ Without AI|Không dùng AI
 Without AI: simple wishes and the guide|Không dùng AI: yêu cầu đơn giản và hướng dẫn
 free, chosen for this computer. Your photos stay here.|miễn phí, chọn cho máy này. Ảnh của bạn ở lại đây.
 Removing the noise|Đang khử nhiễu
+Landscapes|Phong cảnh|Paysages|Paisajes|Landschaften
+Every day|Hằng ngày|Tous les jours|Cada día|Alltag
+Film|Phim|Film|Película|Film
+Bird: soft background|Chim: nền mờ|Oiseau : fond flou|Ave: fondo desenfocado|Vogel: weicher Hintergrund
+Bird in the sky|Chim trên trời|Oiseau dans le ciel|Ave en el cielo|Vogel am Himmel
+Bird in the forest|Chim trong rừng|Oiseau en forêt|Ave en el bosque|Vogel im Wald
+Colourful bird|Chim nhiều màu|Oiseau coloré|Ave de colores|Bunter Vogel
+White bird|Chim trắng|Oiseau blanc|Ave blanca|Weißer Vogel
+Dark bird|Chim tối màu|Oiseau sombre|Ave oscura|Dunkler Vogel
+Bird on the water|Chim trên nước|Oiseau sur l’eau|Ave en el agua|Vogel am Wasser
+Natural skin|Da tự nhiên|Peau naturelle|Piel natural|Natürliche Haut
+Studio, beauty|Studio, làm đẹp|Studio, beauté|Estudio, belleza|Studio, Beauty
+Bright eyes and teeth|Mắt sáng, răng trắng|Yeux et dents éclatants|Ojos y dientes brillantes|Helle Augen und Zähne
+Portrait, soft background|Chân dung, nền mờ|Portrait, fond flou|Retrato, fondo desenfocado|Porträt, weicher Hintergrund
+Faces lighter|Sáng khuôn mặt|Visages plus clairs|Rostros más claros|Gesichter heller
+Light and airy|Sáng và nhẹ|Clair et léger|Claro y ligero|Hell und luftig
+Warm portrait|Chân dung ấm|Portrait chaud|Retrato cálido|Warmes Porträt
+Wedding|Đám cưới|Mariage|Boda|Hochzeit
+Children|Trẻ em|Enfants|Niños|Kinder
+Strong character|Cá tính mạnh|Caractère fort|Carácter fuerte|Starker Charakter
+Dramatic portrait|Chân dung kịch tính|Portrait dramatique|Retrato dramático|Dramatisches Porträt
+Black and white portrait|Chân dung đen trắng|Portrait noir et blanc|Retrato en blanco y negro|Schwarzweiß-Porträt
+Deep blue sky|Trời xanh thẳm|Ciel bleu profond|Cielo azul intenso|Tiefblauer Himmel
+Haze away|Xóa sương mù|Sans brume|Sin neblina|Dunst weg
+Forest|Rừng|Forêt|Bosque|Wald
+Clear and fresh|Trong và tươi|Clair et frais|Claro y fresco|Klar und frisch
+Evening light indoors|Ánh đèn trong nhà|Lumière du soir en intérieur|Luz de noche en interiores|Abendlicht drinnen
+Warm film|Phim ấm|Film chaud|Película cálida|Warmer Film
+Cinema|Điện ảnh|Cinéma|Cine|Kino
+Black and white bird|Chim đen trắng|Oiseau noir et blanc|Ave en blanco y negro|Vogel in Schwarzweiß
+Soft grey|Xám nhẹ|Gris doux|Gris suave|Weiches Grau
+Give your settings a name below, then they are a look of your own.|Đặt tên cho các chỉnh sửa ở bên dưới để thành kiểu màu của riêng bạn.|Donnez un nom à vos réglages ci-dessous, ils deviennent votre propre style.|Ponga abajo un nombre a sus ajustes y serán un estilo propio.|Geben Sie Ihren Einstellungen unten einen Namen, dann sind sie Ihr eigener Look.
+Even skin, spots away|Da đều màu, xóa mụn|Peau unie, sans taches|Piel uniforme, sin manchas|Ebenmäßige Haut, ohne Flecken
+Blur the background|Làm mờ nền|Flouter le fond|Desenfocar el fondo|Hintergrund weichzeichnen
+Face|Khuôn mặt|Visage|Rostro|Gesicht
+Under the eyes|Dưới mắt|Sous les yeux|Bajo los ojos|Unter den Augen
+Teeth|Răng|Dents|Dientes|Zähne
+Lips|Môi|Lèvres|Labios|Lippen
+Hair|Tóc|Cheveux|Cabello|Haare
+Clothes|Quần áo|Vêtements|Ropa|Kleidung
+Close-ups of the birds and animals|Xem cận cảnh chim và thú|Gros plans des oiseaux et animaux|Primeros planos de aves y animales|Nahaufnahmen der Vögel und Tiere
+Close-ups of the faces: sharp, eyes open, smile, same person|Xem cận cảnh khuôn mặt: nét, mở mắt, cười, cùng một người|Gros plans des visages : netteté, yeux ouverts, sourire, même personne|Primeros planos de los rostros: nitidez, ojos abiertos, sonrisa, misma persona|Nahaufnahmen der Gesichter: scharf, Augen offen, Lächeln, gleiche Person
+With a person|Có người|Avec une personne|Con una persona|Mit einem Menschen
+Sharp face|Mặt nét|Visage net|Rostro nítido|Gesicht scharf
+Eyes open|Mở mắt|Yeux ouverts|Ojos abiertos|Augen offen
+Eyes closed|Nhắm mắt|Yeux fermés|Ojos cerrados|Augen zu
+eyes closed|nhắm mắt|yeux fermés|ojos cerrados|Augen zu
+Smiling|Đang cười|Sourire|Sonriendo|Lächelnd
+nobody found|không thấy người|personne|nadie|niemand gefunden
+Groups:|Nhóm theo:|Groupes :|Grupos:|Gruppen:
+Series|Loạt ảnh|Séries|Series|Serien
+Same person|Cùng một người|Même personne|Misma persona|Gleiche Person
+Kind of picture|Kiểu ảnh|Type de photo|Tipo de foto|Art des Bildes
+Looking at the faces|Đang xem khuôn mặt|Analyse des visages|Mirando los rostros|Gesichter werden angesehen
+Marks the photo of every series with sharp faces, open eyes and a smile. Nothing is deleted.|Đánh dấu ảnh có mặt nét, mở mắt và cười trong mỗi loạt. Không xóa ảnh nào.|Marque dans chaque série la photo aux visages nets, yeux ouverts et sourire. Rien n’est supprimé.|Marca en cada serie la foto con rostros nítidos, ojos abiertos y sonrisa. No se borra nada.|Markiert in jeder Serie das Foto mit scharfen Gesichtern, offenen Augen und Lächeln. Nichts wird gelöscht.
+Several people|Nhiều người|Plusieurs personnes|Varias personas|Mehrere Menschen
+Person without a face|Người không thấy mặt|Personne sans visage visible|Persona sin rostro visible|Mensch ohne sichtbares Gesicht
+Nobody|Không có người|Personne|Nadie|Niemand
+Not looked at yet|Chưa xem|Pas encore analysé|Aún sin mirar|Noch nicht angesehen
+In one photo only|Chỉ có trong một ảnh|Sur une seule photo|Solo en una foto|Nur auf einem Foto
+Close portrait|Chân dung cận|Portrait serré|Retrato cercano|Nahes Porträt
+Half body|Nửa người|Mi-corps|Medio cuerpo|Halber Körper
+Full body, small in the photo|Toàn thân, nhỏ trong ảnh|En pied, petit dans la photo|Cuerpo entero, pequeño en la foto|Ganzer Körper, klein im Bild
+Two people|Hai người|Deux personnes|Dos personas|Zwei Menschen
+Group|Nhóm người|Groupe|Grupo|Gruppe
+Person no.|Người số|Personne n°|Persona n.º|Person Nr.
+Finds birds and people and helps to choose the best photos|Tìm chim và người, giúp bạn chọn ảnh đẹp nhất|Trouve oiseaux et personnes et aide à choisir les meilleures photos|Encuentra aves y personas y ayuda a elegir las mejores fotos|Findet Vögel und Menschen und hilft, die besten Fotos zu wählen
+Look at the people: faces, eyes, smile|Xem người: khuôn mặt, mắt, nụ cười|Regarder les personnes : visages, yeux, sourire|Mirar a las personas: rostros, ojos, sonrisa|Menschen ansehen: Gesichter, Augen, Lächeln
+Group by person|Nhóm theo từng người|Grouper par personne|Agrupar por persona|Nach Person gruppieren
+Only people with open eyes|Chỉ người mở mắt|Seulement les yeux ouverts|Solo con los ojos abiertos|Nur Menschen mit offenen Augen
+Looks for portraits|Kiểu màu cho chân dung|Styles pour portraits|Estilos para retratos|Looks für Porträts
+Looks for birds|Kiểu màu cho chim|Styles pour oiseaux|Estilos para aves|Looks für Vögel
+B & W|Đen trắng|N & B|B y N|S/W

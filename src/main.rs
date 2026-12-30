@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Pure Eye Studio: looks at photos quickly, rates, compares, edits and converts them.
-mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod sys; mod ui;
+mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod sys; mod ui;
 use std::path::{Path, PathBuf};
 
 /// Commands without a window, also used by the tests:
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 ///   --rate STARS FILES...
 ///   --register, --unregister                  puts the app on the system's list of programs for pictures
 fn cli(a: &[String]) -> Result<(), String> {
-    if ["--linear", "--clean", "--selftest", "--export", "--look", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
+    if ["--linear", "--clean", "--selftest", "--export", "--look", "--sheet", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
     let opt = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
     let with = ["--size", "--format", "--convert", "--rate", "--birds", "--level", "--ask", "--lang", "--model", "--film", "--out", "--style", "--music", "--height", "--city"];
     let mut files = vec![]; let mut skip = false;
@@ -54,6 +54,7 @@ fn cli(a: &[String]) -> Result<(), String> {
         let b = know::names().ok_or("birds.dat is missing")?; brain::choose(opt("--level").and_then(|s| s.parse().ok()).unwrap_or(1), !a.iter().any(|x| x == "--no-card")); eprintln!("level {} card {:?}", brain::level(), brain::card().filter(|_| brain::uses_card()));
         for f in &files { let t = std::time::Instant::now(); let i = meta::read(f); let mo = meta::date_parts(i.taken)[1] as usize; match b.look(f, 0) { Ok((s, _)) => { let at = b.birds().place(&c, i.gps); let l = b.rank(&s, &at, mo); let mut v = b.verdict(&s, &l); if v == know::Verdict::Sure && !b.birds().known(l[0].0, &at) { v = know::Verdict::Probably; } println!("{}|{}|{:?}|{}|{} ms", f.display(), if s.bird { "bird" } else if s.animal { "animal" } else { "-" }, v, l.iter().take(3).map(|x| { let n = b.name(x.0, &c); format!("{} / {} / {} {:.0}%", n.en, n.vi, n.sci, x.1 * 100.0) }).collect::<Vec<_>>().join("; "), t.elapsed().as_millis()) } Err(e) => println!("{}|{e}", f.display()) } } return Ok(());
     }
+    if a.iter().any(|x| x == "--people") { for f in &files { let t = std::time::Instant::now(); let pic = decode::open(f, 0, false)?.pic; let t1 = t.elapsed().as_millis(); let l = people::faces(&pic, true); println!("{}: {} x {}, {} faces, open {t1} ms, all {} ms", f.display(), pic.w, pic.h, l.len(), t.elapsed().as_millis()); for f in l { println!("   {:?} open {:.3} smile {:.2} turned {:.2}", f.b.map(|x| (x * 1000.0).round() / 1000.0), f.open().unwrap_or(-1.0), f.smile(), f.turned()); } } return Ok(()); }
     if a.iter().any(|x| x == "--faces") { let mut l = vec![]; for f in &files { let t = std::time::Instant::now(); let r = know::faces(f)?; println!("{}: {} faces, {} ms", f.display(), r.len(), t.elapsed().as_millis()); for (x, _) in r { l.push((know::wide(&x.v), f.clone())); } } let v: Vec<Vec<f32>> = l.iter().map(|x| x.0.clone()).collect(); for g in know::together(&v) { println!("GROUP {}", g.iter().map(|i| l[*i].1.file_name().unwrap_or_default().to_string_lossy()).collect::<Vec<_>>().join(" ")); } return Ok(()); }
     if let Some(o) = opt("--convert") {
         let j = batch::Job { folder: Some(o.into()), size: if opt("--size").is_some() { batch::Size::LongSide } else { batch::Size::Keep }, amount: opt("--size").and_then(|s| s.parse().ok()).unwrap_or(2048), develop: a.iter().any(|x| x == "--develop"), save: save::SaveOpt { format: opt("--format").unwrap_or("jpg".into()), ..Default::default() }, ..Default::default() };

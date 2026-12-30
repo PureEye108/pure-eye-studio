@@ -1,17 +1,17 @@
 //! Parts of the photo: by hand, by brightness or colour, or found by the small networks inside the program.
-use super::{colour::{luma, oetf, step, Lab}, maps::{guided, Maps}, settings::{Join, Kind, Mask}};
-use crate::{decode::Pic, focus::Spot, know, subject};
+use super::{colour::{luma, oetf, step, Lab}, maps::{boxed, guided, Maps}, settings::{Join, Kind, Mask}};
+use crate::{decode::Pic, focus::Spot, know, people::{self, Face}, subject};
 use rayon::prelude::*;
 use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock}};
 
 type Soft = Arc<Vec<f32>>;
 /// What the networks have found in this photo. Every question is answered once only.
-pub struct Finder { pub pic: Pic, af: Option<Spot>, w: usize, h: usize, seen: Mutex<HashMap<String, Soft>>, lum: Vec<f32> }
+pub struct Finder { pub pic: Pic, af: Option<Spot>, w: usize, h: usize, seen: Mutex<HashMap<String, Soft>>, lum: Vec<f32>, people: OnceLock<Vec<Face>>, parts: OnceLock<Option<[Soft; 5]>> }
 impl Finder {
     /// `pic`: the photo in normal colours, as large as the maps.
-    pub fn new(m: &Maps, pic: Pic, af: Option<Spot>) -> Finder { let mid = 2f32.powf(-m.look.middle()) * 0.18; Finder { lum: m.px.par_iter().map(|c| oetf((luma(*c) * mid).min(1.0))).collect(), pic, af, w: m.w, h: m.h, seen: Default::default() } }
+    pub fn new(m: &Maps, pic: Pic, af: Option<Spot>) -> Finder { let mid = 2f32.powf(-m.look.middle()) * 0.18; Finder { lum: m.px.par_iter().map(|c| oetf((luma(*c) * mid).min(1.0))).collect(), pic, af, w: m.w, h: m.h, seen: Default::default(), people: OnceLock::new(), parts: OnceLock::new() } }
     /// For a finished picture: the light is taken from its colours.
-    pub fn plain(pic: Pic, af: Option<Spot>) -> Finder { Finder { lum: pic.px.par_chunks_exact(4).map(|c| crate::decode::luma(c) as f32 / 255.0).collect(), w: pic.w, h: pic.h, pic, af, seen: Default::default() } }
+    pub fn plain(pic: Pic, af: Option<Spot>) -> Finder { Finder { lum: pic.px.par_chunks_exact(4).map(|c| crate::decode::luma(c) as f32 / 255.0).collect(), w: pic.w, h: pic.h, pic, af, seen: Default::default(), people: OnceLock::new(), parts: OnceLock::new() } }
     fn once(&self, k: String, f: impl FnOnce() -> Vec<f32>) -> Soft { if let Some(v) = self.seen.lock().unwrap().get(&k) { return v.clone(); } let v = Arc::new(f()); self.seen.lock().unwrap().insert(k, v.clone()); v }
     pub fn subject(&self) -> Soft { self.once("subject".into(), || {
         // first where it is (person, bird, animal), then its exact shape
@@ -37,17 +37,31 @@ impl Finder {
         while let Some(i) = q.pop_front() { let (x, y) = (i % w, i / w); for (dx, dy) in [(1isize, 0isize), (-1, 0), (0, 1), (0, -1)] { let (a, b) = (x as isize + dx, y as isize + dy); if a < 0 || b < 0 || a >= w as isize || b >= h as isize { continue; } let j = b as usize * w + a as usize; if on[j] || soft[j] > 0.045 || d(c[i], c[j]) > 0.05 || d(c[start[i]], c[j]) > 0.42 || !sky(c[j]) { continue; } on[j] = true; start[j] = start[i]; q.push_back(j); } }
         let v: Vec<f32> = on.iter().map(|b| *b as u8 as f32).collect(); if v.iter().sum::<f32>() < (w * h) as f32 * 0.015 { return vec![0.0; self.w * self.h]; }
         (0..self.w * self.h).into_par_iter().map(|i| super::maps::sample(&v, w, h, ((i % self.w) as f32 + 0.5) / self.w as f32, ((i / self.w) as f32 + 0.5) / self.h as f32)).collect() }) }
-    fn faces(&self) -> Vec<([f32; 4], [[f32; 2]; 5])> { know::face_marks(&self.pic) }
-    fn skin(&self) -> Soft { self.once("skin".into(), || { let lab = Lab::new(); let f = self.faces(); let mut o = vec![0f32; self.w * self.h]; let to = super::colour::mul(&super::colour::inv(&super::colour::R2020_XYZ), &super::colour::SRGB_XYZ); let at = |x: usize, y: usize| { let p = self.pic.at(x.min(self.pic.w - 1), y.min(self.pic.h - 1)); lab.from(super::colour::app(&to, [p[0], p[1], p[2]].map(|v| super::colour::eotf(v as f32 / 255.0)))) };
-        for (b, k) in f { let mut s = [0f32; 3]; let mut n = 0.0; for (a, c) in [(0, 2), (1, 2), (2, 2)] { let (x, y) = ((k[a][0] * 0.45 + k[c][0] * 0.55), (k[a][1] * 0.35 + k[c][1] * 0.65)); let p = at((x * self.pic.w as f32) as usize, (y * self.pic.h as f32) as usize); for i in 0..3 { s[i] += p[i]; } n += 1.0; } let s = s.map(|x| x / n); let (cx, cy, rx, ry) = (b[0] + b[2] / 2.0, b[1] + b[3] * 0.5, b[2] * 0.68, b[3] * 0.68);
-            for y in ((cy - ry) * self.h as f32).max(0.0) as usize..(((cy + ry) * self.h as f32) as usize).min(self.h) { for x in ((cx - rx) * self.w as f32).max(0.0) as usize..(((cx + rx) * self.w as f32) as usize).min(self.w) { let (u, v) = ((x as f32 + 0.5) / self.w as f32, (y as f32 + 0.5) / self.h as f32); let r = ((u - cx) / rx).hypot((v - cy) / ry); let p = at((u * self.pic.w as f32) as usize, (v * self.pic.h as f32) as usize); let d = ((p[1] - s[1]).powi(2) + (p[2] - s[2]).powi(2)).sqrt() + (s[0] - p[0]).max(0.0) * 0.12; let mut m = (1.0 - step(0.75, 1.0, r)) * (1.0 - step(0.03, 0.065, d)); for i in [0, 1] { let e = ((u - k[i][0]) * self.w as f32).hypot((v - k[i][1]) * self.h as f32) / (b[2] * self.w as f32); m *= step(0.09, 0.15, e); } let q = &mut o[y * self.w + x]; *q = q.max(m); } } }
-        super::maps::boxed(&o, self.w, self.h, 1) }) }
-    fn eyes(&self) -> Soft { self.once("eyes".into(), || { let mut o = vec![0f32; self.w * self.h]; for (b, k) in self.faces() { let r = b[2] * self.w as f32 * 0.1; for e in &k[..2] { let (cx, cy) = (e[0] * self.w as f32, e[1] * self.h as f32); for y in (cy - r * 1.5).max(0.0) as usize..((cy + r * 1.5) as usize + 1).min(self.h) { for x in (cx - r * 1.5).max(0.0) as usize..((cx + r * 1.5) as usize + 1).min(self.w) { let d = (x as f32 + 0.5 - cx).hypot((y as f32 + 0.5 - cy) * 1.35) / r; let q = &mut o[y * self.w + x]; *q = q.max(1.0 - step(0.6, 1.25, d)); } } } } o }) }
+    /// What lies behind bird or person, for the blurred background: hair and arms that the first network misses are left out too.
+    pub fn behind(&self) -> Vec<f32> { let mut o = self.mask(&Mask::new("", Kind::Background)); if self.faces().iter().any(|f| f.b[2] > 0.03) { for i in [0, 1, 2, 3, 4] { for (o, b) in o.iter_mut().zip(self.body(i).iter()) { *o = o.min(1.0 - b); } } } o }
+    pub fn faces(&self) -> &[Face] { self.people.get_or_init(|| people::faces(&self.pic, true)) }
+    /// Width of the main face in pixels of the map; without a face a guess.
+    pub fn face_size(&self) -> f32 { self.faces().iter().map(|f| f.b[2]).fold(0.0, f32::max).max(0.03) * self.w as f32 }
+    /// 0 hair, 1 skin of the body, 2 skin of the face, 3 clothes, 4 glasses and jewels; the edges follow the photo.
+    fn body(&self, i: usize) -> Soft { self.once(format!("body{i}"), || { let l = self.parts.get_or_init(|| people::parts(&self.pic, self.faces(), self.w, self.h).map(|p| p.v.map(Arc::new))); let Some(v) = l else { return vec![0.0; self.w * self.h] }; if i == 4 { return v[4].to_vec(); } let r = ((self.face_size() * 0.05) as usize).clamp(2, self.w.max(self.h) / 90); guided(&self.lum, &v[i], self.w, self.h, r, 6e-4).into_iter().map(|x| step(0.12, 0.88, x)).collect() }) }
+    fn shape_of(&self, f: impl Fn(&Face, &mut Vec<f32>)) -> Vec<f32> { let mut o = vec![0f32; self.w * self.h]; for a in self.faces().iter().filter(|a| !a.mesh.is_empty()) { f(a, &mut o); } o }
+    fn points(f: &Face, l: &[usize]) -> Vec<[f32; 2]> { l.iter().map(|i| f.mesh[*i]).collect() }
+    fn eyes(&self) -> Soft { self.once("eyes".into(), || self.shape_of(|f, o| { let s = f.b[2] * self.w as f32; for e in &people::EYE { people::fill(o, self.w, self.h, &Self::points(f, e), s * 0.004, s * 0.018); } })) }
+    fn lips(&self) -> Soft { self.once("lips".into(), || { let o = self.shape_of(|f, o| { let s = f.b[2] * self.w as f32; people::fill(o, self.w, self.h, &Self::points(f, &people::LIPS), 0.0, s * 0.025); }); let m = self.mouth(); o.iter().zip(m.iter()).map(|(a, b)| a * (1.0 - b)).collect() }) }
+    fn mouth(&self) -> Soft { self.once("mouth".into(), || self.shape_of(|f, o| { let p = Self::points(f, &people::MOUTH); let s = f.b[2] * self.w as f32; if ((p[5][1] - p[15][1]) * self.h as f32).abs() > s * 0.018 { people::fill(o, self.w, self.h, &p, 0.0, s * 0.012); } })) }
+    /// The bright places inside an open mouth that have little colour.
+    fn teeth(&self) -> Soft { self.once("teeth".into(), || { let m = self.mouth(); m.par_iter().enumerate().map(|(i, m)| { if *m <= 0.0 { return 0.0; } let q = self.pic.at(((i % self.w) * self.pic.w / self.w).min(self.pic.w - 1), ((i / self.w) * self.pic.h / self.h).min(self.pic.h - 1)); let (r, g, b) = (q[0] as f32 / 255.0, q[1] as f32 / 255.0, q[2] as f32 / 255.0); let hi = r.max(g).max(b); let red = (r - g) / hi.max(0.01); m * step(0.2, 0.42, hi) * (1.0 - step(0.2, 0.36, red)) * (1.0 - step(0.45, 0.65, (hi - b) / hi.max(0.01))) }).collect() }) }
+    fn under(&self) -> Soft { self.once("under".into(), || { let o = self.shape_of(|f, o| { if f.turned() < 0.88 { let s = f.b[2] * self.w as f32; for e in 0..2 { people::fill(o, self.w, self.h, &people::under(f, e), 0.0, s * 0.045); } } }); let k = self.body(4); o.iter().zip(k.iter()).map(|(a, b)| a * (1.0 - b)).collect() }) }
+    /// Skin of face and body, without eyes, brows, lips and glasses.
+    pub fn skin(&self) -> Soft { self.once("skin".into(), || { let no = self.shape_of(|f, o| { let s = f.b[2] * self.w as f32; for e in &people::EYE { people::fill(o, self.w, self.h, &Self::points(f, e), s * 0.018, s * 0.03); } for e in &people::BROWS { people::fill(o, self.w, self.h, &Self::points(f, e), s * 0.006, s * 0.03); } people::fill(o, self.w, self.h, &Self::points(f, &people::LIPS), s * 0.008, s * 0.03); }); let (a, b, c) = (self.body(1), self.body(2), self.body(4));
+        // beard and stubble are much darker than the skin of this person: they keep their sharpness
+        let mut l: Vec<f32> = (0..self.w * self.h).step_by(7).filter(|i| b[*i] > 0.8).map(|i| self.lum[i]).collect(); let m = if l.len() < 20 { 0.0 } else { let k = l.len() / 2; *l.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1 }; let soft = boxed(&self.lum, self.w, self.h, ((self.face_size() * 0.012) as usize).max(1));
+        (0..self.w * self.h).into_par_iter().map(|i| (a[i] + b[i]).min(1.0) * (1.0 - no[i]) * (1.0 - c[i]) * step(0.3 * m, 0.52 * m + 1e-4, soft[i])).collect() }) }
     fn one(&self, k: &Kind) -> Soft {
         let (w, h) = (self.w, self.h); let long = w.max(h) as f32;
         let each = |f: &(dyn Fn(f32, f32, usize) -> f32 + Sync)| -> Soft { Arc::new((0..w * h).into_par_iter().map(|i| f((i % w) as f32 + 0.5, (i / w) as f32 + 0.5, i)).collect()) };
         match k {
-            Kind::Subject => self.subject(), Kind::Background => Arc::new(self.subject().iter().map(|x| 1.0 - x).collect()), Kind::Sky => self.sky(), Kind::Skin => self.skin(), Kind::Eyes => self.eyes(),
+            Kind::Subject => self.subject(), Kind::Background => Arc::new(self.subject().iter().map(|x| 1.0 - x).collect()), Kind::Sky => self.sky(), Kind::Skin => self.skin(), Kind::Eyes => self.eyes(), Kind::Face => self.body(2), Kind::UnderEyes => self.under(), Kind::Teeth => self.teeth(), Kind::Lips => self.lips(), Kind::Hair => self.body(0), Kind::Clothes => self.body(3),
             Kind::Object(b) => self.once(format!("{b:?}"), || self.cut_out([b[0].min(b[2]), b[1].min(b[3]), b[0].max(b[2]), b[1].max(b[3])], 0.04)),
             Kind::Rect(b, soft) => { let (x0, x1, y0, y1) = (b[0].min(b[2]) * w as f32, b[0].max(b[2]) * w as f32, b[1].min(b[3]) * h as f32, b[1].max(b[3]) * h as f32); let s = (soft * 0.5 * (x1 - x0).min(y1 - y0)).max(1.0); each(&|x, y, _| step(-s * 0.5, s * 0.5, (x - x0).min(x1 - x).min(y - y0).min(y1 - y))) }
             Kind::Circle(c, r, turn, soft) => { let (s, k) = turn.to_radians().sin_cos(); let (rx, ry) = ((r[0] * long).max(1.0), (r[1] * long).max(1.0)); let (cx, cy) = (c[0] * w as f32, c[1] * h as f32); let a = 1.0 - soft.clamp(0.02, 1.0); each(&|x, y, _| { let (x, y) = (x - cx, y - cy); 1.0 - step(a, 1.0, ((x * k + y * s) / rx).hypot((y * k - x * s) / ry)) }) }

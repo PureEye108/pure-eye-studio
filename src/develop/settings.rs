@@ -8,11 +8,12 @@ pub const PROFILES: [Profile; 7] = [Profile::Camera, Profile::Natural, Profile::
 /// The adjustments that also exist for a part of the picture. Exposure is in stops, all others go from -100 to 100.
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Adj { pub exposure: f32, pub contrast: f32, pub highlights: f32, pub shadows: f32, pub whites: f32, pub blacks: f32, pub temp: f32, pub tint: f32, pub saturation: f32, pub vibrance: f32, pub hue: f32, pub texture: f32, pub clarity: f32, pub dehaze: f32, pub sharp: f32, pub noise: f32, pub smooth: f32 }
-pub const ADJ: usize = 17;
+pub struct Adj { pub exposure: f32, pub contrast: f32, pub highlights: f32, pub shadows: f32, pub whites: f32, pub blacks: f32, pub temp: f32, pub tint: f32, pub saturation: f32, pub vibrance: f32, pub hue: f32, pub texture: f32, pub clarity: f32, pub dehaze: f32, pub sharp: f32, pub noise: f32, pub smooth: f32, /// spots and red patches of the skin go, its pores stay
+    pub even: f32 }
+pub const ADJ: usize = 18;
 impl Adj {
-    pub fn list(&self) -> [f32; ADJ] { let a = self; [a.exposure, a.contrast, a.highlights, a.shadows, a.whites, a.blacks, a.temp, a.tint, a.saturation, a.vibrance, a.hue, a.texture, a.clarity, a.dehaze, a.sharp, a.noise, a.smooth] }
-    pub fn from_list(v: &[f32; ADJ]) -> Adj { let [exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth] = *v; Adj { exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth } }
+    pub fn list(&self) -> [f32; ADJ] { let a = self; [a.exposure, a.contrast, a.highlights, a.shadows, a.whites, a.blacks, a.temp, a.tint, a.saturation, a.vibrance, a.hue, a.texture, a.clarity, a.dehaze, a.sharp, a.noise, a.smooth, a.even] }
+    pub fn from_list(v: &[f32; ADJ]) -> Adj { let [exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth, even] = *v; Adj { exposure, contrast, highlights, shadows, whites, blacks, temp, tint, saturation, vibrance, hue, texture, clarity, dehaze, sharp, noise, smooth, even } }
     pub fn is_zero(&self) -> bool { self.list().iter().all(|x| *x == 0.0) }
 }
 
@@ -23,6 +24,8 @@ pub struct Stroke { /// parts of the width and height of the photo
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Kind {
     Subject, Background, Sky, Skin, Eyes,
+    /// parts of people
+    Face, UnderEyes, Teeth, Lips, Hair, Clothes,
     /// What lies in this box, cut out by the network: x0 y0 x1 y1
     Object([f32; 4]),
     Rect([f32; 4], f32),
@@ -43,7 +46,7 @@ pub struct Part { pub kind: Kind, pub join: Join, pub invert: bool }
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Mask { pub name: String, pub on: bool, pub invert: bool, pub amount: f32, /// follow the edges in the photo
     pub edges: bool, pub parts: Vec<Part>, pub adj: Adj }
-impl Mask { pub fn new(name: &str, kind: Kind) -> Mask { let edges = !matches!(kind, Kind::Circle(..) | Kind::Linear(..) | Kind::Rect(..) | Kind::Skin | Kind::Eyes | Kind::Luma(..) | Kind::Color(..)); Mask { name: name.into(), on: true, invert: false, amount: 100.0, edges, parts: vec![Part { kind, join: Join::Add, invert: false }], adj: Adj::default() } } }
+impl Mask { pub fn new(name: &str, kind: Kind) -> Mask { let edges = !matches!(kind, Kind::Circle(..) | Kind::Linear(..) | Kind::Rect(..) | Kind::Skin | Kind::Eyes | Kind::Face | Kind::UnderEyes | Kind::Teeth | Kind::Lips | Kind::Hair | Kind::Clothes | Kind::Luma(..) | Kind::Color(..)); Mask { name: name.into(), on: true, invert: false, amount: 100.0, edges, parts: vec![Part { kind, join: Join::Add, invert: false }], adj: Adj::default() } } }
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Fix { Remove, Heal, Clone }
@@ -75,7 +78,8 @@ pub struct Settings {
     pub clean: [f32; 2], pub clean_net: u8,
     pub vignette: f32, pub vignette_mid: f32, pub vignette_soft: f32, pub vignette_round: f32, /// 0 keeps bright places, 1 keeps colours, 2 paints over; how much bright places are left alone
     pub vignette_style: u8, pub vignette_high: f32,
-    pub grain: f32, pub grain_size: f32, pub grain_rough: f32, pub glow: f32,
+    pub grain: f32, pub grain_size: f32, pub grain_rough: f32, pub glow: f32, /// the background gets blurred like by a fast lens
+    pub bokeh: f32,
     pub lens_bend: f32, pub lens_corner: f32, /// colour fringes of the lens are measured and taken away
     pub ca_auto: bool, pub ca_red: f32, pub ca_blue: f32, pub defringe: f32,
     pub crop: [f32; 4], pub angle: f32, pub turns: u8, pub flip: bool, pub flop: bool, pub tall: f32, pub wide: f32,
@@ -87,10 +91,12 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings { profile: Profile::Camera, profile_amount: 100.0, wb: None, adj: Adj::default(), curve: Default::default(), zones: [0.0; 4], splits: [0.25, 0.5, 0.75], hsl: [[0.0; 3]; 8], mono: false, mix: [0.0; 8], grade: [[0.0; 3]; 4], grade_blend: 50.0, grade_balance: 0.0,
-            sharp: 40.0, sharp_radius: 1.0, sharp_edges: 20.0, noise: 0.0, noise_colour: 25.0, noise_detail: 50.0, noise_contrast: 0.0, noise_colour_detail: 50.0, noise_colour_smooth: 50.0, clean: [0.0; 2], clean_net: 0, vignette: 0.0, vignette_mid: 50.0, vignette_soft: 50.0, vignette_round: 0.0, vignette_style: 0, vignette_high: 0.0, grain: 0.0, grain_size: 25.0, grain_rough: 50.0, glow: 0.0,
+            sharp: 40.0, sharp_radius: 1.0, sharp_edges: 20.0, noise: 0.0, noise_colour: 25.0, noise_detail: 50.0, noise_contrast: 0.0, noise_colour_detail: 50.0, noise_colour_smooth: 50.0, clean: [0.0; 2], clean_net: 0, vignette: 0.0, vignette_mid: 50.0, vignette_soft: 50.0, vignette_round: 0.0, vignette_style: 0, vignette_high: 0.0, grain: 0.0, grain_size: 25.0, grain_rough: 50.0, glow: 0.0, bokeh: 0.0,
             lens_bend: 0.0, lens_corner: 0.0, ca_auto: true, ca_red: 0.0, ca_blue: 0.0, defringe: 0.0, crop: [0.0, 0.0, 1.0, 1.0], angle: 0.0, turns: 0, flip: false, flop: false, tall: 0.0, wide: 0.0, calib: [0.0; 7], lut: String::new(), lut_amount: 100.0, masks: vec![], spots: vec![] }
     }
 }
+/// Is this a part that is found in every photo again, so that it can belong to a look?
+impl Kind { pub fn found(&self) -> bool { !matches!(self, Kind::Object(_) | Kind::Rect(..) | Kind::Circle(..) | Kind::Linear(..) | Kind::Brush(_) | Kind::Color(..)) } }
 /// Groups for copying only a part of the settings to other photos.
 impl Settings {
     pub fn cleans(&self) -> bool { self.clean[0] > 0.0 || self.clean[1] > 0.0 }
@@ -101,7 +107,7 @@ impl Settings {
         if g[2] { self.curve = o.curve.clone(); self.zones = o.zones; self.splits = o.splits; }
         if g[3] { self.hsl = o.hsl; self.mono = o.mono; self.mix = o.mix; self.grade = o.grade; self.grade_blend = o.grade_blend; self.grade_balance = o.grade_balance; self.lut = o.lut.clone(); self.lut_amount = o.lut_amount; self.calib = o.calib; }
         if g[4] { self.sharp = o.sharp; self.sharp_radius = o.sharp_radius; self.sharp_edges = o.sharp_edges; self.noise = o.noise; self.noise_colour = o.noise_colour; self.noise_detail = o.noise_detail; self.noise_contrast = o.noise_contrast; self.noise_colour_detail = o.noise_colour_detail; self.noise_colour_smooth = o.noise_colour_smooth; self.clean = o.clean; self.clean_net = o.clean_net; }
-        if g[5] { self.vignette = o.vignette; self.vignette_mid = o.vignette_mid; self.vignette_soft = o.vignette_soft; self.vignette_round = o.vignette_round; self.grain = o.grain; self.grain_size = o.grain_size; self.grain_rough = o.grain_rough; self.vignette_style = o.vignette_style; self.vignette_high = o.vignette_high; self.glow = o.glow; }
+        if g[5] { self.vignette = o.vignette; self.vignette_mid = o.vignette_mid; self.vignette_soft = o.vignette_soft; self.vignette_round = o.vignette_round; self.grain = o.grain; self.grain_size = o.grain_size; self.grain_rough = o.grain_rough; self.vignette_style = o.vignette_style; self.vignette_high = o.vignette_high; self.glow = o.glow; self.bokeh = o.bokeh; }
         if g[6] { self.crop = o.crop; self.angle = o.angle; self.turns = o.turns; self.flip = o.flip; self.flop = o.flop; self.tall = o.tall; self.wide = o.wide; self.lens_bend = o.lens_bend; self.lens_corner = o.lens_corner; self.ca_auto = o.ca_auto; self.ca_red = o.ca_red; self.ca_blue = o.ca_blue; self.defringe = o.defringe; }
         if g[7] { self.masks = o.masks.clone(); }
         if g[8] { self.spots = o.spots.clone(); }
@@ -113,7 +119,7 @@ impl Settings {
         for c in &mut s.calib { *c = m(*c, 0.0, -100.0, 100.0); } for z in &mut s.zones { *z = m(*z, 0.0, -100.0, 100.0); } for h in s.hsl.iter_mut().flatten() { *h = m(*h, 0.0, -100.0, 100.0); }
         for g in &mut s.grade { g[1] = m(g[1], 0.0, 0.0, 100.0); g[2] = m(g[2], 0.0, -100.0, 100.0); }
         for c in &mut s.curve { for p in c.iter_mut() { p[1] = (p[0] + (p[1] - p[0]) * k).clamp(0.0, 1.0); } }
-        s.vignette = m(s.vignette, 0.0, -100.0, 100.0); s.grain = m(s.grain, 0.0, 0.0, 100.0); s.glow = m(s.glow, 0.0, 0.0, 100.0); s.lut_amount = m(s.lut_amount, 0.0, 0.0, 100.0); s.sharp = m(s.sharp, d.sharp, 0.0, 150.0); s
+        s.vignette = m(s.vignette, 0.0, -100.0, 100.0); s.grain = m(s.grain, 0.0, 0.0, 100.0); s.glow = m(s.glow, 0.0, 0.0, 100.0); s.bokeh = m(s.bokeh, 0.0, 0.0, 100.0); s.lut_amount = m(s.lut_amount, 0.0, 0.0, 100.0); s.sharp = m(s.sharp, d.sharp, 0.0, 150.0); s
     }
 }
 

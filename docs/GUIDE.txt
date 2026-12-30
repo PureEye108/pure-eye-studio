@@ -1,4 +1,4 @@
-PURE EYE STUDIO 1.2
+PURE EYE STUDIO 1.3
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
@@ -8,6 +8,10 @@ THE FOUR STEPS (at the top of the window)
 2 Choose (F3): the bird close up, with the word sharp, soft or blurred.
   "Choose the best of every series" marks the best ones. Click the
   circle to choose by hand. Then "Develop the chosen ones".
+  For portraits click "People": you see the faces, with signs for
+  sharp, eyes open, eyes closed and smile. Groups: series, same
+  person, or kind of picture (close, half body, two people, group).
+  All of this happens on your computer. Nothing is sent away.
 3 Develop RAW (E): light and colour. See below.
 4 Detail editing (F4): like Photoshop. Layers, masks, healing (J),
   stamp (S), brush (B), eraser (E), selection by hand or AI, text,
@@ -31,7 +35,12 @@ STEP 3 IN DETAIL
    Double click on a line = back. Shift = finer.
    Click on a title (Light, Colour, Detail ...) to open or close it.
    Eraser = this part back to the start. Hold the eye = without this part.
+   Looks at the left: click an icon (Birds, People, Landscapes ...),
+   then a small picture. "Strength" makes a look weaker or stronger.
 4. Only the bird: the third button at the right (masks), "Subject".
+   People: Skin, Face, Eyes, Under the eyes, Teeth, Lips, Hair, Clothes.
+   "Even skin" takes spots away and keeps the pores.
+   "Blur the background" is in the part "Effects".
 5. Noise: open "Detail", then "AI noise removal". Choose Whole photo,
    Only background or Only subject. "Strongest" is the smoothest,
    "Natural" keeps the finest feathers. It takes time once for each
@@ -54,6 +63,10 @@ BỐN BƯỚC (ở trên cùng cửa sổ)
 2 Chọn (F3): phóng to con chim, có ghi nét, hơi mềm hay mờ.
   Có nút chọn ảnh đẹp nhất của mỗi loạt. Bấm vào vòng tròn để
   tự chọn. Sau đó chỉnh RAW các ảnh đã chọn.
+  Chụp chân dung thì bấm "Người": xem cận cảnh khuôn mặt, có ký hiệu
+  nét, mở mắt, nhắm mắt, cười. Nhóm theo loạt ảnh, cùng một người,
+  hoặc kiểu ảnh (cận, nửa người, hai người, nhóm người).
+  Tất cả chạy trên máy của bạn, không gửi đi đâu.
 3 Chỉnh RAW (E): ánh sáng và màu. Xem bên dưới.
 4 Chỉnh chi tiết (F4): giống Photoshop. Lớp, mặt nạ, xóa vết (J),
   đóng dấu (S), cọ (B), tẩy (E), chọn vùng bằng tay hoặc AI, chữ,
@@ -76,7 +89,12 @@ BƯỚC 3 CHI TIẾT
    Bấm đúp vào thanh = về ban đầu. Shift = chỉnh mịn hơn.
    Bấm vào tên phần (Ánh sáng, Màu, Chi tiết ...) để mở hoặc đóng.
    Cục tẩy = phần này về ban đầu. Giữ con mắt = xem khi không có phần này.
+   Kiểu màu bên trái: bấm biểu tượng (Chim, Người, Phong cảnh ...),
+   rồi bấm ảnh nhỏ. "Độ mạnh" làm kiểu màu nhẹ hơn hoặc mạnh hơn.
 4. Chỉ chỉnh con chim: nút thứ ba bên phải (vùng chọn), "Chủ thể".
+   Người: Da, Khuôn mặt, Mắt, Dưới mắt, Răng, Môi, Tóc, Quần áo.
+   "Da đều màu, xóa mụn" giữ lại lỗ chân lông.
+   "Làm mờ nền" nằm trong phần "Hiệu ứng".
 5. Khử nhiễu: mở phần "Chi tiết", rồi "Khử nhiễu bằng AI". Chọn
    Cả ảnh, Chỉ phần nền hoặc Chỉ chủ thể. "Mạnh nhất" mịn nhất,
    "Tự nhiên" giữ lông chim rõ nhất. Mỗi ảnh chỉ phải chờ một lần;
