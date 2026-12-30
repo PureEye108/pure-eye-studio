@@ -109,6 +109,20 @@ impl Cleaner {
     pub fn run(&mut self, d: &[f32], iso: f32) -> Result<Vec<f32>, String> { let e = |e: ort::Error| e.to_string(); let t = Tensor::from_array((vec![1usize, 3, 512, 512], d.to_vec())).map_err(e)?; let o = if self.two { let c = Tensor::from_array((vec![1usize, 1], vec![iso.clamp(50.0, 65535.0) / 6400.0])).map_err(e)?; self.n.s.run(ort::inputs![t, c]) } else { self.n.s.run(ort::inputs![t]) }.map_err(e)?; o[0].try_extract_tensor::<f32>().map(|x| x.1.to_vec()).map_err(e) }
 }
 
+// ---------- networks for one question now and then ----------
+/// The two used last stay loaded: shape of the subject, distance, likeness.
+static KEPT: Mutex<Vec<(PathBuf, Net)>> = Mutex::new(vec![]);
+/// First answer of a network with one picture as input; on the graphics card if possible. None when it cannot run here.
+pub fn ask(p: &Path, shape: &[usize], d: Vec<f32>) -> Option<Vec<f32>> {
+    let mut k = lock(&KEPT); let say = |e: &str| store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy()));
+    if let Some(i) = k.iter().position(|x| x.0 == p) { let x = k.remove(i); k.push(x); } else { let card = if uses_card() { Net::open(p, true).map_err(|e| say(&e)).ok() } else { None }; let n = match card { Some(n) => n, None => match Net::open(p, false) { Ok(n) => n, Err(e) => { say(&e); return None; } } }; if k.len() > 1 { k.remove(0); } k.push((p.into(), n)); }
+    let n = &mut k.last_mut()?.1; let good = |r: Result<Vec<Vec<f32>>, String>| r.and_then(|mut v| if v.is_empty() || v[0].iter().any(|x| !x.is_finite()) { Err("no numbers".into()) } else { Ok(v.swap_remove(0)) });
+    if !n.gpu { return good(n.run(shape, d)).map_err(|e| say(&e)).ok(); }
+    match good(n.run(shape, d.clone())) { Ok(v) => Some(v), Err(e) => { say(&format!("graphics card: {e}")); k.pop(); let mut n = Net::open(p, false).map_err(|e| say(&e)).ok()?; let r = good(n.run(shape, d)).map_err(|e| say(&e)).ok(); k.push((p.into(), n)); r } }
+}
+/// Gives their memory back.
+pub fn rest_nets() { lock(&KEPT).clear(); }
+
 // ---------- finding the bird ----------
 static FINDER: Mutex<Option<Result<Net, String>>> = Mutex::new(None);
 /// The numbers of the network that finds birds, people and animals (640 × 640). Nothing when ONNX Runtime is not there.
@@ -154,7 +168,7 @@ impl Brain {
     fn gpu(&self) -> bool { self.trace.gpu }
 }
 /// Takes the models out of the memory of the graphics card, if they are not at work.
-pub fn rest() { if let Ok(mut b) = BRAIN.try_lock() { *b = None; } }
+pub fn rest() { rest_nets(); if let Ok(mut b) = BRAIN.try_lock() { *b = None; } }
 /// Looks at a bird that was cut out.
 pub fn look(c: &Pic, m: &Maps) -> Result<Look, String> {
     crate::own::birds_turn();

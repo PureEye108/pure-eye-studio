@@ -14,8 +14,10 @@ use work::{Ask, Tell}; pub use panels::{bar, curve_box, groups};
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)] #[serde(default)]
 pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope, pub warn: bool, pub grid: bool, pub left: bool, pub big_net: bool, pub brush: f32, pub soft: f32, pub groups: [bool; 9], pub overlay: u8, /// which parts of the panel are open
     pub open: u16, /// the open group of looks
-    pub look_group: u8 }
-impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0 } } }
+    pub look_group: u8, /// the most careful network for cutting out
+    pub finest: bool }
+impl Likes { pub fn net(&self) -> u8 { if self.finest && mask::fine_file().is_some() { 2 } else { (self.big_net && mask::big_file().is_some()) as u8 } } }
+impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0, finest: false } } }
 struct Photo { w: usize, h: usize, wb: [f32; 2], learned: bool, info: String, fringe: [f32; 2] }
 struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
 #[derive(Clone)] struct Line_ { me: bool, text: String }
@@ -32,7 +34,7 @@ pub struct Editor {
 }
 impl Editor {
     pub fn new(ctx: &egui::Context, likes: Likes) -> Editor {
-        let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_big(likes.big_net);
+        let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_net(likes.net());
         Editor { likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
     }
     pub fn note(&mut self, s: impl Into<String>, bad: bool) { self.notes.push((s.into(), bad)); }
@@ -44,6 +46,7 @@ impl Editor {
         self.serial.fetch_add(1, SeqCst); self.wait = 0; let _ = self.ask.send(Ask::Open(p.into(), old));
     }
     /// Leaves the photo: everything is saved and the memory is given back.
+    fn set_net(&mut self, n: u8) { self.likes.big_net = n > 0; self.likes.finest = n == 2; mask::use_net(n); let _ = self.ask.send(Ask::Forget); self.sent = None; self.map_for = None; self.tiles_for.clear(); }
     pub fn show_looks(&mut self, group: u8) { self.likes.left = true; self.likes.look_group = group; }
     pub fn close(&mut self) { self.keep(); ai::STOP.store(true, SeqCst); if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later(); self.serial.fetch_add(1, SeqCst); let _ = self.ask.send(Ask::Close(old)); self.path = None; self.photo = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.map = None; }
     fn for_later(&mut self) -> Option<Settings> { (std::mem::take(&mut self.worked) && self.photo.is_some() && self.set != Settings::default()).then(|| self.set.clone()) }
@@ -79,7 +82,7 @@ impl Editor {
             Tell::Models(r) => { if let Ok(l) = &r { if !l.iter().any(|m| m.name == self.likes.model) { self.likes.model = l.first().map(|m| m.name.clone()).unwrap_or_default(); } } self.models = Some(r); }
             Tell::Fresh(p) => self.fresh.push(p), Tell::Small(p, pic) => self.small = Some((p, pic)), Tell::Cube(r) => match r { Ok(p) => self.note(format!("{} {p}", t("Saved:")), false), Err(e) => self.note(e, true) },
             _ => {} } }
-        if self.fetch.as_ref().is_some_and(|f| f.ended()) { let f = self.fetch.take().unwrap(); match f.result() { Ok(()) if f.what == 1 => { self.note(t("The strongest noise removal is ready."), false); self.sent = None; } Ok(()) => { self.note(t("The better subject finder is ready."), false); mask::use_big(true); self.likes.big_net = true; let _ = self.ask.send(Ask::Forget); self.sent = None; self.map_for = None; } Err(e) => self.note(e, true) } }
+        if self.fetch.as_ref().is_some_and(|f| f.ended()) { let f = self.fetch.take().unwrap(); match f.result() { Ok(()) if f.what == 1 => { self.note(t("The strongest noise removal is ready."), false); self.sent = None; } Ok(()) => { self.note(t("The better subject finder is ready."), false); self.set_net(if f.what == 2 { 2 } else { 1 }); self.map_for = None; } Err(e) => self.note(e, true) } }
     }
     /// A wish of the user in words.
     pub fn tell_it(&mut self, s: String) { let s = s.trim().to_string(); if self.photo.is_some() && self.free() && !s.is_empty() { self.wish(s); } }

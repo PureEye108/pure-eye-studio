@@ -127,7 +127,7 @@ fn part(j: &Job, k: &Look, v: View, glow: Option<&Glow>) -> Out {
     let even = j.even.filter(|_| any(17));
     if even.is_some() || j.soft.is_some() { b.par_chunks_mut(w).enumerate().for_each(|(y, o)| for (x, c) in o.iter_mut().enumerate() { let (px, py) = place(x, y, 0.5, 0.5); let p = to(px, py); if !(0.0..=1.0).contains(&p[0]) || !(0.0..=1.0).contains(&p[1]) { continue; }
         if let Some(e) = even { let a = k.here(p[0], p[1])[17]; if a > 0.0 { let d = sample3(e, j.maps.w, j.maps.h, p[0], p[1]); let f = a.min(100.0) / 100.0; for i in 0..3 { c[i] *= 2f32.powf(d[i] * f); } } }
-        if let Some(s) = j.soft { let m = sample(&s.mask, j.maps.w, j.maps.h, p[0], p[1]); let m = step(0.04, 0.8, m); if m > 0.0 { let e = sample3(&s.px, s.w, s.h, p[0], p[1]); for i in 0..3 { c[i] += (e[i] - c[i]) * m; } } } }); }
+        if let Some(s) = j.soft { let m = sample(&s.mix, j.maps.w, j.maps.h, p[0], p[1]); if m > 0.0 { let e = sample3(&s.px, s.w, s.h, p[0], p[1]); for i in 0..3 { c[i] += (e[i] - c[i]) * m; } } } }); }
     b.par_iter_mut().for_each(|c| *c = k.work(*c));
     let root: Vec<f32> = if sharp || need { b.par_iter().map(|c| luma(*c).sqrt()).collect() } else { vec![] }; let soft1 = if sharp { blur(&root, w, h, r1) } else { vec![] }; let soft2 = if need { blur(&root, w, h, r2) } else { vec![] }; let small = if tex { blur(&root, w, h, r2 * 0.12) } else { vec![] };
     let mut o = vec![[0f32; 3]; v.w * v.h]; let gs = 1.0 + s.grain_size / 100.0 * 3.0; let edge = s.sharp_edges / 100.0 * 0.035 + j.maps.noise * left * q.min(1.0) * 0.5;

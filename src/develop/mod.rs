@@ -26,7 +26,7 @@ impl Doc {
         let mut new = vec![]; for m in &s.masks { let k = shape(m); let v = self.masks.iter().find(|x| x.0 == k).map(|x| x.1.clone()).unwrap_or_else(|| Arc::new(self.finder.mask(&k))); new.push((k, v)); }
         let same = new.len() == self.ready.len() && new.len() == self.masks.len() && new.iter().zip(&self.masks).all(|(a, b)| Arc::ptr_eq(&a.1, &b.1)); self.masks = new; if !same { self.ready = self.masks.iter().map(|m| m.1.to_vec()).collect(); }
         let l = &self.levels[maps::level_for_maps(&self.levels)]; if self.even.is_none() && (s.adj.even > 0.0 || s.masks.iter().any(|m| m.on && m.adj.even > 0.0)) { self.even = Some(skin::even(l, &self.finder.skin(), self.finder.face_size())); }
-        if s.bokeh > 0.0 { if self.soft.as_ref().is_none_or(|x| x.key != s.bokeh.to_bits()) { let m = match self.soft.take() { Some(x) => x.mask, None => self.finder.behind() }; self.soft = Some(skin::soft(l, &m, self.maps.w, self.maps.h, s.bokeh)); } }
+        if s.bokeh > 0.0 { if self.soft.as_ref().is_none_or(|x| x.key != s.bokeh.to_bits()) { let m = match self.soft.take() { Some(x) => (x.mask, x.mix), None => self.finder.blurred() }; self.soft = Some(skin::soft(l, m, self.maps.w, self.maps.h, s.bokeh)); } }
         if s.lut.is_empty() { self.lut = None; } else if self.lut.as_ref().is_none_or(|l| l.0 != s.lut) { self.lut = Some((s.lut.clone(), lut::Lut::read(Path::new(&s.lut)))); }
     }
     pub fn iso(&self) -> f32 { if self.photo.info.iso > 0 { self.photo.info.iso as f32 } else { 1600.0 } }

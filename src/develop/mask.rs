@@ -37,6 +37,25 @@ impl Finder {
         while let Some(i) = q.pop_front() { let (x, y) = (i % w, i / w); for (dx, dy) in [(1isize, 0isize), (-1, 0), (0, 1), (0, -1)] { let (a, b) = (x as isize + dx, y as isize + dy); if a < 0 || b < 0 || a >= w as isize || b >= h as isize { continue; } let j = b as usize * w + a as usize; if on[j] || soft[j] > 0.045 || d(c[i], c[j]) > 0.05 || d(c[start[i]], c[j]) > 0.42 || !sky(c[j]) { continue; } on[j] = true; start[j] = start[i]; q.push_back(j); } }
         let v: Vec<f32> = on.iter().map(|b| *b as u8 as f32).collect(); if v.iter().sum::<f32>() < (w * h) as f32 * 0.015 { return vec![0.0; self.w * self.h]; }
         (0..self.w * self.h).into_par_iter().map(|i| super::maps::sample(&v, w, h, ((i % self.w) as f32 + 0.5) / self.w as f32, ((i / self.w) as f32 + 0.5) / self.h as f32)).collect() }) }
+    /// Places that are in focus in the photo itself, 0 to 1: clear edges and what lies close around them.
+    fn crisp(&self) -> Vec<f32> {
+        let (w, h) = (self.w, self.h); let v = &self.lum; let near = boxed(v, w, h, 1); let far = boxed(v, w, h, (w.max(h) / 260).max(3)); let e: Vec<f32> = (0..w * h).into_par_iter().map(|i| { let (x, y) = (i % w, i / w); if x == 0 || y == 0 || x + 1 >= w || y + 1 >= h { return 0.0; } let g = (v[i + 1] - v[i - 1]).hypot(v[i + w] - v[i - w]) * 0.5; let wide = (near[i] - far[i]).abs(); (g - 0.35 * wide).max(0.0) }).collect();
+        // compared with the noise of the photo, which is everywhere
+        let mut s: Vec<f32> = e.iter().step_by(11).copied().collect(); let k = s.len() / 2; let noise = *s.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1; let on: Vec<f32> = e.par_iter().map(|x| step(noise * 4.0 + 0.02, noise * 7.0 + 0.06, *x)).collect();
+        // grows a little, so that a thin stem is whole, and follows the edges
+        let r = (w.max(h) / 420).max(2); let g: Vec<f32> = boxed(&on, w, h, r).into_iter().map(|x| step(0.06, 0.24, x)).collect(); guided(v, &g, w, h, r * 2, 2e-4).into_iter().map(|x| x.clamp(0.0, 1.0)).collect()
+    }
+    /// The blurred background: how strong at every place (0 to 1) and how much of it is mixed in. Nothing at the distance of the subject, so its branch stays sharp, and nothing in front of it; more the farther it is behind. What is in focus in the photo has to be clearly farther away before it is blurred. Without the network for distances it is simply everything but the subject.
+    pub fn blurred(&self) -> (Vec<f32>, Vec<f32>) {
+        let back = self.behind(); let plain = |b: Vec<f32>| { let m = b.iter().map(|k| step(0.04, 0.8, *k)).collect(); (b, m) }; let Some((dw, dh, d)) = distance(&self.pic) else { return plain(back) }; let (w, h) = (self.w, self.h);
+        let d: Vec<f32> = (0..w * h).into_par_iter().map(|i| super::maps::sample(&d, dw, dh, ((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / h as f32)).collect(); let d = guided(&self.lum, &d, w, h, (w.max(h) / 260).max(2), 2e-4);
+        let mid = |mut v: Vec<f32>, q: f32| { let k = ((v.len() - 1) as f32 * q) as usize; *v.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1 };
+        let on: Vec<f32> = d.iter().zip(&back).step_by(3).filter(|x| *x.1 < 0.15).map(|x| *x.0).collect(); if on.len() < 12 { return plain(back); } let a = mid(on, 0.25); let all: Vec<f32> = d.iter().step_by(7).copied().collect(); let (lo, hi) = (mid(all.clone(), 0.02), mid(all, 0.98)); let span = (hi - lo).max(1e-3);
+        // the network sees the subject at the very back: the simple way
+        if a - lo < span * 0.1 { return plain(back); }
+        let crisp = self.crisp(); let deep = a - lo; let c: Vec<f32> = d.par_iter().zip(&crisp).map(|(d, s)| { let from = 0.1 + 0.45 * s; (((a - d) / deep - from) / (0.92 - from)).clamp(0.0, 1.0).powf(0.7) }).collect(); let r = (w.max(h) / 700).max(1); let c = boxed(&c, w, h, r);
+        let m = c.par_iter().zip(&back).map(|(c, k)| step(0.02, 0.3, *c) * step(0.04, 0.8, *k)).collect(); (c.iter().zip(&back).map(|(c, k)| c * k).collect(), m)
+    }
     /// What lies behind bird or person, for the blurred background: hair and arms that the first network misses are left out too.
     pub fn behind(&self) -> Vec<f32> { let mut o = self.mask(&Mask::new("", Kind::Background)); if self.faces().iter().any(|f| f.b[2] > 0.03) { for i in [0, 1, 2, 3, 4] { for (o, b) in o.iter_mut().zip(self.body(i).iter()) { *o = o.min(1.0 - b); } } } o }
     pub fn faces(&self) -> &[Face] { self.people.get_or_init(|| people::faces(&self.pic, true)) }
@@ -82,15 +101,23 @@ impl Finder {
         if m.invert { for x in &mut o { *x = 1.0 - *x; } } let k = m.amount / 100.0; if k != 1.0 { for x in &mut o { *x = (*x * k).clamp(0.0, 1.0); } } o
     }
 }
-/// The better, larger network (ISNet, Apache-2.0) is used when its file is there; the small one (U2NetP, Apache-2.0) is inside the program.
-pub const BIG: &str = "subject-large.onnx";
-pub fn big_file() -> Option<std::path::PathBuf> { let mut l = vec![crate::store::data_dir().join(BIG)]; if let Ok(e) = std::env::current_exe() { if let Some(d) = e.parent() { l.insert(0, d.join(BIG)); } } l.into_iter().find(|p| p.is_file()) }
-static WANT_BIG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-pub fn use_big(on: bool) { WANT_BIG.store(on, std::sync::atomic::Ordering::Relaxed); }
+/// Three networks for the shape of the subject: U2NetP (inside the program, Apache-2.0), ISNet (comes along, Apache-2.0) and BiRefNet Lite (a download, MIT; needs much memory).
+pub const BIG: &str = "subject-large.onnx"; pub const FINE: &str = "subject-fine.onnx";
+fn find(n: &str) -> Option<std::path::PathBuf> { crate::brain::file(n).or_else(|| { let mut l = vec![crate::store::data_dir().join(n)]; if let Ok(e) = std::env::current_exe() { if let Some(d) = e.parent() { l.insert(0, d.join(n)); } } l.into_iter().find(|p| p.is_file()) }) }
+pub fn big_file() -> Option<std::path::PathBuf> { find(BIG) } pub fn fine_file() -> Option<std::path::PathBuf> { find(FINE) }
+/// 0 small, 1 ISNet, 2 BiRefNet Lite
+static WANT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+pub fn use_net(n: u8) { WANT.store(n, std::sync::atomic::Ordering::Relaxed); }
 fn shape(c: &Pic) -> Option<(usize, Vec<f32>)> {
-    static S: OnceLock<Option<know::Net>> = OnceLock::new(); static B: OnceLock<Option<know::Net>> = OnceLock::new();
-    let big = if WANT_BIG.load(std::sync::atomic::Ordering::Relaxed) && big_file().is_some() { B.get_or_init(|| know::load(&std::fs::read(big_file()?).ok()?, [1, 3, 1024, 1024])).as_ref() } else { None };
-    let (net, n, mean, dev) = match big { Some(b) => (b, 1024, [0.5; 3], [1.0; 3]), None => (S.get_or_init(|| know::load(include_bytes!("../../assets/shape.onnx"), [1, 3, 320, 320])).as_ref()?, 320, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]) };
-    let s = c.resized_with(n, n, fast_image_resize::FilterType::Bilinear); let top = s.px.chunks_exact(4).flat_map(|p| p[..3].iter()).copied().max().unwrap_or(255).max(1) as f32; let mut d = vec![0f32; 3 * n * n]; for (i, p) in s.px.chunks_exact(4).enumerate() { for k in 0..3 { d[k * n * n + i] = (p[k] as f32 / top - mean[k]) / dev[k]; } }
-    let o = know::run(net, [1, 3, n, n], &d)?; let v = o.into_iter().next().filter(|v| v.len() == n * n)?; let (a, b) = v.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x))); Some((n, v.into_iter().map(|x| (x - a) / (b - a).max(1e-6)).collect()))
+    static S: OnceLock<Option<know::Net>> = OnceLock::new(); let want = WANT.load(std::sync::atomic::Ordering::Relaxed); let (mean, dev) = ([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
+    let data = |n: usize, mean: [f32; 3], dev: [f32; 3], full: bool| { let s = c.resized_with(n, n, fast_image_resize::FilterType::Bilinear); let top = if full { 255.0 } else { s.px.chunks_exact(4).flat_map(|p| p[..3].iter()).copied().max().unwrap_or(255).max(1) as f32 }; let mut d = vec![0f32; 3 * n * n]; for (i, p) in s.px.chunks_exact(4).enumerate() { for k in 0..3 { d[k * n * n + i] = (p[k] as f32 / top - mean[k]) / dev[k]; } } d };
+    let even = |v: Vec<f32>| { let (a, b) = v.iter().fold((f32::MAX, f32::MIN), |(a, b), x| (a.min(*x), b.max(*x))); v.into_iter().map(|x| (x - a) / (b - a).max(1e-6)).collect::<Vec<f32>>() };
+    if want == 2 { if let Some(v) = fine_file().and_then(|f| crate::brain::ask(&f, &[1, 3, 1024, 1024], data(1024, mean, dev, true))).filter(|v| v.len() == 1024 * 1024) { return Some((1024, v.into_iter().map(|x| 1.0 / (1.0 + (-x).exp())).collect())); } }
+    if want >= 1 { if let Some(v) = big_file().and_then(|f| crate::brain::ask(&f, &[1, 3, 1024, 1024], data(1024, [0.5; 3], [1.0; 3], false))).filter(|v| v.len() == 1024 * 1024) { return Some((1024, even(v))); } }
+    let net = S.get_or_init(|| know::load(include_bytes!("../../assets/shape.onnx"), [1, 3, 320, 320])).as_ref()?; let o = know::run(net, [1, 3, 320, 320], &data(320, mean, dev, false))?; Some((320, even(o.into_iter().next().filter(|v| v.len() == 320 * 320)?)))
+}
+/// How near everything is (a large number = near), for the whole picture: width, height, numbers. Network: Depth Anything V2 Small (Apache-2.0).
+pub fn distance(p: &Pic) -> Option<(usize, usize, Vec<f32>)> {
+    let f = find("depth.onnx")?; let k = 770.0 / p.w.max(p.h) as f32; let n = |x: usize| (((x as f32 * k / 14.0).round() as usize) * 14).max(28); let (w, h) = (n(p.w), n(p.h)); let s = p.resized_with(w, h, fast_image_resize::FilterType::CatmullRom); let mut d = vec![0f32; 3 * w * h]; for (i, p) in s.px.chunks_exact(4).enumerate() { for (k, (m, v)) in [(0.485, 0.229), (0.456, 0.224), (0.406, 0.225)].into_iter().enumerate() { d[k * w * h + i] = (p[k] as f32 / 255.0 - m) / v; } }
+    crate::brain::ask(&f, &[1, 3, h, w], d).filter(|v| v.len() == w * h).map(|v| (w, h, v))
 }
