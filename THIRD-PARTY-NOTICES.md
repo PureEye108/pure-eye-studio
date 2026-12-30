@@ -1,6 +1,6 @@
-# Other people's work in Pure Raw
+# Other people's work in Pure Eye Studio
 
-The source code of Pure Raw is under the MIT licence. It was written new in Rust. No code was taken from FastStone Image Viewer (closed source), nor from Diffractor, nomacs, digiKam, ImageGlass or PicView; they were looked at for ideas on what a good viewer should do.
+The source code of Pure Eye Studio is under the MIT licence. It was written new in Rust. No code was taken from FastStone Image Viewer (closed source), nor from Diffractor, nomacs, digiKam, ImageGlass or PicView; they were looked at for ideas on what a good viewer should do.
 
 | Part | What for | Licence |
 |---|---|---|

@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/img/icon.png" width="130" alt=""></p>
-<h1 align="center">Pure Raw</h1>
-<p align="center">Xem ảnh, chọn ảnh đẹp nhất, chỉnh tệp RAW và hoàn thiện chi tiết. Một phần mềm miễn phí, có AI chạy ngay trên máy của bạn.<br><a href="https://github.com/PureEye108/pure-raw/releases/latest"><b>Tải về cho Windows</b></a> · <a href="https://pureeye.art/software/pure-raw-vi">Trang web và video</a> · <a href="README.md">English</a></p>
+<h1 align="center">Pure Eye Studio</h1>
+<p align="center">Xem ảnh, chọn ảnh đẹp nhất, chỉnh tệp RAW và hoàn thiện chi tiết. Một phần mềm miễn phí, có AI chạy ngay trên máy của bạn.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Tải về cho Windows</b></a> · <a href="https://pureeye.art/software/pure-eye-studio-vi">Trang web và video</a> · <a href="README.md">English</a></p>
 
-![Cú lợn trong phần chỉnh RAW của Pure Raw](docs/img/vi-raw.webp)
+![Cú lợn trong phần chỉnh RAW của Pure Eye Studio](docs/img/vi-raw.webp)
 
 ## Bốn bước
 
@@ -26,7 +26,7 @@ Một bảng ở bên phải trong mọi bước (F8 để ẩn). Bảng cho bi�
 Windows 10 hoặc 11, 64 bit, bộ nhớ 8 GB; có card đồ họa thì phần AI nhanh hơn nhiều.
 
 1. Tải tệp zip. **Giải nén cả thư mục** và để mọi thứ trong đó ở cạnh nhau.
-2. Mở *Pure Raw*. Bên trong có ba ảnh RAW để thử (*Trợ giúp → Ảnh mẫu để thử*).
+2. Mở *Pure Eye Studio*. Bên trong có ba ảnh RAW để thử (*Trợ giúp → Ảnh mẫu để thử*).
 
 Phần mềm chưa có chữ ký số. *Windows SmartScreen* có thể hiện cửa sổ màu xanh: bấm *More info*, rồi *Run anyway*. Trên một số máy mới, *Smart App Control* chặn mọi phần mềm chưa có chữ ký và không có nút để cho phép riêng một phần mềm. Chúng tôi đang chuẩn bị bản có chữ ký. Xin đừng tắt tính năng bảo vệ của máy chỉ vì phần mềm này.
 

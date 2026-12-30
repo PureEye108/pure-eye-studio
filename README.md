@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/img/icon.png" width="130" alt=""></p>
-<h1 align="center">Pure Raw</h1>
-<p align="center">Look at your photos, choose the best ones, develop the RAW files and finish the details. One free program, with an AI on your own computer.<br><a href="https://github.com/PureEye108/pure-raw/releases/latest"><b>Download for Windows</b></a> · <a href="https://pureeye.art/software/pure-raw">Web page and videos</a> · <a href="README.vi.md">Tiếng Việt</a></p>
+<h1 align="center">Pure Eye Studio</h1>
+<p align="center">Look at your photos, choose the best ones, develop the RAW files and finish the details. One free program, with an AI on your own computer.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Download for Windows</b></a> · <a href="https://pureeye.art/software/pure-eye-studio">Web page and videos</a> · <a href="README.vi.md">Tiếng Việt</a></p>
 
-![A barn owl in the RAW editor of Pure Raw](docs/img/en-raw.webp)
+![A barn owl in the RAW editor of Pure Eye Studio](docs/img/en-raw.webp)
 
 ## Four steps
 
@@ -26,7 +26,7 @@ A panel at the right side in every step (F8 hides it). It shows what it can do h
 Windows 10 or 11, 64 bit, 8 GB of memory; a graphics card makes the AI parts much quicker.
 
 1. Download the zip. **Unpack the whole folder**, and keep everything in it together.
-2. Open *Pure Raw*. Three RAW photos to try are inside (*Help → Sample photos to try*).
+2. Open *Pure Eye Studio*. Three RAW photos to try are inside (*Help → Sample photos to try*).
 
 The program is not signed yet. *Windows SmartScreen* may show a blue window: *More info*, then *Run anyway*. On some new computers *Smart App Control* blocks every program without a signature, and there is no button to allow just one. We are working on a signed version. Please do not switch off the protection of your computer only for this program.
 
@@ -44,7 +44,7 @@ Photos stay on your computer. Only if you say yes, corrections of bird names (a 
 
 ## Build it yourself
 
-See [BUILD.md](BUILD.md). It is written in Rust. `pure-raw --selftest report.txt PHOTOS` runs three rounds with your own photos.
+See [BUILD.md](BUILD.md). It is written in Rust. `pure-eye-studio --selftest report.txt PHOTOS` runs three rounds with your own photos.
 
 ## Licence
 

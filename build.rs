@@ -47,7 +47,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut r = winresource::WindowsResource::new();
-        r.set("ProductName", "Pure Raw").set("FileDescription", "Pure Raw");
+        r.set("ProductName", "Pure Eye Studio").set("FileDescription", "Pure Eye Studio");
         if Path::new("assets/icon.ico").exists() {
             r.set_icon("assets/icon.ico");
         }

@@ -75,12 +75,12 @@ pub fn run(start: Option<PathBuf>) -> Result<(), String> {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../assets/icon.png")).map_err(|e| e.to_string())?;
     let d3d = std::env::var_os("PVAI_D3D").is_some();
     let o = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("Pure Raw").with_app_id("pure-raw").with_inner_size([1360.0, 860.0]).with_min_inner_size([920.0, 520.0]).with_icon(icon).with_drag_and_drop(true),
+        viewport: egui::ViewportBuilder::default().with_title("Pure Eye Studio").with_app_id("pure-eye-studio").with_inner_size([1360.0, 860.0]).with_min_inner_size([920.0, 520.0]).with_icon(icon).with_drag_and_drop(true),
         #[cfg(windows)] renderer: if d3d { eframe::Renderer::Wgpu } else { eframe::Renderer::Glow },
         persist_window: true, persistence_path: None, ..Default::default()
     };
     let _ = d3d;
-    eframe::run_native("Pure Raw", o, Box::new(move |c| { let mut a = App::new(&c.egui_ctx, start); #[cfg(windows)] { use raw_window_handle::{HasWindowHandle, RawWindowHandle}; if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) { a.hwnd = h.hwnd.get(); } } a.frame = 0; Ok(Box::new(a)) })).map_err(|e| e.to_string())
+    eframe::run_native("Pure Eye Studio", o, Box::new(move |c| { let mut a = App::new(&c.egui_ctx, start); #[cfg(windows)] { use raw_window_handle::{HasWindowHandle, RawWindowHandle}; if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) { a.hwnd = h.hwnd.get(); } } a.frame = 0; Ok(Box::new(a)) })).map_err(|e| e.to_string())
 }
 
 /// A number for the mixed order that looks random but stays the same for a name.

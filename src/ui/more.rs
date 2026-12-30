@@ -51,7 +51,7 @@ impl App {
         match d {
             More::Welcome => {
                 let high = high + 60.0; ui.set_max_height(high); ScrollArea::vertical().max_height((high - 60.0).max(140.0)).auto_shrink([false, true]).show(ui, |ui| ui.vertical_centered(|ui| {
-                    let tall = high > 480.0; ui.add_space(4.0); if tall { logo(ui, 80.0); ui.label(style::bold("Pure Raw").size(24.0)); ui.add_space(6.0); }
+                    let tall = high > 480.0; ui.add_space(4.0); if tall { logo(ui, 80.0); ui.label(style::bold("Pure Eye Studio").size(24.0)); ui.add_space(6.0); }
                     ui.label(RichText::new(format!("{}   Choose your language   ·   Chọn ngôn ngữ", ic::TRANSLATE)).size(16.0)); ui.add_space(8.0);
                     let mut pick = |ui: &mut egui::Ui, i: usize, big: bool| { let on = self.cfg.lang == i; let s = if big { vec2(200.0, 58.0) } else { vec2(126.0, 34.0) }; let x = style::bold(lang::LIST[i][1]).size(if big { 19.0 } else { 14.0 }); let b = if on { egui::Button::new(x.color(egui::Color32::WHITE)).fill(style::accent(ui)) } else { egui::Button::new(x) }; if ui.add_sized(s, b).clicked() { self.speak(ui.ctx(), i); } };
                     ui.horizontal(|ui| { ui.add_space((ui.available_width() - 408.0) / 2.0); pick(ui, 1, true); pick(ui, 0, true); });
@@ -97,11 +97,11 @@ impl App {
             }
             More::About => {
                 ScrollArea::vertical().max_height((high - 60.0).max(200.0)).auto_shrink([false, true]).show(ui, |ui| {
-                    ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold("Pure Raw").size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
+                    ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold("Pure Eye Studio").size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
                     ui.add_space(8.0); ui.add(egui::Label::new(t("A quick photo viewer and RAW editor in four steps: look, choose the sharp ones, develop, and edit details with layers. With names of birds, noise removal and an AI helper on your own computer.")).wrap());
                     ui.separator(); ui.label(style::bold(t("Who made it")).size(16.0));
                     ui.label(style::bold("Phùng Quang Hưng")); ui.label(t("Wildlife and documentary photographer in Da Nang, Vietnam")); ui.add_space(4.0);
-                    link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::GITHUB_LOGO, "github.com/PureEye108/pure-raw", "https://github.com/PureEye108/pure-raw"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");
+                    link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::GITHUB_LOGO, "github.com/PureEye108/pure-eye-studio", "https://github.com/PureEye108/pure-eye-studio"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");
                     ui.separator(); ui.label(style::bold(t("The program")).size(16.0));
                     ui.add(egui::Label::new(t("Noise removal: Okeinla 1.2 (GPL-3.0), TreeNet of RawForge (MIT). The bird models: BirdTrace (CC BY-NC 4.0, only for programs that earn no money), OSEA (GPL-3.0), BioCLIP 2.5 (MIT), YOLOX (Apache-2.0). Names: AviList 2026. Places and months: GBIF. Example photos: iNaturalist, the photographers are named under every photo.")).wrap()); ui.add_space(4.0);
                     ui.add(egui::Label::new(RichText::new(format!("{} LibRaw, libjpeg-turbo, egui, resvg, jxl-oxide, heifer, moxcms, SQLite, tract, ONNX Runtime, DirectML, YOLOX, Be Vietnam Pro, Phosphor Icons", t("Made with:"))).small().weak()).wrap());
@@ -113,7 +113,7 @@ impl App {
             More::Mail(v, side) => {
                 title(ui, t("Small copies for e-mail")); ui.label(count(v)); ui.horizontal(|ui| { ui.label(t("Long side")); for s in [1024, 1600, 2048, 3000] { ui.selectable_value(side, s, format!("{s} px")); } });
                 ui.add(egui::Label::new(RichText::new(t("The app makes small JPEG copies, opens their folder and a new e-mail. Drag the pictures from the folder into the e-mail or a chat.")).weak()).wrap());
-                if buttons(ui, t("Create"), !v.is_empty(), &mut keep) { let (v, s) = (std::mem::take(v), *side); let d = std::env::temp_dir().join(format!("pure-raw-mail-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))); let q = d.clone(); self.long(t("Small copies for e-mail"), move |p| extra::small_copies(&v, s, &d, p), move |a, r| match r { Ok(n) => { a.say(format!("{}: {}", t("Saved"), style::bytes(n))); let _ = sys::open("mailto:".as_ref()); if let Err(e) = sys::open(q.as_os_str()) { a.fail(e); } } Err(e) => a.fail(e) }); }
+                if buttons(ui, t("Create"), !v.is_empty(), &mut keep) { let (v, s) = (std::mem::take(v), *side); let d = std::env::temp_dir().join(format!("pure-eye-studio-mail-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))); let q = d.clone(); self.long(t("Small copies for e-mail"), move |p| extra::small_copies(&v, s, &d, p), move |a, r| match r { Ok(n) => { a.say(format!("{}: {}", t("Saved"), style::bytes(n))); let _ = sys::open("mailto:".as_ref()); if let Err(e) = sys::open(q.as_os_str()) { a.fail(e); } } Err(e) => a.fail(e) }); }
             }
             More::Show(v) => {
                 title(ui, t("Slide show as a file")); ui.label(count(v)); let o = &mut self.cfg.show;
@@ -153,7 +153,7 @@ impl App {
                 egui::Grid::new("prn").num_columns(2).spacing([16.0, 9.0]).show(ui, |ui| { ui.label(t("Paper")); egui::ComboBox::from_id_salt("pap").width(200.0).selected_text(PAPER[o.size.min(PAPER.len() - 1)].0).show_ui(ui, |ui| for (i, p) in PAPER.iter().enumerate() { ui.selectable_value(&mut o.size, i, format!("{}   ({:.0} × {:.0} mm)", p.0, p.1, p.2)); }); ui.end_row(); ui.label(t("Pictures on a page")); ui.horizontal(|ui| for n in [1, 2, 4, 6, 9, 12] { ui.selectable_value(&mut o.each, n, n.to_string()); }); ui.end_row(); ui.label(t("Margin")); ui.add(egui::Slider::new(&mut o.margin, 0.0..=30.0).suffix(" mm").fixed_decimals(0)); ui.end_row(); });
                 if o.each > 1 { ui.checkbox(&mut o.names, t("File names")); } let n = v.len().div_ceil(o.each.max(1)); ui.label(format!("{}: {n}", t("Pages")));
                 ui.add(egui::Label::new(RichText::new(t("The app makes a PDF and opens it. Print it from there.")).weak()).wrap());
-                if buttons(ui, t("Print"), true, &mut keep) { let (v, o) = (std::mem::take(v), self.cfg.paper.clone()); self.long(t("Print"), move |p| -> Result<PathBuf, String> { let d = pages(&v, &o, p)?; let f = std::env::temp_dir().join("pure-raw-print.pdf"); std::fs::write(&f, d).map_err(|e| e.to_string())?; Ok(f) }, |a, r| if let Err(e) = r.and_then(|f| sys::open(f.as_os_str())) { a.fail(e) }); }
+                if buttons(ui, t("Print"), true, &mut keep) { let (v, o) = (std::mem::take(v), self.cfg.paper.clone()); self.long(t("Print"), move |p| -> Result<PathBuf, String> { let d = pages(&v, &o, p)?; let f = std::env::temp_dir().join("pure-eye-studio-print.pdf"); std::fs::write(&f, d).map_err(|e| e.to_string())?; Ok(f) }, |a, r| if let Err(e) = r.and_then(|f| sys::open(f.as_os_str())) { a.fail(e) }); }
             }
             More::Words(v, new) => {
                 title(ui, t("Keywords")); let one = v.len() == 1;

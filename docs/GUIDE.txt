@@ -1,8 +1,8 @@
-PURE RAW 1.2
+PURE EYE STUDIO 1.2
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
-Double click "Pure Raw.exe".
+Double click "Pure Eye Studio.exe".
 THE FOUR STEPS (at the top of the window)
 1 Photos: open a folder and look.
 2 Choose (F3): the bird close up, with the word sharp, soft or blurred.
@@ -48,7 +48,7 @@ so it is not downloaded twice.
 
 TIẾNG VIỆT
 Trước tiên hãy giải nén cả tệp zip. Để mọi tệp trong thư mục ở cạnh nhau.
-Bấm đúp "Pure Raw.exe".
+Bấm đúp "Pure Eye Studio.exe".
 BỐN BƯỚC (ở trên cùng cửa sổ)
 1 Ảnh: mở thư mục và xem.
 2 Chọn (F3): phóng to con chim, có ghi nét, hơi mềm hay mờ.

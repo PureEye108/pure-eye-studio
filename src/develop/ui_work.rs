@@ -44,7 +44,7 @@ fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &
             Ask::Find(mut s, mut spot) => { let q = Settings { spots: s.spots.clone(), ..Default::default() }; d.prepare(&q); if spot.from.is_none() { spot.from = Some(super::super::repair::find(&d.levels, &spot)); } s.spots.push(spot); send(Tell::New(n, Ok(Box::new(s)), t("Repairs"))); }
             Ask::Small(s) => { let p = d.small(&s, 400).pic(); send(Tell::Small(path.clone(), p)); }
             Ask::Picture(s, w) => { let p = d.small(&s, 768).pic(); if let Ok(j) = crate::save::jpeg(&p, 88) { send(Tell::Picture(n, j, w)); } }
-            Ask::Cube(s, to) => { let c = super::super::export::cube(d, &s, "Pure Raw"); send(Tell::Cube(crate::meta::replace_file(&to, c.as_bytes(), false).map(|_| to.display().to_string()))); }
+            Ask::Cube(s, to) => { let c = super::super::export::cube(d, &s, "Pure Eye Studio"); send(Tell::Cube(crate::meta::replace_file(&to, c.as_bytes(), false).map(|_| to.display().to_string()))); }
             Ask::Clean(m, net, r) => if m == n { match r { Ok((l, a)) => d.put_clean(net, l, a), Err(e) => send(Tell::Clean(n, net, Err(e))) } }
             Ask::Forget => { let pic = d.finder.pic.clone(); let af = d.photo.is_raw.then(|| crate::focus::read(path).spots.first().copied()).flatten(); d.finder = mask::Finder::new(&d.maps, pic, af); d.masks.clear(); d.ready.clear(); }
             _ => {} } }
