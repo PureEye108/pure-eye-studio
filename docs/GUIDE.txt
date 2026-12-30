@@ -1,4 +1,4 @@
-PURE EYE STUDIO 1.5
+PURE EYE STUDIO 1.6
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
@@ -25,6 +25,7 @@ THE FIVE STEPS (at the top of the window)
 4 Detail editing (F4): a full editor with the menus, tools and layers
   of Photoshop, built in. The photo opens as you developed it, with
   16 bit. All photos you open stay open as tabs.
+  If it speaks your language, its menus do too; if not, English.
   Save with Ctrl+S. Then the new picture is in all steps, and all
   layers stay in the file _BIR0001.NEF.psd (Photoshop opens it too).
   The buttons in the top row, beside the name of the photo:
@@ -107,6 +108,7 @@ Báo lỗi: bấm hình con bọ ở góc trên bên phải.
 4 Chỉnh chi tiết (F4): trình sửa đầy đủ với menu, công cụ và lớp như
   Photoshop, có sẵn trong chương trình. Ảnh mở đúng như bạn đã xử lý,
   16 bit. Các ảnh đã mở nằm thành từng thẻ.
+  Menu của trình sửa ảnh này hiện là tiếng Anh, chưa có tiếng Việt.
   Lưu bằng Ctrl+S. Ảnh mới có ở mọi bước, các lớp nằm trong tệp
   _BIR0001.NEF.psd (Photoshop cũng mở được).
   Các nút ở hàng trên cùng, cạnh tên ảnh:

@@ -1,16 +1,16 @@
 import html
 Y,P,N='Yes','Partly','Not yet'
-rows=[('Choose photos (new, step 2)',[
+rows=[('Choose photos (step 2)',[
 ('Bird close up in every photo, sharp or blurred','?','?','?','?',Y,'AI inside the program'),
 ('Series found by time, best photo of each suggested','?','?','?','?',Y,'')]),
-('Detail editing like Photoshop (new, step 4)',[
-('Layers, 16 ways of mixing, masks, clip to the layer below','?','?','?','?',Y,'8 bit per colour'),
-('9 adjustment layers: levels, curves, hue ...','?','?','?','?',Y,'In a .psd they are written as finished pixels'),
+('Detail editing like Photoshop (step 4)',[
+('Full editor with menus, tools, layers, masks, 16 bit','?','?','?','?',Y,'Built in, from the open code of PhotoCraft'),
+('Adjustment layers: levels, curves, hue ...','?','?','?','?',Y,'They stay in the .psd'),
 ('Healing, stamp, brush, eraser, lighter, darker, blur, sharpen','?','?','?','?',Y,''),
 ('Selection: box, oval, lasso, magic wand, AI subject and sky','?','?','?','?',Y,''),
 ('Text, gradient, fill, size and turn, crop, filters','?','?','?','?',Y,''),
 ('Recipes: dodge and burn, skin or feather detail apart, sharpen the bird','?','?','?','?',Y,''),
-('Photoshop file (.psd) with layers','?','?','?','?',Y,'Write only; opened with two other programs, not yet with Photoshop'),
+('Photoshop file (.psd) with layers','?','?','?','?',Y,'Read and write; not yet tried with Photoshop itself'),
 ('AI adds or paints new things','?','?','?','?',N,'')]),
 ('Open and organise',[
 ('Open RAW: NEF (High Efficiency too), CR2, CR3, ARW, RAF, DNG and more',Y,Y,Y,'?',Y,'Tested with 7 Z 9 High Efficiency NEF. Other brands use the same reader, not tested'),
@@ -33,7 +33,7 @@ rows=[('Choose photos (new, step 2)',[
 ('Calibration: red, green, blue, tint of the shadows',N,Y,Y,'?',Y,'New, after PhotoCraft'),
 ('Every part of the panel: open, close, reset, look without it',N,P,P,'?',Y,'New, after PhotoCraft'),
 ('Colour tables (.cube): use and write',N,Y,Y,'?',Y,'Writing holds only light and colour, no masks'),
-('Film simulation of real films',N,Y,Y,'?',N,'Use a .cube file')]),
+('Film styles',N,Y,Y,'?',Y,'50 styles in groups, drawn by feeling, not measured from real films')]),
 ('Detail, effects, lens',[
 ('Sharpness with edge control',Y,Y,Y,'?',Y,''),
 ('Noise reduction: brightness and colour',Y,Y,Y,'?',Y,'Classic method. New: keep contrast, colour detail, evenness'),
@@ -55,7 +55,7 @@ rows=[('Choose photos (new, step 2)',[
 ('Box, circle, gradient, brush',Y,Y,Y,'?',Y,''),
 ('By brightness, by colour',N,Y,Y,'?',Y,''),
 ('Add, subtract, overlap, reverse, follow edges',P,Y,Y,'?',Y,''),
-('Mask from words or from depth',N,Y,N,'?',N,'')]),
+('Mask from words',N,Y,N,'?',N,'')]),
 ('Repair',[
 ('Remove, heal, copy',N,Y,Y,Y,Y,'Takes pixels from another place in the photo, no AI painting'),
 ('AI adds or replaces things',N,P,N,N,N,'')]),
@@ -85,12 +85,13 @@ rows=[('Choose photos (new, step 2)',[
 ('Undo, redo, list of steps',Y,Y,Y,'?',Y,'')]),
 ('Special',[
 ('Panorama, HDR and focus stacking',N,Y,P,'?',N,''),
-('Relight, lens blur by depth',N,Y,N,'?',N,''),
-('Video',N,Y,N,'?',N,''),
+('Background blur by depth',N,Y,N,'?',Y,'The branch at the bird stays sharp'),
+('Photo map, also offline',N,P,Y,'?',Y,'Step 5'),
+('Play videos, also RAW videos',N,'?',N,'?',Y,'Watch only, no cutting'),
 ('Sync between phone and computer',N,N,N,Y,N,''),
-('Uses the graphics card',P,Y,Y,'?',N,'Runs on the processor')])]
+('Uses the graphics card',P,Y,Y,'?',P,'AI and the full editor; the RAW panel runs on the processor')])]
 col={Y:'y',P:'p',N:'n','?':'q'}; sign={Y:'✓',P:'◐',N:'–','?':'?'}
-o=['<!doctype html><meta charset="utf-8"><title>Functions of the four apps and of Pure Eye Studio</title><style>body{font:16px/1.5 "Segoe UI",sans-serif;max-width:1180px;margin:32px auto;padding:0 20px;color:#1d1f23;background:#fff}h1{font-size:28px;margin-bottom:4px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #dfe2e6;padding:7px 9px;text-align:center;vertical-align:top}th{position:sticky;top:0;background:#fff;font-size:14px}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}td:last-child{font-size:14px;color:#4b5058}tr.g td{background:#eef4f4;font-weight:600;text-align:left}.y{color:#0b6e6e;font-weight:700}.p{color:#8a5a00}.n,.q{color:#8b9098}.me{background:#f4faf9}</style><h1>Functions of the apps, and what your own app has</h1><p>29 December 2026. ✓ yes &nbsp; ◐ partly &nbsp; – no, or not on the list &nbsp; ? the maker does not say. The four other columns come from the makers’ own pages and manuals; I did not install those apps.</p><table><tr><th>Function<th>RAW and raw Studio<th>RapidRAW<th>darktable<th>DarkRoom<th class="me">Pure Eye Studio 1.0<th>Note']
+o=['<!doctype html><meta charset="utf-8"><title>Functions of the four apps and of Pure Eye Studio</title><style>body{font:16px/1.5 "Segoe UI",sans-serif;max-width:1180px;margin:32px auto;padding:0 20px;color:#1d1f23;background:#fff}h1{font-size:28px;margin-bottom:4px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #dfe2e6;padding:7px 9px;text-align:center;vertical-align:top}th{position:sticky;top:0;background:#fff;font-size:14px}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}td:last-child{font-size:14px;color:#4b5058}tr.g td{background:#eef4f4;font-weight:600;text-align:left}.y{color:#0b6e6e;font-weight:700}.p{color:#8a5a00}.n,.q{color:#8b9098}.me{background:#f4faf9}</style><h1>Functions of the apps, and what your own app has</h1><p>31 December 2026. ✓ yes &nbsp; ◐ partly &nbsp; – no, or not on the list &nbsp; ? the maker does not say. The four other columns come from the makers’ own pages and manuals; I did not install those apps.</p><table><tr><th>Function<th>RAW and raw Studio<th>RapidRAW<th>darktable<th>DarkRoom<th class="me">Pure Eye Studio 1.6<th>Note']
 c=[0,0,0]
 for g,l in rows:
     o.append(f'<tr class="g"><td colspan="7">{g}')

@@ -305,7 +305,7 @@ index 0000000..5c38542
 \ No newline at end of file
 diff --git a/apps/pure-eye-details/src/lib.rs b/apps/pure-eye-details/src/lib.rs
 new file mode 100644
-index 0000000..5398af8
+index 0000000..6082fb9
 --- /dev/null
 +++ b/apps/pure-eye-details/src/lib.rs
 @@ -0,0 +1,146 @@
@@ -347,7 +347,7 @@ index 0000000..5398af8
 +
 +/// The graphics card: the first way that works. Without a card the software of the system draws.
 +fn graphics() -> Result<egui_wgpu::RenderState, String> {
-+    let asked = wgpu::Backends::from_env(); let mut why = vec![];
++    let asked = wgpu::Backends::from_env().filter(|b| !b.is_empty()); let mut why = vec![];
 +    for b in if let Some(b) = asked { vec![b] } else if cfg!(windows) { vec![wgpu::Backends::DX12, wgpu::Backends::VULKAN, wgpu::Backends::GL] } else { vec![wgpu::Backends::PRIMARY, wgpu::Backends::GL] } {
 +        for soft in [false, true] {
 +            let r = catch_unwind(|| {
@@ -371,7 +371,7 @@ index 0000000..5398af8
 +        let ctx = egui::Context::default(); ctx.set_embed_viewports(true);
 +        let clock = Arc::new(Clock { t: Instant::now(), next: AtomicU64::new(0) }); { let c = clock.clone(); ctx.set_request_repaint_callback(move |i| { let at = (c.t.elapsed() + i.delay.min(Duration::from_secs(3600))).as_millis() as u64; c.next.fetch_min(at, Ordering::Relaxed); }); }
 +        // the first start speaks the language of the main program; a save asks nothing, because the main program needs the finished picture in every file
-+        let f = dir.join("config.toml"); if !f.exists() { let _ = std::fs::write(&f, format!("schema_version = 3\n\n[interface]\nlanguage = \"{}\"\n\n[general]\nautomaticallyCheckUpdates = false\nautoShowHomeScreen = false\n\n[fileHandling]\nmaximizePsdCompatibility = \"always\"\n\n[performance]\nmemoryUsagePercent = 50\n", match s.language.to_lowercase().as_str() { "pt" => "pt-br".to_owned(), "no" => "nb".to_owned(), l => l.to_owned() }.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>())); }
++        let f = dir.join("config.toml"); if !f.exists() { let _ = std::fs::write(&f, format!("schema_version = 3\n\n[interface]\nlanguage = \"{}\"\n\n[general]\nautomaticallyCheckUpdates = false\nautoShowHomeScreen = false\n\n[fileHandling]\nmaximizePsdCompatibility = \"always\"\n\n[performance]\nmemoryUsagePercent = 50\n\n[toolOptions]\nclone_sample = \"all\"\n", match s.language.to_lowercase().as_str() { "pt" => "pt-br".to_owned(), "no" => "nb".to_owned(), l => l.to_owned() }.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>())); }
 +        let settings = services::settings_store();
 +        let wake = { let c = ctx.clone(); craft::host::Wake::new(move || c.request_repaint()) };
 +        let mut services = services::native(None, wake, settings, #[cfg(target_os = "linux")] None);

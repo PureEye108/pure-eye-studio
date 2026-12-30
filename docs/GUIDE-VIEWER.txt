@@ -57,7 +57,7 @@ CÁC PHÍM HAY DÙNG
 TÊN CHIM
 Dấu tích là chắc chắn. Dấu hỏi nghĩa là nên xem lại. Hãy chọn một lần nước
 đã chụp ảnh (nút "Cả thế giới?"), tên sẽ đúng hơn. Có thể ghi tên vào từ khóa.
-Các con vật khác: bấm N, rồi "Tên các con vật khác", Tải về (365 MB).
+Các con vật khác: bấm N, rồi "Tên thú và loài khác", Tải về (365 MB).
 Chỉ tải một lần. Sau đó dùng được cả khi không có mạng.
 
 NÊN BIẾT

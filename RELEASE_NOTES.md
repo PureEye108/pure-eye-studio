@@ -1,20 +1,26 @@
-For Windows 10 and 11 (64 bit). Download **`Pure-Eye-Studio-1.2.1-windows-x64.zip`**, unpack the **whole folder**, open *Pure Eye Studio*. Three RAW photos to try are inside.
+For Windows 10 and 11 (64 bit). There are two programs now. Take the one you need, unpack the **whole folder**, and open the program.
 
-The program is not signed yet. If Windows shows a blue window, click *More info*, then *Run anyway*. On computers with *Smart App Control* switched on, Windows blocks it completely; please wait for the signed version there.
+| Download | For whom |
+|---|---|
+| **`Pure-Eye-Studio-1.6.0-windows-x64.zip`** | The complete program: look, choose, develop RAW, full editor, map, AI helper. Three RAW photos to try are inside. |
+| **`Pure-Eye-Viewer-1.6.0-windows-x64.zip`** | The small one, only for looking at photos: quick, RAW too, names of birds without the internet. |
 
-The program has a new name. The first version here was called Pure Raw. Nothing else has changed.
+New since 1.2.1:
 
-What it does:
+- **Detail editing** is now a full editor inside the program, with menus, tools, layers, masks and brushes as you know them from Photoshop. 16 bit, layers stay in a `.psd` file, and the result shows in every step. Nothing extra to download. It is built from the open code of [PhotoCraft](https://github.com/storytold/photocraft).
+- **50 film styles** in groups: colour film, slide film, cinema, instant, black and white. The looks open at the group that fits your photo.
+- **Map** as step 5: all photos that have a place, also offline.
+- **Choose**: bursts as folders, a star means chosen, filter for RAW and JPEG, "moved" and "missed focus", tools for photos of people.
+- **Videos** play in the program, also RAW videos.
+- Better cut-out of birds, background blur that keeps the branch sharp, repair of small blur.
+- Name one photo, and the similar ones follow.
+- First start asks for language, size of the text, AI yes or no, and an icon on the desktop.
+- *Help → Report a problem* sends a short report, only when you press the button.
 
-- **Photos**: quick viewer, bird names, stars, map
-- **Choose**: every bird close up, sharp or not, the best of every series with one click
-- **Develop RAW**: light, colour, curves, crop, looks, masks for subject, background and sky
-- **AI noise removal**: whole photo, only the background, or only the subject
-- **Detail editing**: layers, masks, healing, Photoshop files with layers
-- **AI helper** at the right side in every step, with suggestions, your own wishes in words, and news about birds
+The programs are not signed yet. If Windows shows a blue window, click *More info*, then *Run anyway*. On computers with *Smart App Control* switched on, Windows blocks them completely; please wait for the signed version there.
 
-How to use it, with videos: https://pureeye.art/software/pure-eye-studio
+How to use it, with videos: https://pureeye.art/software/pure-eye-studio · https://pureeye.art/software/pure-eye-viewer
 
-**Tiếng Việt:** tải tệp zip, giải nén **cả thư mục**, mở *Pure Eye Studio*. Bên trong có ba ảnh RAW để thử. Phần mềm chưa có chữ ký số: nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
+**Tiếng Việt:** bây giờ có hai phần mềm. *Pure-Eye-Studio* là bản đầy đủ, *Pure-Eye-Viewer* là bản nhỏ chỉ để xem ảnh. Tải tệp zip, giải nén **cả thư mục**, rồi mở phần mềm. Điểm mới: trình sửa ảnh đầy đủ như Photoshop có sẵn ở bước 4, 50 kiểu phim, bản đồ ảnh, xem video, chọn ảnh theo thư mục và chấm sao. Nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
 
-Free. The download must not be used to earn money (one of the bird models is CC BY-NC 4.0). Licences: LICENCES.md and the folder licences in the zip. Sample photos © Phùng Quang Hưng, only for trying the program.
+Free. The downloads must not be used to earn money (one of the bird models is CC BY-NC 4.0). Licences: LICENCES.md and the folder licences in the zip. Sample photos © Phùng Quang Hưng, only for trying the program.
