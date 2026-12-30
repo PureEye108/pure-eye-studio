@@ -1,11 +1,17 @@
-PURE EYE STUDIO 1.4
+PURE EYE STUDIO 1.5
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
 Double click "Pure Eye Studio.exe".
-THE FOUR STEPS (at the top of the window)
-1 Photos: open a folder and look.
+THE FIVE STEPS (at the top of the window)
+1 Photos: open a folder and look. Videos play here too: space = play,
+  J and L = 5 seconds, comma and point = one picture, M = sound.
+  RAW videos of cameras: the small MP4 with the same name is played.
+  Name one photo (N), for example "Snoopy": similar photos follow.
 2 Choose (F3): the bird close up, with the word sharp, soft or blurred.
+  Every group is a folder: click it to open, Esc to go back.
+  Click the stars or press 1 to 5. A photo with a star is always
+  chosen. At the top you can show only RAW or only JPEG.
   "Choose the best of every series" marks the best ones. Click the
   circle to choose by hand. Then "Develop the chosen ones".
   Groups: Series (by time), Same scene (also after a pause), Similar
@@ -21,6 +27,10 @@ THE FOUR STEPS (at the top of the window)
   crop, filters. "Save" keeps the layers in _BIR0001.NEF.layers.
   "Export" writes JPEG, TIFF, PNG or a Photoshop file (.psd).
   Changed the RAW settings later? Click "Renew the photo".
+5 Map: all photos with a place on the world map. Wheel = closer,
+  pull = move. "Add a folder" looks through a whole library.
+A PROBLEM? Click the beetle at the top right. You see what is sent,
+or save it as a text file.
 
 THE AI PANEL (at the right, in every step)
 F8 or the tall AI button shows it and hides it.
@@ -38,8 +48,9 @@ STEP 3 IN DETAIL
    Double click on a line = back. Shift = finer.
    Click on a title (Light, Colour, Detail ...) to open or close it.
    Eraser = this part back to the start. Hold the eye = without this part.
-   Looks at the left: click an icon (Birds, People, Landscapes ...),
-   then a small picture. "Strength" makes a look weaker or stronger.
+   Looks at the left: the group (Birds, People, Landscapes) is chosen
+   by what is in the photo. "Film" has 50 styles in five parts. Click
+   a small picture. "Strength" makes a look weaker or stronger.
 4. Only the bird: the third button at the right (masks), "Subject".
    People: Skin, Face, Eyes, Under the eyes, Teeth, Lips, Hair, Clothes.
    "Even skin" takes spots away and keeps the pores.
@@ -64,9 +75,16 @@ so it is not downloaded twice.
 TIẾNG VIỆT
 Trước tiên hãy giải nén cả tệp zip. Để mọi tệp trong thư mục ở cạnh nhau.
 Bấm đúp "Pure Eye Studio.exe".
-BỐN BƯỚC (ở trên cùng cửa sổ)
-1 Ảnh: mở thư mục và xem.
+NĂM BƯỚC (ở trên cùng cửa sổ)
+1 Ảnh: mở thư mục và xem. Video cũng phát ở đây: phím cách = phát,
+  J và L = 5 giây, dấu phẩy và chấm = một khung hình, M = tiếng.
+  Video RAW: chương trình phát tệp MP4 nhỏ cùng tên.
+  Đặt tên một ảnh (N), ví dụ "Snoopy": các ảnh giống nhau theo cùng.
+5 Bản đồ: mọi ảnh có vị trí trên bản đồ thế giới. Lăn chuột = phóng to.
+Báo lỗi: bấm hình con bọ ở góc trên bên phải.
 2 Chọn (F3): phóng to con chim, có ghi nét, hơi mềm hay mờ.
+  Mỗi nhóm là một thư mục: bấm để mở, Esc để quay lại. Bấm vào sao
+  hoặc phím 1 đến 5. Ảnh có sao luôn được chọn. Lọc RAW hoặc JPEG.
   Có nút chọn ảnh đẹp nhất của mỗi loạt. Bấm vào vòng tròn để
   tự chọn. Sau đó chỉnh RAW các ảnh đã chọn.
   Nhóm: Loạt ảnh (theo giờ chụp), Cùng cảnh (kể cả chụp cách nhau),

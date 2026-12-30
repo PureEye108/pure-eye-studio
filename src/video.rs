@@ -33,8 +33,11 @@ fn look(f: &Facts) -> &'static str { if f.bayer { ",format=rgb48le,lutrgb=r='655
 /// One picture of the video.
 pub fn still(p: &Path, at: f64, side: usize, f: &Facts) -> Result<Pic, String> {
     let (w, h) = fit(f, side); let mut c = tool("ffmpeg"); c.args(["-v", "error"]); if at > 0.0 { c.args(["-ss", &format!("{at:.3}")]); } let o = c.arg("-i").arg(p).args(["-frames:v", "1", "-an", "-sn", "-vf", &format!("scale={w}:{h}{},format=rgba", look(f)), "-f", "rawvideo", "-"]).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+    if o.stdout.len() < w * h * 4 && at > 0.0 { return still_slow(p, at, w, h, f); }
     if o.stdout.len() < w * h * 4 { return Err(String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("no picture").to_string()); } let mut px = o.stdout; px.truncate(w * h * 4); px.iter_mut().skip(3).step_by(4).for_each(|a| *a = 255); Ok(Pic { w, h, px })
 }
+/// The same when a jump finds no whole picture: read from the beginning.
+fn still_slow(p: &Path, at: f64, w: usize, h: usize, f: &Facts) -> Result<Pic, String> { let o = tool("ffmpeg").args(["-v", "error", "-an", "-i"]).arg(p).args(["-frames:v", "1", "-an", "-sn", "-vf", &format!("trim=start={at:.3},scale={w}:{h}{},format=rgba", look(f)), "-f", "rawvideo", "-"]).stdin(Stdio::null()).output().map_err(|e| e.to_string())?; if o.stdout.len() < w * h * 4 { return Err("no picture".into()); } let mut px = o.stdout; px.truncate(w * h * 4); px.iter_mut().skip(3).step_by(4).for_each(|a| *a = 255); Ok(Pic { w, h, px }) }
 fn fit(f: &Facts, side: usize) -> (usize, usize) { let k = (side as f64 / f.w.max(f.h) as f64).min(1.0); let e = |x: usize| (((x as f64 * k / 2.0).round() as usize) * 2).max(2); (e(f.w), e(f.h)) }
 /// The largest JPEG at the beginning or the end of a file: many cameras put a picture into their RAW videos.
 fn inside(p: &Path) -> Option<Pic> {
@@ -85,13 +88,13 @@ fn sound(p: &Path, from: f64, speed: f64, volume: f32) -> Option<Sound> {
 }
 /// Starts at `from` seconds. `side`: the longest side the pictures need. `with`: sound too.
 pub fn run(p: &Path, f: &Facts, from: f64, speed: f64, side: usize, with: bool, volume: f32, wake: impl Fn() + Send + 'static) -> Result<Run, String> {
-    let (w, h) = fit(f, side); let fps = f.fps.min(60.0); let vf = format!("setpts=PTS/{speed},fps={fps},scale={w}:{h}:flags=bilinear{},format=rgba", look(f)); let start = { let (p, vf) = (p.to_path_buf(), vf); move |quick: bool| { let mut c = tool("ffmpeg"); c.args(["-v", "error"]); if quick { c.args(["-hwaccel", "auto"]); } c.args(["-an", "-ss", &format!("{from:.3}"), "-i"]).arg(&p).args(["-an", "-sn", "-vf", &vf, "-f", "rawvideo", "-"]).stdin(Stdio::null()).stderr(Stdio::null()).stdout(Stdio::piped()).spawn() } };
-    let k = start(true).map_err(|e| e.to_string())?; let kid = Arc::new(Mutex::new(Some(k))); let (tx, rx) = mpsc::sync_channel::<Frame>(5); let done = Arc::new(AtomicBool::new(false)); let (d, k2) = (done.clone(), kid.clone());
+    let (w, h) = fit(f, side); let fps = f.fps.min(60.0); let tail = format!("fps={fps},scale={w}:{h}:flags=bilinear{},format=rgba", look(f)); let start = { let p = p.to_path_buf(); move |way: u8| { let mut c = tool("ffmpeg"); c.args(["-v", "error"]); if way == 0 { c.args(["-hwaccel", "auto"]); } c.arg("-an"); let vf = if way < 2 { c.args(["-ss", &format!("{from:.3}")]); format!("setpts=PTS/{speed},{tail}") } else { format!("trim=start={from:.3},setpts=(PTS-STARTPTS)/{speed},{tail}") }; c.arg("-i").arg(&p).args(["-an", "-sn", "-vf", &vf, "-f", "rawvideo", "-"]).stdin(Stdio::null()).stderr(Stdio::null()).stdout(Stdio::piped()).spawn() } };
+    let k = start(0).map_err(|e| e.to_string())?; let kid = Arc::new(Mutex::new(Some(k))); let (tx, rx) = mpsc::sync_channel::<Frame>(5); let done = Arc::new(AtomicBool::new(false)); let (d, k2) = (done.clone(), kid.clone());
     std::thread::spawn(move || {
-        let mut n = 0u64; for turn in 0..2 { let Some(mut o) = k2.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|k| k.stdout.take()) else { return };
+        let mut n = 0u64; for turn in 0..3u8 { let Some(mut o) = k2.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|k| k.stdout.take()) else { return };
             loop { let mut px = vec![0u8; w * h * 4]; if o.read_exact(&mut px).is_err() { break; } if tx.send(Frame { at: from + n as f64 / fps * speed, w, h, px }).is_err() { return; } n += 1; wake(); }
-            // the graphics card could not do it: once more with the processor
-            if n > 0 || turn == 1 { break; } let mut g = k2.lock().unwrap_or_else(|e| e.into_inner()); if g.is_none() { return; } if let Some(mut k) = g.take() { let _ = k.kill(); let _ = k.wait(); } match start(false) { Ok(k) => *g = Some(k), Err(_) => break } }
+            // the graphics card could not do it: once more with the processor; no whole picture after this place: from the beginning of the file
+            if n > 0 || turn == 2 { break; } let mut g = k2.lock().unwrap_or_else(|e| e.into_inner()); if g.is_none() { return; } if let Some(mut k) = g.take() { let _ = k.kill(); let _ = k.wait(); } match start(turn + 1) { Ok(k) => *g = Some(k), Err(_) => break } }
         d.store(true, SeqCst); wake();
     });
     Ok(Run { frames: rx, done, from, sound: if with && f.sound { sound(p, from, speed, volume) } else { None }, _v: Kid(kid) })

@@ -44,7 +44,7 @@ impl App {
     /// Changes the language of everything, also the letters that come first (Japanese and Chinese share signs).
     pub fn speak(&mut self, c: &egui::Context, n: usize) { self.cfg.lang = n; lang::set(n); style::fonts(c); self.groups.renew(); }
     /// With AI, or only the simple viewer.
-    pub fn set_kind(&mut self, ai: bool) { self.cfg.kind_asked = true; self.cfg.ai_choice = true; self.cfg.simple = !ai; crate::store::set_simple(!ai); if !ai { self.chat.hush(); if self.cards() { self.toggle_groups(); } } self.groups.renew(); }
+    pub fn set_kind(&mut self, ai: bool) { self.cfg.kind_asked = true; self.cfg.ai_choice = true; self.cfg.simple = !ai; crate::store::set_simple(!ai); self.choose = Default::default(); if !ai { self.chat.hush(); if self.cards() { self.toggle_groups(); } } self.groups.renew(); }
     pub fn more_wide(m: &More) -> f32 { match m { More::Welcome => 520.0, More::Kind => 760.0, More::Quick => 760.0, More::City(..) => 520.0, More::Place(_) => 640.0, More::Share | More::Problem(..) => 600.0, More::About => 620.0, More::Import(_) => 800.0, More::Drop(..) => 560.0, More::Bird(_) | More::Deep(_) => 700.0, More::DeepDone(_) => 860.0, More::Check(_) => 1180.0, More::Life(_) => 860.0, More::Sort(_) | More::Level(_) => 640.0, _ => 500.0 } }
     pub fn more(&mut self, ui: &mut egui::Ui, d: &mut More, high: f32) -> bool {
         let mut keep = true;

@@ -73,7 +73,8 @@ pub struct App {
     writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, warned_close: bool, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
     #[cfg(windows)] hwnd: isize, last_seen: Option<PathBuf>, fwd: Vec<PathBuf>, pub covers: HashMap<PathBuf, layout::Cover>, cover_busy: usize, wall: Vec<egui::Rect>, drag: Option<Vec<PathBuf>>, pulled: Option<PathBuf>, drop_to: Option<layout::Drop>, own: HashMap<String, usize>, seed: u64, clip: Option<(Vec<PathBuf>, bool)>, v_was: bool,
     /// comparing: one picture zoomed (times) and moved by itself
-    alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose, player: Option<player::Player>, pub followed: Option<follow::Undo>,
+    alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose, player: Option<player::Player>, /// the steps after the photos: videos are left out of the list
+    photos_only: bool, pub followed: Option<follow::Undo>,
 }
 
 pub fn run(start: Option<PathBuf>) -> Result<(), String> {
@@ -113,7 +114,7 @@ impl App {
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
             edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: false, undo_name: vec![],
-            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), retouch: None, choose: Default::default(), player: None, followed: None,
+            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None,
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
         if a.cfg.guide_again { a.cfg.guided = false; }
@@ -163,7 +164,7 @@ impl App {
             && f.group.as_ref().is_none_or(|g| g.contains(&x.path)) && f.words.iter().all(|w| x.info.as_ref().is_some_and(|i| i.words.contains(w)))
             && (match f.stars { 0 => true, -1 => x.stars() == -1, 9 => x.stars() == 0, n if f.exact => x.stars() == n, n => x.stars() >= n })
             && (f.labels == 0 || f.labels >> x.label() & 1 == 1) && (!f.tagged || self.tags.contains(&x.path) || x.stars() > 0) && f.sharp_ok(self.shorts.get(&x.path))
-            && (match f.kind { 1 => decode::RAW.contains(&x.ext.as_str()), 2 => matches!(x.ext.as_str(), "jpg" | "jpeg" | "jpe" | "jfif"), 4 => crate::video::VIDEO.contains(&x.ext.as_str()), 3 => decode::PLAIN.contains(&x.ext.as_str()) && !matches!(x.ext.as_str(), "jpg" | "jpeg" | "jpe" | "jfif"), _ => true });
+            && (!self.photos_only || !crate::video::is_video(&x.path)) && (match f.kind { 1 => decode::RAW.contains(&x.ext.as_str()), 2 => matches!(x.ext.as_str(), "jpg" | "jpeg" | "jpe" | "jfif"), 4 => crate::video::VIDEO.contains(&x.ext.as_str()), 3 => decode::PLAIN.contains(&x.ext.as_str()) && !matches!(x.ext.as_str(), "jpg" | "jpeg" | "jpe" | "jfif"), _ => true });
         let mut v: Vec<usize> = (0..self.files.len()).filter(|i| ok(&self.files[*i])).collect();
         let (s, d, x) = (self.cfg.sort, self.cfg.desc, &self.files);
         v.sort_by(|a, b| { let (a, b) = (&x[*a], &x[*b]); let n = natural(&a.name, &b.name); let o = match s { Sort::Name => n, Sort::Taken => a.when().cmp(&b.when()).then(n), Sort::Changed => a.date.cmp(&b.date).then(n), Sort::Size => a.size.cmp(&b.size).then(n), Sort::Kind => a.ext.cmp(&b.ext).then(n), Sort::Stars => a.stars().cmp(&b.stars()).then(n), Sort::Pixels => { let q = |f: &File| f.info.as_ref().map(|i| i.w * i.h).unwrap_or(0); q(a).cmp(&q(b)).then(n) } Sort::Own => { let q = |f: &File| self.own.get(&f.name).copied().unwrap_or(usize::MAX); q(a).cmp(&q(b)).then(n) } Sort::Mixed => mixed(&a.name, self.seed).cmp(&mixed(&b.name, self.seed)) }; if d { o.reverse() } else { o } });
@@ -590,6 +591,7 @@ impl eframe::App for App {
         let want = matches!(self.mode, Mode::Slides) || (self.mode == Mode::Full && !self.cfg.windowed) || (self.mode == Mode::Compare && self.solo && !self.cfg.windowed);
         if want != self.asked_fullscreen { self.asked_fullscreen = want; ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(want)); }
         self.ai_bar(ctx); self.chat_panel(ctx);
+        let only = matches!(self.mode, Mode::Choose | Mode::Develop | Mode::Retouch); if only != self.photos_only { self.photos_only = only; if self.files.iter().any(|f| crate::video::is_video(&f.path)) { self.refilter(); } }
         self.video_rest(); self.steps(ctx);
         match self.mode { Mode::Choose => self.choose_view(ctx), Mode::Browse => { self.browse(ctx); self.arrange(ctx); } Mode::Full | Mode::Slides => self.full_view(ctx), Mode::Compare => self.compare_view(ctx), Mode::Edit => self.edit_view(ctx), Mode::Map => self.map_view(ctx), Mode::Develop => self.raw_view(ctx), Mode::Retouch => self.retouch_view(ctx), Mode::Film => {} }
         self.dialogs(ctx); /* settings are kept every few seconds, not only when the app is closed */ let id = egui::Id::new("kept"); let now = ctx.input(|i| i.time); if self.cfg.asked && now - ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(-9.0) > 2.0 { ctx.data_mut(|d| d.insert_temp(id, now)); self.save_cfg(); if self.saved.is_empty() { ctx.request_repaint(); } }

@@ -43,7 +43,11 @@ pub fn clean(l: &str) -> String {
     let l: String = l.chars().take(600).collect(); let b: Vec<char> = l.chars().collect(); let low = l.to_lowercase(); let mut cut = b.len();
     for i in 0..b.len().saturating_sub(2) { if b[i].is_ascii_alphabetic() && b[i + 1] == ':' && (b[i + 2] == '\\' || b[i + 2] == '/') && (i == 0 || !b[i - 1].is_alphanumeric()) { cut = cut.min(i); } if b[i] == '\\' && b[i + 1] == '\\' { cut = cut.min(i); } }
     for w in ["/home/", "/users/", "/mnt/", "/media/", "/volumes/", "file:"] { if let Some(i) = low.find(w) { cut = cut.min(low[..i].chars().count()); } }
-    let mut s: String = b[..cut.min(b.len())].iter().collect(); if cut < b.len() { s += "<file>"; }
+    // a path that begins with a slash, as on Mac and Linux
+    for i in 0..b.len().saturating_sub(1) { if b[i] == '/' && b[i + 1].is_alphanumeric() && (i == 0 || b[i - 1] == ' ' || b[i - 1] == '"' || b[i - 1] == '(') { cut = cut.min(i); break; } }
+    let mut s: String = b[..cut.min(b.len())].iter().collect();
+    // what stands after the file name is the error itself: "Z:\\a\\b.nef: cannot be read"
+    if cut < b.len() { s += "<file>"; let r = &b[cut..]; if let Some(i) = (3..r.len().saturating_sub(1)).find(|i| r[*i] == ':' && r[*i + 1] == ' ' && (2..=6).any(|k| *i > k && r[*i - k] == '.' && r[*i - k + 1..*i].iter().all(|c| c.is_ascii_alphanumeric()))) { s += &clean(&r[i..].iter().collect::<String>()); } }
     // names of pictures that stand alone
     s.split(' ').map(|w| { let x = w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase(); if [".nef", ".jpg", ".jpeg", ".arw", ".cr2", ".cr3", ".raf", ".rw2", ".dng", ".tif", ".tiff", ".png", ".orf", ".heic", ".xmp"].iter().any(|e| x.ends_with(e)) { "<file>" } else { w } }).collect::<Vec<_>>().join(" ")
 }
@@ -84,7 +88,7 @@ fn drop_file(f: &Path) { let _ = std::fs::remove_file(f); }
 mod tests {
     use super::*;
     #[test] fn no_file_names_go_out() {
-        for (a, b) in [("error: panicked at src/ui/x.rs:12:3: no C:\\Users\\someone\\My birds\\a b.NEF here", "error: panicked at src/ui/x.rs:12:3: no <file>"), ("crash c0000005 at 7ff (program + 2e), version 1.0.0", "crash c0000005 at 7ff (program + 2e), version 1.0.0"), ("error in _BIR0031.NEF: bad", "error in <file> bad"), ("error /home/ba/x", "error <file>"), ("error \\\\nas\\foto\\x", "error <file>")] { assert_eq!(clean(a), b); }
+        for (a, b) in [("error: panicked at src/ui/x.rs:12:3: no C:\\Users\\someone\\My birds\\a b.NEF here", "error: panicked at src/ui/x.rs:12:3: no <file>"), ("crash c0000005 at 7ff (program + 2e), version 1.0.0", "crash c0000005 at 7ff (program + 2e), version 1.0.0"), ("error in _BIR0031.NEF: bad", "error in <file> bad"), ("Z:\\My birds\\a b.NEF: cannot be read", "<file>: cannot be read"), ("/tmp/vv/q.mp4: not a picture", "<file>: not a picture"), ("error /home/ba/x", "error <file>"), ("error \\\\nas\\foto\\x", "error <file>")] { assert_eq!(clean(a), b); }
     }
     #[test] fn numbers_differ() { let (a, b) = (number(), number()); assert_eq!(a.len(), 32); assert_ne!(a, b); }
 }
