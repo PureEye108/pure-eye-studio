@@ -79,7 +79,7 @@ impl Net {
             else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads(if p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("noise")) { if n <= 4 { n } else { (n - 2).min(16) } } else { (n * 2 / 3).clamp(1, 12) }).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; }
             Ok(b.commit_from_file(p)?)
         };
-        let mut r = f(GraphOptimizationLevel::All); if gpu && r.is_err() { r = f(GraphOptimizationLevel::Level1); }
+        let mut r = f(GraphOptimizationLevel::All); if r.is_err() { r = f(GraphOptimizationLevel::Level1); }
         r.map(|s| Net { s, gpu }).map_err(|e| format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy()))
     }
     fn run(&mut self, shape: &[usize], d: Vec<f32>) -> Result<Vec<Vec<f32>>, String> {
