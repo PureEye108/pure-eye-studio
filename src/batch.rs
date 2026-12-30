@@ -195,6 +195,10 @@ fn made_book(files: &[PathBuf], paper: Option<(f32, f32, f32)>, side: usize, qua
 pub fn look(p: &Pic) -> u64 { let q = p.resized_with(9, 8, fast_image_resize::FilterType::Box); let mut h = 0; for y in 0..8 { for x in 0..8 { h = h << 1 | (luma16(&q, x, y) > luma16(&q, x + 1, y)) as u64; } } h }
 fn luma16(p: &Pic, x: usize, y: usize) -> u32 { let c = p.at(x, y); c[0] as u32 * 54 + c[1] as u32 * 183 + c[2] as u32 * 19 }
 
+/// The files with the user's work that go along with a photo, and where they go. The .xmp without the ending of the photo belongs to the RAW file.
+pub fn work_files(p: &Path, to: &Path) -> Vec<(PathBuf, PathBuf)> { let l = crate::meta::sidecars(p); let raw = crate::decode::is_raw(p); l.into_iter().zip(crate::meta::sidecars(to)).enumerate().filter(|(i, (s, _))| (raw || *i > 0) && s.exists()).map(|x| x.1).collect() }
+/// A free name in another folder: also the names of the files with the work must be free, or the work would stay behind.
+pub fn free_with_work(p: &Path, d: &Path) -> PathBuf { let n = d.join(p.file_name().unwrap_or_default()); let (s, e) = (n.file_stem().unwrap_or_default().to_string_lossy().into_owned(), n.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default()); (1..).map(|i| if i == 1 { n.clone() } else { n.with_file_name(format!("{s} ({i}){e}")) }).find(|q| !q.exists() && work_files(p, q).iter().all(|x| !x.1.exists())).unwrap() }
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,4 +219,5 @@ mod tests {
         assert!(rename(&[(p("a.nef"), p("c.nef"))]).is_err()); assert!(p("a.nef").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
+    #[test] fn work_goes_along_when_old_files_are_there() { let d = std::env::temp_dir().join(format!("pes-move-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); let to = d.join("to"); std::fs::create_dir_all(&to).unwrap(); let p = d.join("a.nef"); for n in ["a.nef", "a.nef.develop", "to/a.nef.develop"] { std::fs::write(d.join(n), n).unwrap(); } let q = free_with_work(&p, &to); assert_eq!(q, to.join("a (2).nef")); assert_eq!(work_files(&p, &q), vec![(d.join("a.nef.develop"), to.join("a (2).nef.develop"))]); std::fs::remove_file(to.join("a.nef.develop")).unwrap(); assert_eq!(free_with_work(&p, &to), to.join("a.nef")); let _ = std::fs::remove_dir_all(&d); }
 }

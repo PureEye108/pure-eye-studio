@@ -129,12 +129,25 @@ pub struct Saved { pub app: String, pub now: usize, pub versions: Vec<(String, S
 pub fn sidecar(p: &std::path::Path) -> std::path::PathBuf { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".develop"); p.with_file_name(n) }
 /// Where the work is kept when the folder of the photo cannot be written (a card, a read-only disk).
 fn second(p: &std::path::Path) -> std::path::PathBuf { use sha2::Digest; let h = sha2::Sha256::digest(p.to_string_lossy().as_bytes()); crate::store::data_dir().join("develop").join(format!("{}.develop", h.iter().take(12).map(|b| format!("{b:02x}")).collect::<String>())) }
-pub fn load(p: &std::path::Path) -> Option<Saved> { [sidecar(p), second(p)].iter().find_map(|f| { let s: Saved = serde_json::from_slice(&std::fs::read(f).ok()?).ok()?; (!s.versions.is_empty() && s.now < s.versions.len()).then_some(s) }) }
+/// What is known about the work on a photo. "Not readable" is never the same as "no work": a newer version of the program, a damaged file, a file that is locked or a network drive that is away.
+pub enum Work { None, Here(Saved), Unreadable(String) }
+fn read_one(f: &std::path::Path) -> Work {
+    let d = match std::fs::read(f) { Ok(d) => d, Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Work::None, Err(e) => return Work::Unreadable(e.to_string()) };
+    match serde_json::from_slice::<Saved>(&d) { Ok(s) if !s.versions.is_empty() && s.now < s.versions.len() => Work::Here(s), Ok(_) => Work::Unreadable("empty".into()), Err(e) => Work::Unreadable(e.to_string()) }
+}
+pub fn work(p: &std::path::Path) -> Work { match read_one(&sidecar(p)) { Work::None => read_one(&second(p)), w => w } }
+pub fn load(p: &std::path::Path) -> Option<Saved> { match work(p) { Work::Here(s) => Some(s), _ => None } }
+/// For everything that writes a finished photo or new settings: no work is fine, work that cannot be read is an error.
+pub fn load_sure(p: &std::path::Path) -> Result<Option<Saved>, String> { match work(p) { Work::None => Ok(None), Work::Here(s) => Ok(Some(s)), Work::Unreadable(e) => { crate::store::log(&format!("{}: settings not readable: {e}", p.display())); Err(crate::lang::t("The saved edits of this photo cannot be read (damaged, or made by a newer version). Nothing was changed.").into()) } } }
+/// Work that cannot be read is put aside under another name before something new is written there.
+fn put_aside(f: &std::path::Path) -> Result<(), String> { if !matches!(read_one(f), Work::Unreadable(_)) { return Ok(()); } let mut n = f.file_name().unwrap_or_default().to_os_string(); n.push(".old"); let to = crate::save::free_name(&f.with_file_name(n)); std::fs::rename(f, &to).map_err(|e| e.to_string())?; crate::store::log(&format!("kept as {}", to.display())); Ok(()) }
 pub fn save(p: &std::path::Path, s: &Saved) -> Result<(), String> {
-    let plain = s.versions.len() == 1 && s.versions[0].1 == Settings::default(); let d = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?;
-    if plain { for f in [sidecar(p), second(p)] { if f.exists() { let _ = std::fs::remove_file(f); } } return Ok(()); }
-    if crate::meta::replace_file(&sidecar(p), &d, false).is_ok() { return Ok(()); }
-    let f = second(p); std::fs::create_dir_all(f.parent().unwrap()).map_err(|e| e.to_string())?; crate::meta::replace_file(&f, &d, false)
+    let plain = s.versions.len() == 1 && s.versions[0].1 == Settings::default(); let d = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?; let (a, b) = (sidecar(p), second(p)); put_aside(&a)?; put_aside(&b)?;
+    if plain { for f in [a, b] { if f.exists() { let _ = std::fs::remove_file(f); } } return Ok(()); }
+    if crate::meta::replace_file(&a, &d, false).is_ok() { let _ = std::fs::remove_file(&b); return Ok(()); }
+    // the folder cannot be written: an older file there would hide the new one
+    if a.exists() { return Err(crate::lang::t("the file with the settings is write-protected").into()); }
+    std::fs::create_dir_all(b.parent().unwrap()).map_err(|e| e.to_string())?; crate::meta::replace_file(&b, &d, false)
 }
 
 #[cfg(test)] mod tests {
@@ -147,4 +160,12 @@ pub fn save(p: &std::path::Path, s: &Saved) -> Result<(), String> {
     }
     #[test] fn strength() { let mut s = Settings::default(); s.adj.exposure = 1.0; s.hsl[2][1] = 40.0; assert_eq!(s.at_strength(0.0).adj.exposure, 0.0); assert_eq!(s.at_strength(2.0).hsl[2][1], 80.0); assert_eq!(s.at_strength(1.0), s); }
     #[test] fn only_chosen_groups() { let mut a = Settings::default(); let mut b = Settings::default(); b.adj.exposure = 1.0; b.adj.temp = 9.0; b.angle = 3.0; a.take(&b, &[true, false, false, false, false, false, false, false, false]); assert_eq!((a.adj.exposure, a.adj.temp, a.angle), (1.0, 0.0, 0.0)); a.take(&b, &[true; 9]); assert_eq!(a, b); }
+    #[test] fn work_that_cannot_be_read_is_never_lost() {
+        let d = std::env::temp_dir().join(format!("pes-safe-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); let p = d.join("a.nef"); let f = sidecar(&p);
+        let new = r#"{"app":"Pure Eye Studio 9","now":0,"versions":[["",{"masks":[{"name":"x","on":true,"invert":false,"amount":100.0,"edges":true,"parts":[{"kind":"FromTheFuture","join":"Add","invert":false}],"adj":{}}]}]]}"#;
+        assert!(matches!(work(&p), Work::None) && load_sure(&p).unwrap().is_none());
+        for bad in [new, "", "{\"app\":"] { std::fs::write(&f, bad).unwrap(); assert!(matches!(work(&p), Work::Unreadable(_)), "{bad}"); assert!(load_sure(&p).is_err()); let mut s = Settings::default(); s.adj.exposure = 1.0; save(&p, &Saved { app: "t".into(), now: 0, versions: vec![(String::new(), s)] }).unwrap(); assert_eq!(load(&p).unwrap().versions[0].1.adj.exposure, 1.0); let kept: Vec<String> = std::fs::read_dir(&d).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".old")).map(|e| std::fs::read_to_string(e.path()).unwrap()).collect(); assert!(kept.iter().any(|k| k == bad)); }
+        // also when the new settings are "nothing"
+        std::fs::write(&f, new).unwrap(); save(&p, &Saved { app: "t".into(), now: 0, versions: vec![(String::new(), Settings::default())] }).unwrap(); assert!(!f.exists()); assert_eq!(std::fs::read_dir(&d).unwrap().count(), 4); let _ = std::fs::remove_dir_all(&d);
+    }
 }

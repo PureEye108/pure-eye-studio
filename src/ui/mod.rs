@@ -65,7 +65,7 @@ pub struct App {
     pub mode: Mode, pub views: view::Views, pub cam: view::Cam, pub full: full::State, pub compare: Vec<PathBuf>, pub focus: usize, came_from: Mode, pub scroll_to: bool, pub tree_to: bool, cols: usize,
     pub edit: Option<edit::Editor>, pub dlg: Option<dialogs::Dialog>, pub toasts: Vec<(String, bool, Instant)>, pub busy: Option<(String, Arc<batch::Progress>)>, /// a card that was just put in, and the one that came last
     pub card: Option<(PathBuf, String)>, pub newest: Option<PathBuf>,
-    writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
+    writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, warned_close: bool, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
     #[cfg(windows)] hwnd: isize, last_seen: Option<PathBuf>, fwd: Vec<PathBuf>, pub covers: HashMap<PathBuf, layout::Cover>, cover_busy: usize, wall: Vec<egui::Rect>, drag: Option<Vec<PathBuf>>, pulled: Option<PathBuf>, drop_to: Option<layout::Drop>, own: HashMap<String, usize>, seed: u64, clip: Option<(Vec<PathBuf>, bool)>, v_was: bool,
     /// comparing: one picture zoomed (times) and moved by itself
     alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose,
@@ -107,7 +107,7 @@ impl App {
             saved: serde_json::to_string(&cfg).unwrap_or_default(), cfg, work, rx, dir: None, list_id: 0, loading: false, dir_error: None, focus_on: None, files: vec![], index: HashMap::new(), shown: vec![], cur: 0, sel: BTreeSet::new(), anchor: 0, filter: Filter::default(), stale: false, last_sort: Instant::now(),
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
-            edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, undo_name: vec![],
+            edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: false, undo_name: vec![],
             #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), retouch: None, choose: Default::default(),
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
@@ -267,8 +267,8 @@ impl App {
                 if pr.stop.load(std::sync::atomic::Ordering::SeqCst) { break; }
                 let one = |p: &Path, to: &Path| -> std::io::Result<()> { if mv && std::fs::rename(p, to).is_ok() { return Ok(()); } let n = std::fs::copy(p, to)?; if n != std::fs::metadata(p)?.len() { let _ = std::fs::remove_file(to); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(p).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(to).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(p)?; } Ok(()) };
                 if p.parent() == Some(&d) && mv { continue; }
-                let to = save::free_name(&d.join(p.file_name().unwrap_or_default()));
-                match one(&p, &to) { Ok(()) => { for (s, q) in meta::sidecars(&p).into_iter().zip(meta::sidecars(&to)) { if s.exists() && !q.exists() && (decode::is_raw(&p) || s != meta::sidecars(&p)[0]) { let _ = one(&s, &q); } } if mv { st.file_moved(&p, &to); } ok.push(p) } Err(e) => bad.push(format!("{}: {e}", p.display())) }
+                let to = batch::free_with_work(&p, &d);
+                match one(&p, &to) { Ok(()) => { for (s, q) in batch::work_files(&p, &to) { if let Err(e) = one(&s, &q) { bad.push(format!("{}: {e}", s.display())); } } if mv { st.file_moved(&p, &to); } ok.push(p) } Err(e) => bad.push(format!("{}: {e}", p.display())) }
                 pr.done.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             }
             (ok, bad, d)
@@ -592,6 +592,8 @@ impl eframe::App for App {
         if ctx.input(|i| i.viewport().close_requested()) && !self.close_after {
             if self.edit.as_ref().is_some_and(|e| e.dirty()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.dlg = Some(dialogs::Dialog::Unsaved(true)); }
             else if self.film.as_ref().is_some_and(|f| f.making().is_some()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.make_film(vec![]); self.say(t("A film is still being made. Stop it first, or wait.")); return; }
+            // layers that cannot be saved (disk full): the window stays open once, so that they can be exported
+            else if !self.keep_retouch(true) && !std::mem::replace(&mut self.warned_close, true) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.fail(t("The window stays open because your layers could not be saved. Close it again to leave without them.")); return; }
             else if self.writing > 0 || self.busy.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("One moment: files are still being written.")); }
         }
         // and if the window library itself hangs while closing
