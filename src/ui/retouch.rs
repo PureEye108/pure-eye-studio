@@ -32,7 +32,7 @@ fn tools() -> [(Tool, &'static str, &'static str, &'static str); 22] { use Brush
 
 impl App {
     /// Opens the present photo in the detail editor, as it was developed.
-    pub fn start_retouch(&mut self) {
+    pub fn start_retouch(&mut self) { if crate::store::VIEWER { return; }
         if self.mode != Mode::Develop && self.no_video() { return; }
         let p = if self.mode == Mode::Develop { self.raw.ed.as_ref().and_then(|e| e.path.clone()).or_else(|| self.current()) } else { self.targets().first().cloned() }; let Some(p) = p else { return }; if let Some(i) = self.shown.iter().position(|i| self.files[*i].path == p) { self.cur = i; } if self.mode == Mode::Develop { if let Some(e) = &mut self.raw.ed { e.close(); } }
         if self.craft_first(&p) { return; } if self.retouch.as_ref().is_some_and(|r| r.path == p && r.doc.is_some() && r.raw == edited::stamp(&p)) { self.set_mode(Mode::Retouch); return; } if !self.keep_retouch(true) { self.set_mode(Mode::Retouch); return; } let clip = self.retouch.take().and_then(|r| r.clip); let mut r = Retouch::new(&p, clip); r.first = self.thumb(&p); self.retouch = Some(Box::new(r)); self.set_mode(Mode::Retouch); let dev = self.cfg.develop; let q = p.clone();

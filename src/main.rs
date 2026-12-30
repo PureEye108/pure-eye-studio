@@ -71,7 +71,7 @@ fn cli(a: &[String]) -> Result<(), String> {
     if let Some(n) = opt("--rate").and_then(|n| n.parse().ok()) { for f in &files { let i = meta::read(f); meta::write_rating(f, n, i.label, true)?; println!("{}: {}", Path::new(f).display(), meta::read(f).rating); } return Ok(()); }
     if a.iter().any(|x| x == "--register" || x == "--unregister") { return sys::associate(a.iter().any(|x| x == "--register")); }
     #[cfg(windows)] if a.iter().any(|x| x == "--crash") { unsafe { std::ptr::read_volatile(8 as *const u32) }; }
-    if a.iter().any(|x| x == "--version") { println!("Pure Eye Studio {}", env!("CARGO_PKG_VERSION")); return Ok(()); }
+    if a.iter().any(|x| x == "--version") { println!("{} {}", crate::store::NAME, env!("CARGO_PKG_VERSION")); return Ok(()); }
     Err("Use: pure-eye-studio [FILE or FOLDER] | --check FILES | --convert FOLDER [--size N] [--format jpg] [--develop] FILES | --rate STARS FILES".into())
 }
 /// A crash inside a library (not a Rust error) writes its place into log.txt before Windows closes the program.
@@ -94,6 +94,6 @@ fn main() {
         store::log(&e);
         // some computers have no OpenGL (virtual machines, Windows on ARM): try again with Direct3D
         #[cfg(windows)] if std::env::var_os("PVAI_D3D").is_none() { if let Ok(x) = std::env::current_exe() { if std::process::Command::new(x).args(&a).env("PVAI_D3D", "1").spawn().is_ok() { return; } } }
-        rfd::MessageDialog::new().set_title("Pure Eye Studio").set_description(format!("The window could not open.\n{e}")).show(); std::process::exit(1);
+        rfd::MessageDialog::new().set_title(crate::store::NAME).set_description(format!("The window could not open.\n{e}")).show(); std::process::exit(1);
     }
 }

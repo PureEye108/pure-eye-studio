@@ -59,7 +59,7 @@ pub fn errors(c: &mut Cfg) {
     put(&json!({"v": 1, "id": c.id, "app": concat!("raw ", env!("CARGO_PKG_VERSION")), "kind": "error", "system": system(), "lines": l}));
 }
 /// What kind of computer it is, in words. Nothing that says who the user is.
-fn computer() -> String { let card = crate::brain::card().map(|c| format!("{} ({} MB)", c.1, c.2)).unwrap_or_else(|| "-".into()); format!("Pure Eye Studio {}; {}; {} cores; {:.0} GB memory; card: {card}; AI: {}; language: {}", env!("CARGO_PKG_VERSION"), version(), std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0), crate::brain::memory(), if store::simple() { "off" } else { "on" }, crate::lang::english_name()) }
+fn computer() -> String { let card = crate::brain::card().map(|c| format!("{} ({} MB)", c.1, c.2)).unwrap_or_else(|| "-".into()); format!("{} {}; {}; {} cores; {:.0} GB memory; card: {card}; AI: {}; language: {}", crate::store::NAME, env!("CARGO_PKG_VERSION"), version(), std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0), crate::brain::memory(), if store::simple() { "off" } else { "on" }, crate::lang::english_name()) }
 fn version() -> String { #[cfg(windows)] { let mut c = crate::film::util::quiet(std::process::Command::new("cmd")); if let Ok(o) = c.args(["/c", "ver"]).output() { let s = String::from_utf8_lossy(&o.stdout).trim().to_string(); if !s.is_empty() { return s; } } } system() }
 /// The computer and the newest part of the log, not larger than the server takes: 20 pieces of 600 letters.
 pub fn log_text() -> Vec<String> {

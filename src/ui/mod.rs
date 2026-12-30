@@ -79,15 +79,15 @@ pub struct App {
 }
 
 pub fn run(start: Option<PathBuf>) -> Result<(), String> {
-    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../assets/icon.png")).map_err(|e| e.to_string())?;
+    let icon = eframe::icon_data::from_png_bytes(if store::VIEWER { &include_bytes!("../../assets/viewer.png")[..] } else { include_bytes!("../../assets/icon.png") }).map_err(|e| e.to_string())?;
     let d3d = std::env::var_os("PVAI_D3D").is_some();
     let o = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("Pure Eye Studio").with_app_id("pure-eye-studio").with_inner_size([1360.0, 860.0]).with_min_inner_size([920.0, 520.0]).with_icon(icon).with_drag_and_drop(true),
+        viewport: egui::ViewportBuilder::default().with_title(store::NAME).with_app_id(store::LOW).with_inner_size([1360.0, 860.0]).with_min_inner_size([920.0, 520.0]).with_icon(icon).with_drag_and_drop(true),
         #[cfg(windows)] renderer: if d3d { eframe::Renderer::Wgpu } else { eframe::Renderer::Glow },
         persist_window: true, persistence_path: None, ..Default::default()
     };
     let _ = d3d;
-    eframe::run_native("Pure Eye Studio", o, Box::new(move |c| { let mut a = App::new(&c.egui_ctx, start); #[cfg(windows)] { use raw_window_handle::{HasWindowHandle, RawWindowHandle}; if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) { a.hwnd = h.hwnd.get(); } } a.frame = 0; Ok(Box::new(a)) })).map_err(|e| e.to_string())
+    eframe::run_native(store::NAME, o, Box::new(move |c| { let mut a = App::new(&c.egui_ctx, start); #[cfg(windows)] { use raw_window_handle::{HasWindowHandle, RawWindowHandle}; if let Ok(RawWindowHandle::Win32(h)) = c.window_handle().map(|h| h.as_raw()) { a.hwnd = h.hwnd.get(); } } a.frame = 0; Ok(Box::new(a)) })).map_err(|e| e.to_string())
 }
 
 /// A number for the mixed order that looks random but stays the same for a name.
@@ -103,6 +103,7 @@ impl App {
         let mut cfg = cfg; if std::env::var_os("PVAI_SIMPLE").is_some() { cfg.simple = true; cfg.kind_asked = true; }
         // whoever used the program before this question existed has the whole program
         if cfg.asked && !cfg.kind_asked { cfg.kind_asked = true; } if !crate::brain::there() && !crate::brain::joining() { cfg.simple = true; }
+        if store::VIEWER { cfg.simple = !crate::brain::there(); cfg.kind_asked = true; cfg.ai_choice = true; cfg.level = 1; cfg.level_asked = true; cfg.guided = true; cfg.report.asked = true; cfg.report.errors = false; cfg.report.names = false; cfg.ai_shown = true; cfg.ai.shown = false; }
         store::set_simple(cfg.simple);
         lang::set(cfg.lang); style::fonts(ctx); style::apply(ctx, cfg.theme, cfg.scale);
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -359,7 +360,7 @@ impl App {
         if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::Delete)) || k(Key::Delete) { let v = self.targets(); if !v.is_empty() { if self.cfg.ask_delete { self.dlg = Some(dialogs::Dialog::Delete(v)); } else { self.delete(v); } } }
         if self.mode != Mode::Slides {
             if k(Key::L) { self.turn(8); } if k(Key::R) { self.turn(6); }
-            if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::E)) { self.start_edit(); } if k(Key::E) || k(Key::V) { self.start_raw(); return; } if k(Key::F4) { self.start_retouch(); return; } if k(Key::F3) { self.start_choose(); return; }
+            if ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::E)) { self.start_edit(); } if !store::VIEWER { if k(Key::E) || k(Key::V) { self.start_raw(); return; } if k(Key::F4) { self.start_retouch(); return; } if k(Key::F3) { self.start_choose(); return; } }
             if k(Key::S) { self.start_slides(); }
             if ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::I)) || ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::Enter)) { self.file_properties(); }
             if k(Key::I) { self.cfg.facts = !self.cfg.facts; } if c(Key::H) { self.cfg.hist = !self.cfg.hist; }

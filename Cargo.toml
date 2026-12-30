@@ -5,6 +5,10 @@ edition = "2021"
 description = "Shows many photos quickly and develops RAW photos, with an AI on your own computer"
 license = "MIT"
 
+[features]
+# the small sister program "Pure Eye Viewer": looks at photos and names birds; no chat, no editor
+viewer = []
+
 [dependencies]
 libm = "0.2"
 eframe = { version = "0.32", default-features = false, features = ["glow", "default_fonts"] }

@@ -1,7 +1,7 @@
 //! Shortcuts to the program: in the Start menu (so that the Windows search finds it) and on the desktop. Only for this user, nothing else is installed.
 use std::path::PathBuf;
 /// 0 Start menu, 1 desktop
-#[cfg(windows)] const NAME: &str = "Pure Eye Studio.lnk";
+#[cfg(windows)] const NAME: &str = if crate::store::VIEWER { "Pure Eye Viewer.lnk" } else { "Pure Eye Studio.lnk" };
 /// Shortcuts make sense: Windows, and not the version of the Store, which has its own.
 pub fn able() -> bool { cfg!(windows) && !std::env::current_exe().map(|p| p.to_string_lossy().contains("WindowsApps")).unwrap_or(true) }
 #[cfg(windows)] pub fn place(desktop: bool) -> Option<PathBuf> {

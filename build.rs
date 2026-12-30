@@ -47,9 +47,9 @@ fn main() {
     println!("cargo:rerun-if-changed=assets");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut r = winresource::WindowsResource::new();
-        r.set("ProductName", "Pure Eye Studio").set("FileDescription", "Pure Eye Studio");
+        let n = if std::env::var_os("CARGO_FEATURE_VIEWER").is_some() { "Pure Eye Viewer" } else { "Pure Eye Studio" }; r.set("ProductName", n).set("FileDescription", n);
         if Path::new("assets/icon.ico").exists() {
-            r.set_icon("assets/icon.ico");
+            r.set_icon(if std::env::var_os("CARGO_FEATURE_VIEWER").is_some() { "assets/viewer.ico" } else { "assets/icon.ico" });
         }
         let _ = r.compile();
     }

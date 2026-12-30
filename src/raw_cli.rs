@@ -6,7 +6,7 @@ pub fn run(a: &[String]) -> Result<(), String> {
     let opt = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned(); let has = |k: &str| a.iter().any(|x| x == k);
     let with = ["--look", "--export", "--format", "--long", "--quality", "--wish", "--preset", "--space", "--selftest", "--mark", "--limit", "--wish-ai", "--sheet", "--only", "--net", "--set"]; let mut files: Vec<PathBuf> = vec![]; let mut skip = false;
     for x in a { if skip { skip = false; continue; } if with.contains(&x.as_str()) { skip = true; } else if !x.starts_with("--") { let p = PathBuf::from(x); if p.is_dir() { let mut v: Vec<PathBuf> = std::fs::read_dir(&p).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(|p| crate::decode::is_picture(p)).collect(); v.sort(); files.extend(v); } else { files.push(p); } } }
-    if has("--version") { println!("Pure Eye Studio {}", env!("CARGO_PKG_VERSION")); return Ok(()); }
+    if has("--version") { println!("{} {}", crate::store::NAME, env!("CARGO_PKG_VERSION")); return Ok(()); }
     if let Some(o) = opt("--selftest") { return selftest(Path::new(&o), &files); }
     // small pictures of many stages, to look at
     if let Some(o) = opt("--look") { let o = PathBuf::from(o); std::fs::create_dir_all(&o).map_err(|e| e.to_string())?; for f in &files { let n = f.file_stem().unwrap().to_string_lossy().into_owned(); let t = Instant::now(); let mut d = Doc::open(f)?; println!("{n}: {}x{} open {} ms, wb {:?}, learned {}, noise {:.4}, fringe {:?}", d.photo.w(), d.photo.h(), t.elapsed().as_millis(), d.photo.shot_wb, d.maps.look.learned, d.maps.noise, d.maps.fringe);
@@ -47,7 +47,7 @@ fn around(files: &[PathBuf], round: usize) -> Vec<(String, Result<String, String
 }
 fn sum_of(d: &[u8]) -> Vec<u8> { use sha2::Digest; sha2::Sha256::digest(d).to_vec() }
 fn selftest(report: &Path, files: &[PathBuf]) -> Result<(), String> {
-    let mut log = format!("Pure Eye Studio {}, {} photos, {} threads\r\n", env!("CARGO_PKG_VERSION"), files.len(), rayon::current_num_threads()); let out = report.with_extension("pictures"); let mut bad = 0; let mut first: Vec<String> = vec![]; let before: Vec<String> = files.iter().map(|f| sum(f).unwrap_or_default()).collect(); let save = |l: &str| { let _ = std::fs::write(report, l); };
+    let mut log = format!("{} {}, {} photos, {} threads\r\n", crate::store::NAME, env!("CARGO_PKG_VERSION"), files.len(), rayon::current_num_threads()); let out = report.with_extension("pictures"); let mut bad = 0; let mut first: Vec<String> = vec![]; let before: Vec<String> = files.iter().map(|f| sum(f).unwrap_or_default()).collect(); let save = |l: &str| { let _ = std::fs::write(report, l); };
     for round in 1..=3 { let mut now = vec![]; for (n, f) in files.iter().enumerate() {
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(String, String), String> {
             let t0 = Instant::now(); let mut d = Doc::open(f)?; let open = t0.elapsed().as_millis(); let s = Settings::default(); let ms = |t: Instant| t.elapsed().as_millis(); let mut hash = String::new(); let mut add = |p: &[u8]| { use sha2::Digest; hash += &sha2::Sha256::digest(p).iter().take(3).map(|b| format!("{b:02x}")).collect::<String>(); };

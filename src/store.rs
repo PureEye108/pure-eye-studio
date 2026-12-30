@@ -5,14 +5,20 @@ use std::{collections::HashSet, path::{Path, PathBuf}, sync::Mutex};
 
 /// When the old folder cannot be moved (a program has it open), the files in it are copied; larger folders such as the AI stay.
 fn copy_small(a: &std::path::Path, b: &std::path::Path) -> std::io::Result<()> { std::fs::create_dir_all(b)?; for f in std::fs::read_dir(a)?.flatten() { if f.path().is_file() { std::fs::copy(f.path(), b.join(f.file_name()))?; } } Ok(()) }
+/// The small sister program: it looks at photos and names birds. No chat, no RAW editor, no layers, no films.
+pub const VIEWER: bool = cfg!(feature = "viewer");
+pub const NAME: &str = if VIEWER { "Pure Eye Viewer" } else { "Pure Eye Studio" };
+/// The name without spaces, for the system.
+pub const ID: &str = if VIEWER { "PureEyeViewer" } else { "PureEyeStudio" };
+pub const LOW: &str = if VIEWER { "pure-eye-viewer" } else { "pure-eye-studio" };
 /// Where the app keeps its own files. A folder "data" beside the program makes it portable.
 pub fn data_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("PVAI_DATA") { return d.into(); }
     if let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("data"))) { if d.is_dir() { return d; } }
     let h = |k: &str| std::env::var_os(k).map(PathBuf::from);
-    let d = if cfg!(windows) { h("LOCALAPPDATA").map(|d| d.join("Pure Eye Studio")) } else if cfg!(target_os = "macos") { h("HOME").map(|d| d.join("Library/Application Support/Pure Eye Studio")) } else { h("XDG_DATA_HOME").or_else(|| h("HOME").map(|d| d.join(".local/share"))).map(|d| d.join("pure-eye-studio")) };
+    let d = if cfg!(windows) { h("LOCALAPPDATA").map(|d| d.join(NAME)) } else if cfg!(target_os = "macos") { h("HOME").map(|d| d.join("Library/Application Support").join(NAME)) } else { h("XDG_DATA_HOME").or_else(|| h("HOME").map(|d| d.join(".local/share"))).map(|d| d.join(LOW)) };
     if let Some(d) = &d { // until 1.2.0 the program was called Pure Raw: its settings, names and AI move with it
-        static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| if !d.exists() { let o = d.with_file_name(if cfg!(any(windows, target_os = "macos")) { "Pure Raw" } else { "pure-raw" }); if o.is_dir() && std::fs::rename(&o, d).is_err() { let _ = copy_small(&o, d); } }); }
+        static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| if !VIEWER && !d.exists() { let o = d.with_file_name(if cfg!(any(windows, target_os = "macos")) { "Pure Raw" } else { "pure-raw" }); if o.is_dir() && std::fs::rename(&o, d).is_err() { let _ = copy_small(&o, d); } }); }
     d.unwrap_or_else(std::env::temp_dir)
 }
 static SIMPLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

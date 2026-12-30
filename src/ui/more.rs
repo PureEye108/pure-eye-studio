@@ -51,7 +51,7 @@ impl App {
         match d {
             More::Welcome => {
                 let high = high + 60.0; ui.set_max_height(high); ScrollArea::vertical().max_height((high - 60.0).max(140.0)).auto_shrink([false, true]).show(ui, |ui| ui.vertical_centered(|ui| {
-                    let tall = high > 480.0; ui.add_space(4.0); if tall { logo(ui, 80.0); ui.label(style::bold("Pure Eye Studio").size(24.0)); ui.add_space(6.0); }
+                    let tall = high > 480.0; ui.add_space(4.0); if tall { logo(ui, 80.0); ui.label(style::bold(crate::store::NAME).size(24.0)); ui.add_space(6.0); }
                     ui.label(RichText::new(format!("{}   Choose your language   ·   Chọn ngôn ngữ", ic::TRANSLATE)).size(16.0)); ui.add_space(8.0);
                     let mut pick = |ui: &mut egui::Ui, i: usize, big: bool| { let on = self.cfg.lang == i; let s = if big { vec2(200.0, 58.0) } else { vec2(126.0, 34.0) }; let x = style::bold(lang::LIST[i][1]).size(if big { 19.0 } else { 14.0 }); let b = if on { egui::Button::new(x.color(egui::Color32::WHITE)).fill(style::accent(ui)) } else { egui::Button::new(x) }; if ui.add_sized(s, b).clicked() { self.speak(ui.ctx(), i); } };
                     ui.horizontal(|ui| { ui.add_space((ui.available_width() - 408.0) / 2.0); pick(ui, 1, true); pick(ui, 0, true); });
@@ -70,7 +70,7 @@ impl App {
                     if ui.add_sized(vec2(200.0, 42.0), egui::Button::new(style::bold(t("Start")).color(egui::Color32::WHITE)).fill(style::accent(ui))).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) { keep = false; }
                     ui.add_space(4.0);
                 });
-                if !keep || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.cfg.asked = true; if !crate::brain::there() && !crate::brain::joining() { self.set_kind(false); } else if !self.cfg.kind_asked { self.dlg = Some(super::dialogs::Dialog::More(More::Kind)); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100)); }
+                if !keep || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.cfg.asked = true; if crate::store::VIEWER { if crate::link::able() { for d in [false, true] { if !crate::link::there(d) { let _ = crate::link::set(d, true); } } } } else if !crate::brain::there() && !crate::brain::joining() { self.set_kind(false); } else if !self.cfg.kind_asked { self.dlg = Some(super::dialogs::Dialog::More(More::Kind)); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100)); }
             }
             More::City(q, h) => return self.new_city(ui, q, h),
             More::Place(k) => return self.place_window(ui, k, high),
@@ -112,8 +112,8 @@ impl App {
             }
             More::About => {
                 ScrollArea::vertical().max_height((high - 60.0).max(200.0)).auto_shrink([false, true]).show(ui, |ui| {
-                    ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold("Pure Eye Studio").size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
-                    ui.add_space(8.0); ui.add(egui::Label::new(t("A quick photo viewer and RAW editor in five steps: look, choose the sharp ones, develop, edit details with layers, and see them on the map. With names of birds, noise removal and an AI helper on your own computer.")).wrap());
+                    ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold(crate::store::NAME).size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
+                    ui.add_space(8.0); ui.add(egui::Label::new(if crate::store::VIEWER { t("A small, quick viewer for photos, RAW files and videos. It names birds without the internet. For developing RAW files and editing details take its big sister, Pure Eye Studio.") } else { t("A quick photo viewer and RAW editor in five steps: look, choose the sharp ones, develop, edit details with layers, and see them on the map. With names of birds, noise removal and an AI helper on your own computer.") }).wrap());
                     ui.separator(); ui.label(style::bold(t("Who made it")).size(16.0));
                     ui.label(style::bold("Phùng Quang Hưng")); ui.label(t("Wildlife and documentary photographer in Da Nang, Vietnam")); ui.add_space(4.0);
                     link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::GITHUB_LOGO, "github.com/PureEye108/pure-eye-studio", "https://github.com/PureEye108/pure-eye-studio"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");

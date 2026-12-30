@@ -13,7 +13,7 @@ pub struct Cfg { pub likes: Likes, pub export: export::Options }
 
 impl App {
     /// Opens the photo that is looked at (or the first chosen one) in the RAW editor.
-    pub fn start_raw(&mut self) {
+    pub fn start_raw(&mut self) { if crate::store::VIEWER { return; }
         if self.no_video() { return; }
         let Some(p) = self.targets().first().cloned() else { return }; if let Some(i) = self.shown.iter().position(|i| self.files[*i].path == p) { self.cur = i; } let many = self.sel.len() > 1 && self.sel.contains(&p); if !many { self.sel = [p.clone()].into(); }
         if self.raw.ed.is_none() { self.raw.ed = Some(Editor::new(&self.work.ctx, self.cfg.raw.likes.clone())); } self.raw.dlg = None; self.set_mode(Mode::Develop); self.raw_open(&p); self.scroll_to = true;

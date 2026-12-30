@@ -158,7 +158,7 @@ impl App {
     pub fn picture_menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(250.0); ui.menu_button(format!("{}   {}", ic::STAR, t("Rating")), |ui| self.rating_menu(ui));
         if self.mode == Mode::Browse && item(ui, ic::ARROWS_OUT, t("Full screen"), "Enter") { self.set_mode(Mode::Full); } if item(ui, ic::COLUMNS, t("Compare"), "C") { self.start_compare(); }
-        if item(ui, ic::MAP_PIN, t("Place of the photo"), "P") { self.ask_place(); } if item(ui, ic::FILM_STRIP, t("Make a film"), "") { let v = self.film_targets(); self.make_film(v); }
+        if item(ui, ic::MAP_PIN, t("Place of the photo"), "P") { self.ask_place(); } if !crate::store::VIEWER && item(ui, ic::FILM_STRIP, t("Make a film"), "") { let v = self.film_targets(); self.make_film(v); }
         ui.separator(); self.file_items(ui, true); ui.menu_button(format!("{}   {}", ic::SPARKLE, t("Create")), |ui| self.create_menu(ui)); ui.menu_button(format!("{}   {}", ic::WRENCH, t("Tools")), |ui| self.tools_menu(ui));
     }
 

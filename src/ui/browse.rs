@@ -33,7 +33,7 @@ impl App {
             let narrow = ui.available_width() < 1100.0; if narrow { ui.spacing_mut().item_spacing.x = 2.0; ui.spacing_mut().button_padding.x = 7.0; }
             if ui.button(if narrow { style::bold(ic::DOWNLOAD_SIMPLE) } else { style::bold(format!("{}  {}", ic::DOWNLOAD_SIMPLE, t("Import from camera"))) }).on_hover_text(format!("{} (Ctrl+Shift+I)", t("Import from camera"))).clicked() { self.start_import(); }
             if ui.add(egui::Button::new(if narrow { style::bold(ic::MAP_TRIFOLD) } else { style::bold(format!("{}  {}", ic::MAP_TRIFOLD, t("Map"))) })).on_hover_text(t("Photo map (M)")).clicked() { self.open_map(); }
-            if ui.add(egui::Button::new(if narrow { style::bold(ic::FILM_STRIP) } else { style::bold(format!("{}  {}", ic::FILM_STRIP, t("Films"))) })).on_hover_text(t("Make a film from your photos, with music and a travel map")).clicked() { let v = if self.film.is_some() && self.sel.len() < 2 { vec![] } else { self.film_targets() }; self.make_film(v); }
+            if !crate::store::VIEWER && ui.add(egui::Button::new(if narrow { style::bold(ic::FILM_STRIP) } else { style::bold(format!("{}  {}", ic::FILM_STRIP, t("Films"))) })).on_hover_text(t("Make a film from your photos, with music and a travel map")).clicked() { let v = if self.film.is_some() && self.sel.len() < 2 { vec![] } else { self.film_targets() }; self.make_film(v); }
             if !self.simple() && ui.add_enabled(!self.shown.is_empty(), egui::Button::new(if narrow { style::bold(ic::BIRD) } else { style::bold(format!("{}  {}", ic::BIRD, t("Bird name"))) })).on_hover_text(format!("{} (N)", t("Which bird is it? See the name or correct it"))).clicked() { self.ask_bird(false); }
             ui.menu_button(t("View"), |ui| {
                 ui.menu_button(format!("{}   {}", ic::LAYOUT, t("Layout")), |ui| self.layout_menu(ui));
@@ -71,7 +71,7 @@ impl App {
             ui.menu_button(t("Create"), |ui| self.create_menu(ui));
             ui.menu_button(t("Tools"), |ui| self.tools_menu(ui));
             ui.menu_button(t("Help"), |ui| {
-                if !self.simple() && item(ui, ic::ROBOT, t("Ask the AI helper"), "F8") { self.toggle_chat(); }
+                if !self.simple() && !crate::store::VIEWER && item(ui, ic::ROBOT, t("Ask the AI helper"), "F8") { self.toggle_chat(); }
                 if item(ui, ic::SIGNPOST, t("Quick start"), "") { self.dlg = Some(Dialog::More(More::Quick)); }
                 if item(ui, ic::KEYBOARD, t("Keys and help"), "F1") { self.dlg = Some(Dialog::Help); }
                 if item(ui, ic::BOOK_OPEN, t("Guide"), "") { match std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("GUIDE.txt"))).filter(|p| p.is_file()) { Some(p) => { let _ = sys::open(p.as_os_str()); } None => self.dlg = Some(Dialog::Help) } }
@@ -100,7 +100,7 @@ impl App {
         ui.separator();
         }
         ui.add_enabled_ui(one, |ui| {
-            if item(ui, ic::SLIDERS_HORIZONTAL, t("Develop RAW"), "E") { self.start_raw(); } if item(ui, ic::STACK, t("Detail editing"), "F4") { self.start_retouch(); } if item(ui, ic::PENCIL_SIMPLE, t("Write, draw, frame"), "Shift+E") { self.start_edit(); }
+            if !crate::store::VIEWER { if item(ui, ic::SLIDERS_HORIZONTAL, t("Develop RAW"), "E") { self.start_raw(); } if item(ui, ic::STACK, t("Detail editing"), "F4") { self.start_retouch(); } } if item(ui, ic::PENCIL_SIMPLE, t("Write, draw, frame"), "Shift+E") { self.start_edit(); }
             if item(ui, ic::HASH, t("Keywords"), "G") { self.edit_words(); } if !self.simple() && item(ui, ic::BIRD, t("Name of the bird or animal"), "N") { self.ask_bird(false); }
             if item(ui, ic::FLOPPY_DISK, t("Save as another format"), "") { self.dlg = Some(Dialog::convert(self.targets())); }
             ui.menu_button(format!("{}   {}", ic::ARROW_SQUARE_OUT, t("Open with")), |ui| { for (i, p) in self.programs().into_iter().enumerate() { if item(ui, ic::ARROW_SQUARE_OUT, &sys::program_name(&p), if i == 0 { "Ctrl+E" } else { "" }) { self.open_in(&p); } } if item(ui, ic::PLUS, t("Add a program"), "") { self.add_program(); } });
@@ -152,7 +152,7 @@ impl App {
         ui.label(style::bold(t("Hold the mouse button")).small()); for (n, s) in [(0, t("Whole screen moves to this place")), (1, t("Round magnifier")), (2, t("Square magnifier"))] { ui.radio_value(&mut self.cfg.lens, n, s); }
     }
     pub fn create_menu(&mut self, ui: &mut egui::Ui) {
-        if item(ui, ic::FILM_STRIP, t("Film with music and a travel map"), "") { let v = self.film_targets(); self.make_film(v); } ui.separator();
+        if !crate::store::VIEWER && item(ui, ic::FILM_STRIP, t("Film with music and a travel map"), "") { let v = self.film_targets(); self.make_film(v); } ui.separator();
         if item(ui, ic::GRID_FOUR, t("Contact sheet"), "") { self.dlg = Some(Dialog::Sheet(self.targets())); }
         if item(ui, ic::ROWS, t("Picture strip"), "") { self.dlg = Some(Dialog::Strip(self.targets(), false, 1200, 20)); }
         if item(ui, ic::FILE_PDF, t("PDF from pictures"), "") { self.dlg = Some(Dialog::Pdf(self.targets(), true, 2400)); }
@@ -191,7 +191,7 @@ impl App {
             let line = (0u8, "", "", "", 0u8);
             let l: Vec<(u8, &str, &str, &str, u8)> = vec![(1, ic::FOLDER_OPEN, t("Open"), "Ctrl+O", 1), (2, ic::DOWNLOAD_SIMPLE, t("Import"), t("Photos from a card or camera"), 1), (3, ic::USERS_THREE, t("Groups"), "U", 2), (4, ic::ARROWS_OUT, t("Full screen"), "Enter", 1), (5, ic::COLUMNS, t("Compare"), "C", 2), (6, ic::PLAY, t("Slide show"), "S", 3), (23, ic::MAP_PIN, t("Place"), t("Where was this photo taken? (P)"), 2), line,
                 (7, ic::BIRD, t("Bird or animal?"), t("Name of the bird or animal in this photo (N)"), 1), (19, ic::SEAL_CHECK, t("Check names"), t("Go through the photos of the folder whose name is not sure (Q)"), 1), (20, ic::NOTEBOOK, t("Bird list"), t("My bird list"), 2), (22, ic::ROBOT, t("Ask AI"), t("AI helper: ask anything (F8)"), 1), (21, ic::FOLDERS, t("By bird"), t("Folders by bird"), 3), (8, ic::STACK, t("Detail editing"), "F4", 2), (9, ic::ARROW_SQUARE_OUT, &n, &h, 2), (10, ic::ARROW_COUNTER_CLOCKWISE, t("Left"), "L", 4), (11, ic::ARROW_CLOCKWISE, t("Right"), "R", 4), line,
-                (12, ic::COPY, t("Copy"), "Ctrl+K", 1), (13, ic::COPY_SIMPLE, t("Group copy"), t("With RAW, JPEG, edited versions, stars and keywords (Ctrl+Shift+K)"), 1), (14, ic::FOLDER_SIMPLE_PLUS, t("Move"), "Ctrl+M", 3), (15, ic::TRASH, t("Delete"), "Del", 1), line, (16, ic::STACK, t("Convert"), t("Convert many pictures"), 5), (17, ic::TEXTBOX, t("Rename"), "F2", 5), (18, ic::GRID_FOUR, t("Sheet"), t("Contact sheet"), 6)].into_iter().filter(|x| !self.simple() || !(x.0 == 7 || (19..=22).contains(&x.0))).collect();
+                (12, ic::COPY, t("Copy"), "Ctrl+K", 1), (13, ic::COPY_SIMPLE, t("Group copy"), t("With RAW, JPEG, edited versions, stars and keywords (Ctrl+Shift+K)"), 1), (14, ic::FOLDER_SIMPLE_PLUS, t("Move"), "Ctrl+M", 3), (15, ic::TRASH, t("Delete"), "Del", 1), line, (16, ic::STACK, t("Convert"), t("Convert many pictures"), 5), (17, ic::TEXTBOX, t("Rename"), "F2", 5), (18, ic::GRID_FOUR, t("Sheet"), t("Contact sheet"), 6)].into_iter().filter(|x| !crate::store::VIEWER || !matches!(x.0, 8 | 22)).filter(|x| !self.simple() || !(x.0 == 7 || (19..=22).contains(&x.0))).collect();
             let wide = |ui: &egui::Ui, n: &str| ui.painter().layout_no_wrap(n.into(), FontId::proportional(12.0), Color32::WHITE).size().x.max(38.0) + 16.0;
             // what does not fit goes into the menu at the end, the least important first
             let room = ui.available_width() - 190.0; let mut top = 6u8;

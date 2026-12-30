@@ -143,22 +143,22 @@ pub fn taskbar_name() {
 pub fn associate(on: bool) -> Result<(), String> {
     #[cfg(windows)] {
         #[link(name = "shell32")] extern "system" { fn SHChangeNotify(e: i32, f: u32, a: *const u8, b: *const u8); }
-        const ID: &str = "Software\\Classes\\PureEyeStudio.Picture"; const CAP: &str = "Software\\PureEyeStudio\\Capabilities";
+        use crate::store::{ID as APP, NAME}; let (kind, id, cap) = (format!("{APP}.Picture"), format!("Software\\Classes\\{APP}.Picture"), format!("Software\\{APP}\\Capabilities"));
         let types: Vec<&str> = crate::decode::PLAIN.iter().chain(crate::decode::RAW).copied().collect();
         if on {
             let x = std::env::current_exe().map_err(|e| e.to_string())?.display().to_string();
-            reg::set(ID, "", "Pure Eye Studio")?; reg::set(&format!("{ID}\\DefaultIcon"), "", &format!("\"{x}\",0"))?; reg::set(&format!("{ID}\\shell\\open\\command"), "", &format!("\"{x}\" \"%1\""))?;
-            reg::set(CAP, "ApplicationName", "Pure Eye Studio")?; reg::set(CAP, "ApplicationDescription", "Photo viewer")?;
-            for t in types { reg::set(&format!("{CAP}\\FileAssociations"), &format!(".{t}"), "PureEyeStudio.Picture")?; reg::set(&format!("Software\\Classes\\.{t}\\OpenWithProgids"), "PureEyeStudio.Picture", "")?; }
-            reg::set("Software\\RegisteredApplications", "Pure Eye Studio", CAP)?;
-        } else { for t in types { reg::drop_value(&format!("Software\\Classes\\.{t}\\OpenWithProgids"), "PureEyeStudio.Picture"); } reg::drop_value("Software\\RegisteredApplications", "Pure Eye Studio"); reg::drop_tree("Software\\PureEyeStudio"); reg::drop_tree(ID); }
+            reg::set(&id, "", NAME)?; reg::set(&format!("{id}\\DefaultIcon"), "", &format!("\"{x}\",0"))?; reg::set(&format!("{id}\\shell\\open\\command"), "", &format!("\"{x}\" \"%1\""))?;
+            reg::set(&cap, "ApplicationName", NAME)?; reg::set(&cap, "ApplicationDescription", "Photo viewer")?;
+            for t in types { reg::set(&format!("{cap}\\FileAssociations"), &format!(".{t}"), &kind)?; reg::set(&format!("Software\\Classes\\.{t}\\OpenWithProgids"), &kind, "")?; }
+            reg::set("Software\\RegisteredApplications", NAME, &cap)?;
+        } else { for t in types { reg::drop_value(&format!("Software\\Classes\\.{t}\\OpenWithProgids"), &kind); } reg::drop_value("Software\\RegisteredApplications", NAME); reg::drop_tree(&format!("Software\\{APP}")); reg::drop_tree(&id); }
         // SAFETY: this only tells the desktop to read the file types again.
         unsafe { SHChangeNotify(0x0800_0000, 0, std::ptr::null(), std::ptr::null()); }
-        return if on { open("ms-settings:defaultapps?registeredAppUser=Pure%20Raw".as_ref()) } else { Ok(()) };
+        return if on { open(format!("ms-settings:defaultapps?registeredAppUser={}", NAME.replace(' ', "%20")).as_ref()) } else { Ok(()) };
     }
     #[cfg(target_os = "macos")] { let _ = on; return Err("Finder > Get Info > Open with".into()); }
     #[cfg(not(any(windows, target_os = "macos")))] {
-        let d = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))).ok_or("HOME")?.join("applications"); let f = d.join("pure-eye-studio.desktop"); let e = |x: std::io::Error| x.to_string();
+        let d = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))).ok_or("HOME")?.join("applications"); let f = d.join(format!("{}.desktop", crate::store::LOW)); let e = |x: std::io::Error| x.to_string();
         if !on { return std::fs::remove_file(f).map_err(e); }
         std::fs::create_dir_all(&d).map_err(e)?; let x = std::env::current_exe().map_err(e)?;
         std::fs::write(&f, format!("[Desktop Entry]\nType=Application\nName=Pure Eye Studio\nExec=\"{}\" %f\nIcon=pure-eye-studio\nCategories=Graphics;Viewer;\nMimeType=image/jpeg;image/png;image/gif;image/webp;image/tiff;image/bmp;image/heic;image/avif;image/jxl;image/svg+xml;image/x-nikon-nef;image/x-canon-cr2;image/x-canon-cr3;image/x-sony-arw;image/x-fuji-raf;image/x-adobe-dng;\n", x.display())).map_err(e)

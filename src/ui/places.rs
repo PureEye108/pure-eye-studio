@@ -155,7 +155,7 @@ impl App {
 
     // ---------- films ----------
     /// Opens the film part. With photos: they go into a new film, with the places that are known.
-    pub fn make_film(&mut self, v: Vec<PathBuf>) {
+    pub fn make_film(&mut self, v: Vec<PathBuf>) { if crate::store::VIEWER { return; }
         if self.mode == Mode::Edit { return; } place::shared(); film::lang::follow(crate::lang::code());
         let ctx = self.work.ctx.clone(); let f = self.film.get_or_insert_with(|| Box::new(film::ui::App::new(&ctx, None)));
         if !v.is_empty() { let k = v.iter().filter_map(|p| { let s = self.geo.all.get(p)?; let a = s.at?; Some((p.clone(), (a.0, a.1, s.city.clone()))) }).collect(); f.give(v, k); }

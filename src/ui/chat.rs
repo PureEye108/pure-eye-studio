@@ -29,7 +29,7 @@ impl Chat { pub fn this_pc(&mut self) -> &own::Pc { self.pc.get_or_insert_with(o
     /// Closes the helper and stops what it is doing.
     pub fn hush(&mut self) { self.open = false; self.stop.store(true, SeqCst); self.turn += 1; self.busy = false; } }
 impl App {
-    pub fn toggle_chat(&mut self) { self.chat.open = !self.chat.open; self.cfg.ai.shown = self.chat.open; if self.chat.open { self.get_news(false); self.chat.focus = true; self.chat.down = true; self.look_ai(false); } }
+    pub fn toggle_chat(&mut self) { if crate::store::VIEWER { return; } self.chat.open = !self.chat.open; self.cfg.ai.shown = self.chat.open; if self.chat.open { self.get_news(false); self.chat.focus = true; self.chat.down = true; self.look_ai(false); } }
     pub fn look_ai(&mut self, again: bool) {
         let who = self.cfg.ai.who.min(3); if self.chat.looking.is_some() || (!again && self.chat.ready.contains_key(&who)) { return; } self.chat.looking = Some(who);
         self.work.later(move || (ai::ready(who), !ai::key("search").is_empty()), move |a, (r, k)| { a.chat.looking = None; if let Ready::Yes(l) = &r { let id = SERVICES[who].id; if !a.cfg.ai.picked.iter().any(|x| x == id) || !a.cfg.ai.model.get(id).is_some_and(|m| l.contains(m)) { a.cfg.ai.model.insert(id.into(), l[0].clone()); } } if let (0, Ready::Yes(_), true) = (who, &r, a.chat.open) { let m = a.cfg.ai.model.get("local").cloned().unwrap_or_default(); if a.chat.woke != m { a.chat.woke = m.clone(); let web = a.cfg.ai.web; std::thread::spawn(move || ai::wake(&m, web)); } } a.chat.ready.insert(who, r); a.chat.has_search_key = Some(k); if a.cfg.ai.who.min(3) != who { a.look_ai(false); } });
@@ -41,7 +41,7 @@ impl App {
     }
     fn news_seen(&mut self) { self.chat.fresh.clear(); if let Some(Ok(p)) = &self.chat.paper { for n in p.news.iter().filter(|n| n.kind != 3) { if !self.cfg.ai.read.contains(&n.url) { self.cfg.ai.read.push(n.url.clone()); } } let k = self.cfg.ai.read.len().saturating_sub(300); self.cfg.ai.read.drain(..k); } }
     /// The narrow bar at the right edge: opens and closes the AI helper.
-    pub fn ai_bar(&mut self, ctx: &egui::Context) {
+    pub fn ai_bar(&mut self, ctx: &egui::Context) { if crate::store::VIEWER { return; }
         if !matches!(self.mode, Mode::Browse | Mode::Compare | Mode::Edit | Mode::Map | Mode::Choose | Mode::Develop | Mode::Retouch) || !self.cfg.asked || !self.cfg.kind_asked || self.simple() { return; } if self.cfg.ai.shown && !self.chat.open && self.dlg.is_none() { self.toggle_chat(); self.chat.focus = false; } if (self.chat.paper.is_none() || self.chat.tongue != Some(lang::number())) && !self.chat.getting && self.dlg.is_none() { self.get_news(false); }
         egui::SidePanel::right("ai-bar").exact_width(46.0).resizable(false).frame(egui::Frame::new().fill(ctx.style().visuals.panel_fill).inner_margin(egui::Margin::symmetric(3, 8))).show(ctx, |ui| {
             let on = self.chat.open; let (r, e) = ui.allocate_exact_size(vec2(40.0, 118.0), egui::Sense::click()); let v = ui.visuals(); let back = if on { style::accent(ui) } else if e.hovered() { v.widgets.hovered.bg_fill } else { style::accent(ui).gamma_multiply(0.28) }; let ink = if on { egui::Color32::WHITE } else { v.text_color() }; let p = ui.painter(); p.rect_filled(r, 10.0, back);
@@ -124,7 +124,7 @@ impl App {
     }
 
     // ---------- the panel ----------
-    pub fn chat_panel(&mut self, ctx: &egui::Context) {
+    pub fn chat_panel(&mut self, ctx: &egui::Context) { if crate::store::VIEWER { return; }
         if !self.chat.open || self.mode == Mode::Slides || self.simple() { return; } let mut send = None; let most = (ctx.screen_rect().width() * 0.5).max(300.0);
         let r = egui::SidePanel::right("ai").resizable(true).default_width(self.cfg.ai.width.clamp(300.0, most)).width_range(300.0..=most).show(ctx, |ui| {
             ui.add_space(8.0); let who = self.cfg.ai.who.min(3);
