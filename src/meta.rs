@@ -242,7 +242,8 @@ fn set_place(x: &str, city: &str, land: &str, country: &str, spot: Option<(f64, 
 /// Reads the information of one file. Only small parts of the file are read, so this is quick.
 pub fn read(p: &Path) -> Info {
     let mut i = Info::default();
-    if let Ok(d) = decode::map(p) {
+    if crate::video::is_video(p) { if let Some(v) = crate::film::media::probe(p) { i.w = v.w as usize; i.h = v.h as usize; i.taken = v.time.unwrap_or(0); i.gps = v.gps; } }
+    else if let Ok(d) = decode::map(p) {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut x = None;
             if d.starts_with(&[0xff, 0xd8]) {

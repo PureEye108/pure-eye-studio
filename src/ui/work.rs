@@ -100,7 +100,7 @@ impl Work {
                         if n.starts_with('.') || n.starts_with("$RECYCLE") { continue; }
                         let Ok(m) = e.metadata() else { continue };
                         let m = if m.is_symlink() { let Ok(m) = std::fs::metadata(&p) else { continue }; if m.is_dir() { continue; } m } else { m };
-                        if m.is_dir() { if deep { todo.push(p); } } else if decode::is_picture(&p) { v.push(File { ext: decode::ext(&p), name: n, size: m.len(), date: m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0), path: p, info: None }); }
+                        if m.is_dir() { if deep { todo.push(p); } } else if crate::video::is_shown(&p) { v.push(File { ext: decode::ext(&p), name: n, size: m.len(), date: m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0), path: p, info: None }); }
                         if v.len() >= 200_000 { break; }
                     },
                     Err(e) if first => { w.send(Msg::List(id, Err(e.to_string()))); return; }

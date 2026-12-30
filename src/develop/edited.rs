@@ -18,11 +18,12 @@ fn make(p: &Path, want: usize) -> Option<Shot> {
 }
 /// Like `decode::open`, but with the user's work on the photo.
 pub fn open(p: &Path, want: usize, develop: bool) -> Result<Shot, String> {
+    if crate::video::is_video(p) { return crate::video::poster(p, want); }
     // the detail editor comes last, so its picture is the finished one
     let l = file::beside(p); if l.exists() { if (1..=SIDE).contains(&want) { if let Some((j, full)) = file::quick(&l) { if let Ok(s) = decode::open_bytes(&j, "jpg", 0, false) { return Ok(Shot { full, developed: true, ..s }); } } } else if let Ok((d, _)) = file::load(&l) { let pic = d.picture(); return Ok(Shot { full: (pic.w, pic.h), pic, frames: vec![], developed: true }); } } developed(p, want, develop)
 }
 /// The photo with its RAW settings, without the layers of the detail editor.
 pub fn developed(p: &Path, want: usize, develop: bool) -> Result<Shot, String> { if settings::sidecar(p).exists() { if let Some(s) = (1..=SIDE).contains(&want).then(|| kept(p)).flatten().or_else(|| std::panic::catch_unwind(|| make(p, want)).ok().flatten()) { return Ok(s); } } decode::open(p, want, develop) }
-pub fn thumbnail(p: &Path, size: usize) -> Result<(Pic, (usize, usize)), String> { if !settings::sidecar(p).exists() && !file::beside(p).exists() { return decode::thumbnail(p, size); } let s = open(p, size, false)?; let (w, h) = s.pic.fit(size, size); Ok((s.pic.resized_with(w, h, fast_image_resize::FilterType::CatmullRom), s.full)) }
+pub fn thumbnail(p: &Path, size: usize) -> Result<(Pic, (usize, usize)), String> { if crate::video::is_video(p) { let mut s = crate::video::poster(p, size).unwrap_or_else(|_| Shot { pic: Pic::new(320, 180, [44, 47, 50, 255]), full: (0, 0), frames: vec![], developed: false }); crate::video::sign(&mut s.pic); return Ok((s.pic, s.full)); } if !settings::sidecar(p).exists() && !file::beside(p).exists() { return decode::thumbnail(p, size); } let s = open(p, size, false)?; let (w, h) = s.pic.fit(size, size); Ok((s.pic.resized_with(w, h, fast_image_resize::FilterType::CatmullRom), s.full)) }
 /// Tells apart the RAW settings that a picture was made with.
 pub fn stamp(p: &Path) -> u64 { time(&settings::sidecar(p)).map(|t| t as u64).unwrap_or(0) }

@@ -248,7 +248,7 @@ impl App {
 fn moved(now: &[PathBuf], v: &[PathBuf], k: usize) -> Vec<PathBuf> { let s: HashSet<&PathBuf> = v.iter().collect(); let mut o: Vec<PathBuf> = now[..k.min(now.len())].iter().filter(|p| !s.contains(p)).cloned().collect(); o.extend(now.iter().filter(|p| s.contains(p)).cloned()); o.extend(now[k.min(now.len())..].iter().filter(|p| !s.contains(p)).cloned()); o }
 /// Up to three pictures of a folder, or of the first folder in it that has some.
 fn cover(d: &Path, st: &crate::store::Store) -> (Vec<decode::Pic>, usize) {
-    let list = |d: &Path| { let (mut p, mut k) = (vec![], vec![]); if let Ok(r) = std::fs::read_dir(d) { for e in r.flatten().take(20_000) { let q = e.path(); if decode::is_picture(&q) { p.push(q); } else if e.file_type().is_ok_and(|t| t.is_dir()) { k.push(q); } } } p.sort(); k.sort(); (p, k) };
+    let list = |d: &Path| { let (mut p, mut k) = (vec![], vec![]); if let Ok(r) = std::fs::read_dir(d) { for e in r.flatten().take(20_000) { let q = e.path(); if crate::video::is_shown(&q) { p.push(q); } else if e.file_type().is_ok_and(|t| t.is_dir()) { k.push(q); } } } p.sort(); k.sort(); (p, k) };
     let (mut v, k) = list(d); let n = v.len(); if v.is_empty() { for q in k.iter().take(12) { v = list(q).0; if !v.is_empty() { break; } } }
     let all = v.len(); let pick: Vec<PathBuf> = if all <= 3 { v } else { [0, all / 2, all - 1].iter().map(|i| v[*i].clone()).collect() };
     let l = pick.iter().filter_map(|p| { let f = super::work::File::read(p)?; let k = f.key(); if let Some(s) = st.thumb(&k).and_then(|j| decode::open_bytes(&j, "jpg", 0, false).ok()) { return Some(s.pic); } let p = decode::thumbnail(p, super::work::THUMB).ok()?.0; if let Ok(j) = crate::save::jpeg(&p, 86) { st.put_thumb(&k, &j); } Some(p) }).collect(); (l, n)

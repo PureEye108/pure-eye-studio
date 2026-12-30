@@ -14,10 +14,10 @@ use work::{Ask, Tell}; pub use panels::{bar, curve_box, groups};
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)] #[serde(default)]
 pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope, pub warn: bool, pub grid: bool, pub left: bool, pub big_net: bool, pub brush: f32, pub soft: f32, pub groups: [bool; 9], pub overlay: u8, /// which parts of the panel are open
     pub open: u16, /// the open group of looks
-    pub look_group: u8, /// the most careful network for cutting out
+    pub look_group: u8, pub film_part: u8, /// the most careful network for cutting out
     pub finest: bool }
 impl Likes { pub fn net(&self) -> u8 { if self.finest && mask::fine_file().is_some() { 2 } else { (self.big_net && mask::big_file().is_some()) as u8 } } }
-impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0, finest: false } } }
+impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0, film_part: 0, finest: false } } }
 struct Photo { w: usize, h: usize, wb: [f32; 2], learned: bool, info: String, fringe: [f32; 2] }
 struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
 #[derive(Clone)] struct Line_ { me: bool, text: String }
@@ -30,24 +30,26 @@ pub struct Editor {
     opened: Settings, pub previous: Option<Settings>, samples: Vec<[f32; 2]>, sampled: Vec<[u8; 3]>, /// the user wants an AI on this computer; the program around gets it and tells how far it is (step, share)
     pub want_ai: bool, /// the user wants to talk: the program shows its AI panel
     pub want_talk: bool, /// a finished larger picture of this photo was put away for quick looking
-    pub fresh: Vec<PathBuf>, pub leave: bool, worked: bool, next: Option<PathBuf>, opened_at: Instant, ctx: egui::Context,
+    pub fresh: Vec<PathBuf>, /// the group of looks was chosen by the user for this photo
+    by_hand: bool, /// film, black and white, everyday or his own looks: the group stays for the next photos
+    stick: bool, pub leave: bool, worked: bool, next: Option<PathBuf>, opened_at: Instant, ctx: egui::Context,
 }
 impl Editor {
     pub fn new(ctx: &egui::Context, likes: Likes) -> Editor {
         let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_net(likes.net());
-        Editor { likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
+        Editor { by_hand: false, stick: false, likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: Fix::Remove, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone() }
     }
     pub fn note(&mut self, s: impl Into<String>, bad: bool) { self.notes.push((s.into(), bad)); }
     /// Opens a photo. The one before is saved first.
     pub fn open(&mut self, p: &Path) {
         if self.path.as_deref() == Some(p) && self.error.is_none() { return; } self.keep(); ai::STOP.store(true, SeqCst); self.busy_ai = None; if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later();
         self.saved = match settings::work(p) { settings::Work::Here(s) => Some(s), settings::Work::None => None, settings::Work::Unreadable(e) => { crate::store::log(&format!("{}: {e}", p.display())); self.note(t("The saved edits of this photo cannot be read: the file is damaged or was made by a newer version. If you edit the photo now, the old file is kept beside it with the ending .old."), true); None } }.unwrap_or(Saved { app: String::new(), now: 0, versions: vec![(String::new(), Settings::default())] }); self.set = self.saved.versions[self.saved.now].1.clone(); self.last = self.set.clone(); self.opened = self.set.clone(); self.worked = false; self.samples.clear(); self.sampled.clear(); self.past = vec![(t("Opened").into(), self.set.clone())]; self.at = 0; self.dirty = None;
-        self.path = Some(p.into()); self.photo = None; self.error = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.sent = None; self.sent_before = None; self.map = None; self.map_for = None; self.zoom = None; self.mid = [0.5; 2]; self.mask = 0; self.spot = None; self.line.clear(); self.grab = None; self.looks.clear(); self.preview = None; self.chat.clear(); self.busy = None; self.tool = Tool::None; if self.compare != Compare::Off { self.compare = Compare::Off; }
+        self.path = Some(p.into()); self.by_hand = false; self.photo = None; self.error = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.sent = None; self.sent_before = None; self.map = None; self.map_for = None; self.zoom = None; self.mid = [0.5; 2]; self.mask = 0; self.spot = None; self.line.clear(); self.grab = None; self.looks.clear(); self.preview = None; self.chat.clear(); self.busy = None; self.tool = Tool::None; if self.compare != Compare::Off { self.compare = Compare::Off; }
         self.serial.fetch_add(1, SeqCst); self.wait = 0; let _ = self.ask.send(Ask::Open(p.into(), old));
     }
     /// Leaves the photo: everything is saved and the memory is given back.
     fn set_net(&mut self, n: u8) { self.likes.big_net = n > 0; self.likes.finest = n == 2; mask::use_net(n); let _ = self.ask.send(Ask::Forget); self.sent = None; self.map_for = None; self.tiles_for.clear(); }
-    pub fn show_looks(&mut self, group: u8) { self.likes.left = true; self.likes.look_group = group; }
+    pub fn show_looks(&mut self, group: u8) { self.likes.left = true; self.likes.look_group = group; self.by_hand = true; }
     pub fn close(&mut self) { self.keep(); ai::STOP.store(true, SeqCst); if self.path.is_some() && self.set != Settings::default() { self.previous = Some(self.set.clone()); } let old = self.for_later(); self.serial.fetch_add(1, SeqCst); let _ = self.ask.send(Ask::Close(old)); self.path = None; self.photo = None; self.shown = None; self.base = None; self.before = None; self.first = None; self.scope = None; self.map = None; }
     fn for_later(&mut self) -> Option<Settings> { (std::mem::take(&mut self.worked) && self.photo.is_some() && self.set != Settings::default()).then(|| self.set.clone()) }
     /// Something to look at until the photo is opened.
@@ -70,6 +72,7 @@ impl Editor {
     fn listen(&mut self) {
         while let Ok(m) = self.tell.try_recv() { match m {
             Tell::First(n, p) if n == self.serial.load(SeqCst) => { self.first = Some(tex(&self.ctx, "first", &p)); }
+            Tell::Group(n, g) if n == self.serial.load(SeqCst) => { if !self.by_hand && !self.stick { self.likes.look_group = g; } }
             Tell::Opened(n, r) if n == self.serial.load(SeqCst) => match r { Ok(o) => { self.opened_at = Instant::now(); self.photo = Some(Photo { w: o.w, h: o.h, wb: o.wb, learned: o.learned, info: o.info, fringe: o.fringe }); } Err(e) => self.error = Some(e) },
             Tell::Shown { n, pic, view, kind, scope, ms, points } if n == self.serial.load(SeqCst) => { self.wait = self.wait.saturating_sub(1); let s = Shown { tex: tex(&self.ctx, "photo", &pic), at: view.at, whole: view.whole }; if kind == 1 { self.before = Some(s); } else { self.ms = ms; if !points.is_empty() { self.sampled = points; } if view.at == [0.0, 0.0, 1.0, 1.0] { self.base = Some(Shown { tex: s.tex.clone(), at: s.at, whole: s.whole }); } self.shown = Some(s); if let Some(p) = scope { self.scope = Some(tex(&self.ctx, "scope", &p)); } } }
             Tell::Map(n, i, p) if n == self.serial.load(SeqCst) => self.map = Some((tex(&self.ctx, "mask", &p), i)),

@@ -88,7 +88,7 @@ impl App {
     fn wheel_step(&mut self, s: f32) { self.full.wheel += s; if self.full.wheel.abs() >= 30.0 { let d = if self.full.wheel < 0.0 { 1 } else { -1 }; self.full.wheel = 0.0; self.step(d); self.full.next_at = None; } }
     /// The current picture with zoom, focus marks and information. Used for the whole screen and inside the window.
     pub fn one_picture(&mut self, ui: &mut egui::Ui, v: Rect, p: &std::path::Path, inside: bool) -> egui::Response {
-        let a = ui.interact(v, ui.id().with("one"), Sense::click_and_drag()); let dev = self.cfg.develop;
+        if crate::video::is_video(p) { return self.video_view(ui, v, p, inside); } let a = ui.interact(v, ui.id().with("one"), Sense::click_and_drag()); let dev = self.cfg.develop;
         if let Some(s) = self.views.get(p, dev).and_then(|e| e.size()) { let w = !self.cfg.wheel_zoom; self.pan_zoom(ui, &a, v, s, w); } else { self.full.toggle_zoom = false; self.full.zoom_by = 1.0; }
         let th = self.thumb(p).map(|t| t.id()); let mut cam = self.cam; let grow = self.cfg.grow;
         let l = self.views.draw(ui, ui.painter(), v, p, dev, &mut cam, grow, true, th, Color32::WHITE); self.cam = cam;
@@ -152,6 +152,8 @@ impl App {
         ui.painter().rect_stroke(Rect::from_min_max(f(v.min), f(v.max)).intersect(r), 2.0, Stroke::new(2.0_f32, Color32::WHITE), StrokeKind::Middle);
         ui.painter().text(r.left_top() - vec2(0.0, 8.0), Align2::LEFT_BOTTOM, format!("{:.0} %", l.scale * 100.0), FontId::proportional(14.0), Color32::WHITE);
     }
+    /// Name and stars over a video.
+    pub fn hud_stars(&mut self, ui: &egui::Ui, v: Rect, p: &std::path::Path) { let f = self.cfg.hist; self.cfg.hist = false; self.hud(ui, v, p, None); self.cfg.hist = f; }
     fn hud(&mut self, ui: &egui::Ui, v: Rect, p: &std::path::Path, l: Option<&Look>) {
         let Some(f) = self.file(p).cloned() else { return };
         let pt = ui.painter(); let sh = |q: Pos2, a: Align2, s: &str, z: f32, c: Color32| { pt.text(q + vec2(1.0, 1.0), a, s, FontId::proportional(z), Color32::from_black_alpha(200)); pt.text(q, a, s, FontId::proportional(z), c); };

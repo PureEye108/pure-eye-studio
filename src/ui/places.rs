@@ -13,6 +13,8 @@ pub struct Geo {
     fresh: Vec<PathBuf>, dirty: Vec<(PathBuf, Option<Spot>)>, /// photos of a group on the map that is shown as a list
     pub picked: Vec<PathBuf>, pub undo: Option<(Instant, String, Vec<(PathBuf, Old)>)>, pub map: super::map::View, saving: Option<Instant>,
 }
+impl Geo { /// A place that was found outside the open folder is kept too.
+    pub fn note(&mut self, p: PathBuf, s: Spot) { self.dirty.push((p, Some(s))); } }
 /// The window "Where was this?"
 pub struct Ask { pub v: Vec<PathBuf>, q: String, asked: String, hits: Vec<Town>, guess: Vec<(Town, Why)>, ready: bool, ai: Option<Result<(Town, u8, String), String>>, busy: bool, stop: Arc<AtomicBool>, first: bool }
 impl std::ops::Drop for Ask { fn drop(&mut self) { self.stop.store(true, SeqCst); } }

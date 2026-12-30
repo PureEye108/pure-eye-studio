@@ -134,7 +134,7 @@ impl App {
     // ---------- folders by bird ----------
     pub fn start_sort(&mut self) {
         let pick = self.targets(); let only = pick.len() > 1; let mut m: BTreeMap<u32, Vec<PathBuf>> = BTreeMap::new();
-        for i in &self.shown { let p = &self.files[*i].path; if only && !pick.contains(p) { continue; } if let Some(r) = self.groups.told.get(p) { if r.v == Verdict::Sure && r.id < NO_BIRD { m.entry(r.id).or_default().push(p.clone()); } } }
+        for i in &self.shown { let p = &self.files[*i].path; if only && !pick.contains(p) { continue; } if let Some(r) = self.groups.told.get(p) { if r.v == Verdict::Sure && r.id != NO_BIRD { m.entry(r.id).or_default().push(p.clone()); } } }
         if m.is_empty() { self.say(t("There are no sure bird names in these pictures yet.")); return; } self.dlg = Some(Dialog::More(More::Sort(Box::new(Sort { to: self.dir.clone(), mv: false, how: if lang::is_vi() { 1 } else if lang::auto() { 4 } else { 0 }, v: m.into_iter().collect() }))));
     }
     pub fn sort_window(&mut self, ui: &mut egui::Ui, d: &mut Sort, high: f32, keep: &mut bool) {

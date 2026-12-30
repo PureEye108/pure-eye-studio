@@ -6,7 +6,8 @@ pub enum Ask { Open(PathBuf, /// the settings of the photo before, for its pictu
     Tile(u64, usize, Settings, /// what it shows closely: 0 nothing, 1 the bird, 2 the face
     u8), Clean(u64, u8, Result<(Vec<Level>, super::super::clean::Area), String>), Reply(u64, Result<ai::Reply, String>) }
 pub struct Opened { pub w: usize, pub h: usize, pub wb: [f32; 2], pub learned: bool, pub info: String, pub fringe: [f32; 2] }
-pub enum Tell { First(u64, Pic), Opened(u64, Result<Opened, String>), Shown { n: u64, pic: Pic, view: View, kind: u8, scope: Option<Pic>, ms: u64, points: Vec<[u8; 3]> }, Fresh(PathBuf), Map(u64, usize, Pic), New(u64, Result<Box<Settings>, String>, &'static str), Looks(u64, Vec<(String, Settings, Pic)>), Tile(u64, usize, Pic), Picture(u64, Vec<u8>, String), Reply(u64, Result<ai::Reply, String>), Models(Result<Vec<ai::Model>, String>), Small(PathBuf, Pic), Cube(Result<String, String>), /// the network has taken the noise away
+pub enum Tell { First(u64, Pic), /// group of looks that fits what is in the photo
+    Group(u64, u8), Opened(u64, Result<Opened, String>), Shown { n: u64, pic: Pic, view: View, kind: u8, scope: Option<Pic>, ms: u64, points: Vec<[u8; 3]> }, Fresh(PathBuf), Map(u64, usize, Pic), New(u64, Result<Box<Settings>, String>, &'static str), Looks(u64, Vec<(String, Settings, Pic)>), Tile(u64, usize, Pic), Picture(u64, Vec<u8>, String), Reply(u64, Result<ai::Reply, String>), Models(Result<Vec<ai::Model>, String>), Small(PathBuf, Pic), Cube(Result<String, String>), /// the network has taken the noise away
     Clean(u64, u8, Result<(Vec<Level>, super::super::clean::Area), String>) }
 pub fn start(rx: mpsc::Receiver<Ask>, tx: mpsc::Sender<Tell>, ctx: egui::Context, serial: Arc<AtomicU64>) {
     std::thread::Builder::new().name("develop".into()).stack_size(16 << 20).spawn(move || {
@@ -24,13 +25,15 @@ pub fn start(rx: mpsc::Receiver<Ask>, tx: mpsc::Sender<Tell>, ctx: egui::Context
         }
     }).expect("thread");
 }
+/// Bird or animal: 0, person: 1, neither: landscape.
+fn look_group(p: &Pic) -> u8 { match crate::subject::main(p, None).or_else(|| crate::subject::small_bird(p, None)).map(|s| s.kind) { Some(crate::subject::Kind::Person) => 1, Some(_) => 0, None => 2 } }
 type Ahead = Option<(PathBuf, std::thread::JoinHandle<Option<Doc>>)>;
 fn one(a: Ask, d: &mut Option<(u64, PathBuf, Doc)>, ahead: &mut Ahead, serial: &Arc<AtomicU64>, send: &dyn Fn(Tell), tx: &mpsc::Sender<Tell>, ctx: &egui::Context) {
     match a {
         Ask::Close(old) => { *ahead = None; later(d.take(), old, tx, ctx) }
         Ask::Ahead(p) => if ahead.as_ref().is_none_or(|a| a.0 != p) && d.as_ref().is_none_or(|d| d.1 != p) { let q = p.clone(); *ahead = std::thread::Builder::new().stack_size(16 << 20).spawn(move || std::panic::catch_unwind(|| Doc::open(&q).ok()).ok().flatten()).ok().map(|h| (p, h)); }
         Ask::Open(p, old) => {
-            later(d.take(), old, tx, ctx); let n = serial.load(SeqCst); if let Ok(s) = crate::decode::open(&p, 1600, false) { let (w, h) = s.pic.fit(1600, 1600); send(Tell::First(n, s.pic.resized(w, h))); } if serial.load(SeqCst) != n { return; }
+            later(d.take(), old, tx, ctx); let n = serial.load(SeqCst); if let Ok(s) = crate::decode::open(&p, 1600, false) { let (w, h) = s.pic.fit(1600, 1600); let q = s.pic.resized(w, h); { let (q, tx, ctx) = (q.clone(), tx.clone(), ctx.clone()); let _ = std::thread::Builder::new().stack_size(16 << 20).spawn(move || { let g = std::panic::catch_unwind(|| look_group(&q)).unwrap_or(2); let _ = tx.send(Tell::Group(n, g)); ctx.request_repaint(); }); } send(Tell::First(n, q)); } if serial.load(SeqCst) != n { return; }
             let ready = if ahead.as_ref().is_some_and(|a| a.0 == p) { ahead.take().and_then(|a| a.1.join().ok().flatten()) } else { None }; match ready.map(Ok).unwrap_or_else(|| Doc::open(&p)) { Ok(x) => { let i = &x.photo.info; let o = Opened { w: x.photo.w(), h: x.photo.h(), wb: x.photo.shot_wb, learned: x.maps.look.learned, info: crate::meta::line(i), fringe: x.maps.fringe }; let mut x = x; x.wait = false; *d = Some((n, p, x)); send(Tell::Opened(n, Ok(o))); } Err(e) => send(Tell::Opened(n, Err(e))) }
         }
         Ask::Models => { let (tx, ctx) = (tx.clone(), ctx.clone()); std::thread::spawn(move || { let _ = tx.send(Tell::Models(ai::models())); ctx.request_repaint(); }); }

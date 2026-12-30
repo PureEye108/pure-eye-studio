@@ -101,7 +101,7 @@ impl Birds {
     /// Was this bird ever seen in this country?
     pub fn known(&self, id: u32, country: &str) -> bool { let l = self.country(country); l.is_none() || self.share(l, id, 0) > RARE + 0.1 }
     pub fn maps(&self) -> brain::Maps<'_> { brain::Maps { birds: self.h.names.len(), trace: &self.h.trace, osea: &self.h.osea } }
-    pub fn name(&self, id: u32) -> Name { if id >= ZOO { return animals().map(|a| a.name(id)).unwrap_or(Name { id, en: String::new(), sci: String::new(), vi: String::new(), code: String::new(), auto: false, own: String::new() }); } let e = (String::new(), String::new(), String::new(), String::new()); let n = self.h.names.get(id as usize).unwrap_or(&e); Name { id, en: n.0.clone(), sci: n.1.clone(), vi: n.2.clone(), code: n.3.clone(), auto: self.h.auto.binary_search(&(id as u16)).is_ok(), own: String::new() }.here() }
+    pub fn name(&self, id: u32) -> Name { if id >= OWN { let s = OWN_NAMES.lock().unwrap_or_else(|e| e.into_inner()).get((id - OWN) as usize).cloned().unwrap_or_default(); return Name { id, en: s, sci: String::new(), vi: String::new(), code: String::new(), auto: false, own: String::new() }; } if id >= ZOO { return animals().map(|a| a.name(id)).unwrap_or(Name { id, en: String::new(), sci: String::new(), vi: String::new(), code: String::new(), auto: false, own: String::new() }); } let e = (String::new(), String::new(), String::new(), String::new()); let n = self.h.names.get(id as usize).unwrap_or(&e); Name { id, en: n.0.clone(), sci: n.1.clone(), vi: n.2.clone(), code: n.3.clone(), auto: self.h.auto.binary_search(&(id as u16)).is_ok(), own: String::new() }.here() }
     /// Birds whose name in any language contains all the words.
     pub fn find(&self, q: &str, country: &str, month: usize) -> Vec<Name> {
         let q = plain(q); if q.len() < 2 { return vec![]; } let l = self.country(country);
@@ -152,6 +152,9 @@ struct Zoo { names: Vec<(String, String, String)>, /// what is no animal: the fi
 /// The file `animal-names.ppv`: names of animals, 768 numbers for each that say how it looks, where it lives, and the network that turns a picture into such numbers.
 pub struct Animals { h: Zoo, d: decode::Map, v: usize, seen: usize, net: Net }
 /// The numbers of animals begin here, those of birds below.
+/// Names that the user made himself: a dog, a cat, a person.
+pub const OWN: u32 = 50_000_000; static OWN_NAMES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+pub fn set_own_names(v: Vec<String>) { *OWN_NAMES.lock().unwrap_or_else(|e| e.into_inner()) = v; }
 pub const ZOO: u32 = 100_000; const DIM: usize = 768;
 impl Animals {
     fn read(p: &Path) -> Option<Animals> {

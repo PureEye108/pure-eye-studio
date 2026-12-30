@@ -114,6 +114,7 @@ impl Cleaner {
 static KEPT: Mutex<Vec<(PathBuf, Net)>> = Mutex::new(vec![]);
 /// First answer of a network with one picture as input; on the graphics card if possible. None when it cannot run here.
 pub fn ask(p: &Path, shape: &[usize], d: Vec<f32>) -> Option<Vec<f32>> {
+    if store::simple() { return None; }
     let mut k = lock(&KEPT); let say = |e: &str| store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy()));
     if let Some(i) = k.iter().position(|x| x.0 == p) { let x = k.remove(i); k.push(x); } else { let card = if uses_card() { Net::open(p, true).map_err(|e| say(&e)).ok() } else { None }; let n = match card { Some(n) => n, None => match Net::open(p, false) { Ok(n) => n, Err(e) => { say(&e); return None; } } }; if k.len() > 1 { k.remove(0); } k.push((p.into(), n)); }
     let n = &mut k.last_mut()?.1; let good = |r: Result<Vec<Vec<f32>>, String>| r.and_then(|mut v| if v.is_empty() || v[0].iter().any(|x| !x.is_finite()) { Err("no numbers".into()) } else { Ok(v.swap_remove(0)) });
@@ -127,6 +128,7 @@ pub fn rest_nets() { lock(&KEPT).clear(); }
 static FINDER: Mutex<Option<Result<Net, String>>> = Mutex::new(None);
 /// The numbers of the network that finds birds, people and animals (640 × 640). Nothing when ONNX Runtime is not there.
 pub fn find(d: &[f32]) -> Option<Vec<f32>> {
+    if store::simple() { return None; }
     let mut f = lock(&FINDER); let n = f.get_or_insert_with(|| { let r = open("finder.onnx", "finder.onnx"); if let Err(e) = &r { store::log(&format!("finder: {e}")); } r }).as_mut().ok()?;
     match n.run(&[1, 3, 640, 640], d.to_vec()) { Ok(mut v) if !v.is_empty() => Some(v.swap_remove(0)), Ok(_) => None, Err(e) => { store::log(&format!("finder: {e}")); *f = Some(Err(e)); None } }
 }

@@ -83,6 +83,8 @@ impl App {
     pub fn open_map(&mut self) {
         if matches!(self.mode, Mode::Edit | Mode::Film) { return; } let here = self.files.iter().any(|f| self.geo.all.get(&f.path).is_some_and(|s| s.at.is_some())); let m = &mut self.geo.map; if !m.set || self.mode != Mode::Map { m.set = true; m.fit = true; m.open = None; m.all = !here; } self.mode = Mode::Map; self.cam = Default::default(); self.work.ctx.request_repaint();
     }
+    /// The step after the detail editing: every photo with a place on the world map, as near as all of them allow.
+    pub fn start_map(&mut self) { self.open_map(); let m = &mut self.geo.map; m.all = true; m.fit = true; m.open = None; }
     pub fn close_map(&mut self) { self.mode = Mode::Browse; self.scroll_to = true; self.wanted.clear(); }
     /// Opens a list of photos from different folders.
     pub fn show_list(&mut self, v: Vec<PathBuf>) { self.geo.picked = v; self.mode = Mode::Browse; self.go(PICKED()); }
@@ -90,18 +92,25 @@ impl App {
         if self.dlg.is_none() && !ctx.wants_keyboard_input() { let (esc, m, f) = ctx.input_mut(|i| (i.consume_key(egui::Modifiers::NONE, egui::Key::Escape), i.consume_key(egui::Modifiers::NONE, egui::Key::M), i.consume_key(egui::Modifiers::NONE, egui::Key::B))); if esc && self.geo.map.open.is_some() { self.geo.map.open = None; } else if esc || m { self.close_map(); return; } if f { self.geo.map.fit = true; } }
         let all = self.geo.map.all; let key = (self.geo.version, all, self.list_id, self.files.len());
         if self.geo.map.items_of != key { let v: Vec<(PathBuf, [f64; 2])> = if all { let mut v: Vec<_> = self.geo.all.iter().filter_map(|(p, s)| Some((s.taken, p.clone(), s.at?))).collect(); v.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1))); v.into_iter().map(|x| (x.1, flat(x.2.0, x.2.1))).collect() } else { self.files.iter().filter_map(|f| { let a = self.geo.all.get(&f.path)?.at?; Some((f.path.clone(), flat(a.0, a.1))) }).collect() }; let m = &mut self.geo.map; m.items = v; m.items_of = key; m.groups_of = i32::MIN; }
-        let mut close = false; let none = self.files.iter().filter(|f| f.info.is_some() && !self.geo.all.contains_key(&f.path)).count();
+        let mut add = false; let mut close = false; let none = self.files.iter().filter(|f| f.info.is_some() && !self.geo.all.contains_key(&f.path)).count();
         egui::TopBottomPanel::top("map-top").frame(egui::Frame::side_top_panel(&ctx.style()).inner_margin(egui::Margin::symmetric(12, 8))).show(ctx, |ui| ui.horizontal_wrapped(|ui| {
             if ui.add(egui::Button::new(style::bold(format!("{}  {}", ic::ARROW_LEFT, t("Back")))).min_size(vec2(0.0, 34.0))).clicked() { close = true; } ui.label(style::bold(format!("{}  {}", ic::MAP_TRIFOLD, t("Photo map"))).size(18.0)); ui.separator();
             let m = &mut self.geo.map; for (a, n) in [(false, t("This folder")), (true, t("All photos seen so far"))] { if ui.selectable_label(m.all == a, n).clicked() && m.all != a { m.all = a; m.fit = true; m.open = None; } } ui.label(RichText::new(format!("{} {}", m.items.len(), t("photos with a place"))).weak());
-            ui.separator(); let e = ui.add(egui::TextEdit::singleline(&mut m.q).hint_text(format!("{} {}", ic::MAGNIFYING_GLASS, t("Go to a city"))).desired_width(190.0)); if e.changed() { m.hits = place::world().map(|w| place::find(&w, &m.q, None, 8)).unwrap_or_default(); } let enter = e.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if ui.button(format!("{}  {}", ic::FOLDER_PLUS, t("Add a folder"))).on_hover_text(t("Looks through a folder and all folders in it for photos with a place. Nothing is changed.")).clicked() { add = true; }
+            let m = &mut self.geo.map; ui.separator(); let e = ui.add(egui::TextEdit::singleline(&mut m.q).hint_text(format!("{} {}", ic::MAGNIFYING_GLASS, t("Go to a city"))).desired_width(190.0)); if e.changed() { m.hits = place::world().map(|w| place::find(&w, &m.q, None, 8)).unwrap_or_default(); } let enter = e.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let mut to = if enter { m.hits.first().cloned() } else { None }; if !m.hits.is_empty() && !m.q.is_empty() { egui::Area::new(egui::Id::new("map-hits")).fixed_pos(e.rect.left_bottom() + vec2(0.0, 4.0)).order(egui::Order::Foreground).show(ui.ctx(), |ui| egui::Frame::popup(ui.style()).show(ui, |ui| for c in &m.hits { if ui.add(egui::Button::new(c.long()).frame(false).min_size(vec2(240.0, 28.0))).clicked() { to = Some(c.clone()); } })); }
             if let Some(p) = to.and_then(|c| c.at) { m.look(p, 9.0); m.q.clear(); m.hits.clear(); }
             if style::icon(ui, ic::MINUS, t("Smaller"), false).clicked() { let c = m.area.center(); m.zoom(0.5, c); } if style::icon(ui, ic::PLUS, t("Larger"), false).clicked() { let c = m.area.center(); m.zoom(2.0, c); } if style::icon(ui, ic::FRAME_CORNERS, t("Show all photos on the map (B)"), false).clicked() { m.fit = true; }
         }));
+        if add { self.map_folder(); }
         if close { self.close_map(); return; }
         self.map_photos(ctx); if self.mode != Mode::Map { return; }
         let dark = !matches!(self.cfg.theme, style::Theme::Light); egui::CentralPanel::default().frame(egui::Frame::new().fill(if dark { Color32::from_rgb(22, 33, 45) } else { Color32::from_rgb(198, 221, 234) })).show(ctx, |ui| self.map_canvas(ui, dark, none));
+    }
+    /// Photos of a whole library come onto the map without opening every folder.
+    fn map_folder(&mut self) {
+        let Some(d) = rfd::FileDialog::new().set_directory(self.dir.clone().unwrap_or_default()).pick_folder() else { return }; let (st, mine) = (self.work.store.clone(), self.geo.mine.clone());
+        self.long(t("Looking for photos with a place"), move |pr| map_scan(&d, &st, &mine, pr), |a, l: Vec<(PathBuf, place::Spot)>| { let n = l.iter().filter(|x| x.1.at.is_some()).count(); for (p, s) in l { a.geo.all.insert(p.clone(), s.clone()); a.geo.note(p, s); } a.geo.version += 1; a.geo.map.all = true; a.geo.map.fit = true; a.say(format!("{n} {}", t("photos with a place"))); });
     }
     fn map_canvas(&mut self, ui: &mut egui::Ui, dark: bool, none: usize) {
         let r = ui.available_rect_before_wrap(); let e = ui.allocate_rect(r, Sense::click_and_drag()); let p = ui.painter_at(r); let ppp = ui.ctx().pixels_per_point() as f64; let there = place::world().is_some();
@@ -154,7 +163,7 @@ impl App {
     /// Small pictures for photos that can lie in any folder.
     fn map_thumbs(&mut self, v: Vec<PathBuf>) {
         let v: Vec<PathBuf> = v.into_iter().filter(|p| !self.geo.map.asked.contains(p)).take(24).collect(); if v.is_empty() { return; } self.geo.map.asked.extend(v.iter().cloned()); let w = self.work.clone();
-        self.work.later(move || { let l: Vec<super::work::File> = v.iter().filter_map(|p| super::work::File::read(p)).collect(); l.into_iter().map(|f| { let k = f.key(); let p = w.store.thumb(&k).and_then(|j| crate::decode::open_bytes(&j, "jpg", 0, false).ok()).map(|s| s.pic).or_else(|| { let p = crate::decode::thumbnail(&f.path, super::work::THUMB).ok()?.0; if let Ok(j) = crate::save::jpeg(&p, 86) { w.store.put_thumb(&k, &j); } Some(p) }); (f.path, p) }).collect::<Vec<_>>() }, |a, l| for (p, r) in l { a.geo.map.asked.remove(&p); let gone = r.is_none(); let x = r.map(|p| a.work.ctx.load_texture("th", egui::ColorImage::from_rgba_unmultiplied([p.w, p.h], &p.px), super::view::smooth())); if gone { a.geo.map.asked.insert(p.clone()); } a.thumbs.insert(p, (x, a.frame)); });
+        self.work.later(move || { let l: Vec<super::work::File> = v.iter().filter_map(|p| super::work::File::read(p)).collect(); l.into_iter().map(|f| { let k = f.key(); let p = w.store.thumb(&k).and_then(|j| crate::decode::open_bytes(&j, "jpg", 0, false).ok()).map(|s| s.pic).or_else(|| { let p = crate::develop::edited::thumbnail(&f.path, super::work::THUMB).ok()?.0; if let Ok(j) = crate::save::jpeg(&p, 86) { w.store.put_thumb(&k, &j); } Some(p) }); (f.path, p) }).collect::<Vec<_>>() }, |a, l| for (p, r) in l { a.geo.map.asked.remove(&p); let gone = r.is_none(); let x = r.map(|p| a.work.ctx.load_texture("th", egui::ColorImage::from_rgba_unmultiplied([p.w, p.h], &p.px), super::view::smooth())); if gone { a.geo.map.asked.insert(p.clone()); } a.thumbs.insert(p, (x, a.frame)); });
     }
     /// The photos of the group that was clicked.
     fn map_photos(&mut self, ctx: &egui::Context) {
@@ -169,6 +178,10 @@ impl App {
         match act { 1 => self.show_list(v), 2 => self.make_film(v), 3 => { let at: Vec<[f64; 2]> = v.iter().filter_map(|p| self.geo.all.get(p)?.at).map(|a| flat(a.0, a.1)).collect(); let n = at.len().max(1) as f64; let m = &mut self.geo.map; let c = [at.iter().map(|a| a[0]).sum::<f64>() / n, at.iter().map(|a| a[1]).sum::<f64>() / n]; m.mid = c; m.px = (m.px * 4.0).min(MOST); m.fit = false; m.limit(); }
             4 => { let f = self.focus_on.take(); self.geo.picked = v; self.mode = Mode::Browse; self.go_to(PICKED(), f); } 9 => self.geo.map.open = None, _ => {} }
     }
+}
+fn map_scan(d: &std::path::Path, st: &crate::store::Store, mine: &[place::Town], pr: &crate::batch::Progress) -> Vec<(PathBuf, place::Spot)> {
+    use rayon::prelude::*; use std::sync::atomic::Ordering::SeqCst; let (mut dirs, mut files) = (vec![d.to_path_buf()], vec![]); while let Some(d) = dirs.pop() { if pr.stop.load(SeqCst) { return vec![]; } let Ok(l) = std::fs::read_dir(&d) else { continue }; for e in l.flatten() { let Ok(k) = e.file_type() else { continue }; let p = e.path(); if k.is_dir() { if !e.file_name().to_string_lossy().starts_with(['.', '$']) { dirs.push(p); } } else if crate::video::is_shown(&p) { files.push(p); } } }
+    let Some(w) = place::world() else { return vec![] }; pr.all.store(files.len(), SeqCst); let n = (rayon::current_num_threads() / 2).max(1); files.chunks(n).flat_map(|c| if pr.stop.load(SeqCst) { vec![] } else { c.par_iter().filter_map(|p| { let f = super::work::File::read(p)?; let k = f.key(); let i = st.info(&k).unwrap_or_else(|| { let i = crate::meta::read(p); st.put_info(&k, &i); i }); pr.done.fetch_add(1, SeqCst); Some((p.clone(), place::of(&w, &i, mine)?)) }).collect::<Vec<_>>() }).collect()
 }
 #[allow(non_snake_case)] fn PICKED() -> PathBuf { place::PICKED.into() }
 #[cfg(test)]

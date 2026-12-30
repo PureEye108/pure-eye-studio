@@ -72,12 +72,13 @@ impl App {
             ui.menu_button(t("Tools"), |ui| self.tools_menu(ui));
             ui.menu_button(t("Help"), |ui| {
                 if !self.simple() && item(ui, ic::ROBOT, t("Ask the AI helper"), "F8") { self.toggle_chat(); }
+                if item(ui, ic::SIGNPOST, t("Quick start"), "") { self.dlg = Some(Dialog::More(More::Quick)); }
                 if item(ui, ic::KEYBOARD, t("Keys and help"), "F1") { self.dlg = Some(Dialog::Help); }
                 if item(ui, ic::BOOK_OPEN, t("Guide"), "") { match std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("GUIDE.txt"))).filter(|p| p.is_file()) { Some(p) => { let _ = sys::open(p.as_os_str()); } None => self.dlg = Some(Dialog::Help) } }
                 if let Some(d) = super::samples() { if item(ui, ic::IMAGES, t("Sample photos to try"), "") { self.set_mode(Mode::Browse); self.go(d); } }
                 if item(ui, ic::VIDEO, t("Videos and manual on the web"), "") { let _ = sys::open(if self.cfg.lang == 1 { "https://pureeye.art/software/pure-eye-studio-vi" } else { "https://pureeye.art/software/pure-eye-studio" }.as_ref()); }
                 ui.menu_button(format!("{}   {}", ic::TRANSLATE, t("Language")), |ui| egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| { ui.set_min_width(250.0); for i in crate::lang::there() { let l = crate::lang::LIST[i]; if ui.radio(self.cfg.lang == i, if l[1] == l[2] { l[1].to_string() } else { format!("{}  ·  {}", l[1], l[2]) }).clicked() { self.speak(ui.ctx(), i); ui.close(); } } }));
-                if !self.simple() && item(ui, ic::PAPER_PLANE_TILT, t("Tell us about a problem"), "") { self.dlg = Some(Dialog::More(More::Problem(String::new(), true, None))); }
+                if item(ui, ic::BUG, t("Report a problem"), "") { self.dlg = Some(Dialog::More(More::Problem(String::new(), true, None))); }
                 
                 ui.separator(); if item(ui, ic::GLOBE, "pureeye.art", "") { let _ = sys::open(super::more::SITE.as_ref()); }
                 if item(ui, ic::INFO, t("About and contact"), "") { self.dlg = Some(Dialog::More(More::About)); }
@@ -240,7 +241,7 @@ impl App {
             for l in 1..=5u8 { let (r, a) = ui.allocate_exact_size(vec2(20.0, 28.0), Sense::click()); let on = f.labels >> l & 1 == 1; let q = Rect::from_center_size(r.center(), vec2(16.0, 16.0)); if on { ui.painter().rect_stroke(q.expand(3.0), 6.0, Stroke::new(2.0_f32, ui.visuals().text_color()), StrokeKind::Middle); } style::label_dot(ui.painter(), q, l); if a.clicked() { f.labels ^= 1 << l; } a.on_hover_text(style::label_name(l)); ui.add_space(-4.0); }
             ui.add_space(4.0);
             if style::icon_sized(ui, ic::TAG, t("Only tagged pictures"), f.tagged, 28.0).clicked() { f.tagged = !f.tagged; }
-            egui::ComboBox::from_id_salt("kind").width(70.0).selected_text([t("All files"), "RAW", "JPEG", t("Others")][f.kind as usize]).show_ui(ui, |ui| for (i, n) in [t("All files"), "RAW", "JPEG", t("Others")].into_iter().enumerate() { ui.selectable_value(&mut f.kind, i as u8, n); });
+            egui::ComboBox::from_id_salt("kind").width(70.0).selected_text([t("All files"), "RAW", "JPEG", t("Others"), t("Videos")][f.kind.min(4) as usize]).show_ui(ui, |ui| for (i, n) in [t("All files"), "RAW", "JPEG", t("Others"), t("Videos")].into_iter().enumerate() { ui.selectable_value(&mut f.kind, i as u8, n); });
             let f = &mut self.filter; let who = [t("Bird, animal or person"), t("Birds"), t("Animals"), t("People")]; let how = [t("Off"), t("In focus"), t("In focus or a little soft"), t("Not in focus"), t("Nothing recognized")];
             let show = match f.sharp { 0 => format!("{} {}", ic::CROSSHAIR, t("Focus")), 4 => format!("{} {}", ic::CROSSHAIR, how[4]), n if f.who == 0 => format!("{} {}", ic::CROSSHAIR, how[n as usize]), n => format!("{} {}: {}", ic::CROSSHAIR, who[f.who as usize], how[n as usize]) };
             if ui.available_size_before_wrap().x < 130.0 { ui.end_row(); }

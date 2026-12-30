@@ -58,12 +58,7 @@ fn make() -> Vec<Group> {
             l(ic::LAMP, "Evening light indoors", &|s| { s.adj.temp = -10.0; s.adj.shadows = 20.0; s.adj.highlights = -22.0; s.noise = 30.0; s.noise_colour = 40.0; }),
             l(ic::DROP, "High ISO", &|s| { s.noise = 55.0; s.noise_colour = 50.0; s.sharp = 35.0; s.sharp_edges = 55.0; }),
         ] },
-        Group { icon: ic::FILM_STRIP, name: "Film", looks: vec![
-            l(ic::FILM_STRIP, "Soft film", &|s| { s.adj.contrast = -10.0; s.curve[0] = vec![[0.0, 0.06], [0.25, 0.255], [0.75, 0.765], [1.0, 0.96]]; s.adj.saturation = -8.0; s.grade[0] = [205.0, 12.0, 0.0]; s.grade[2] = [70.0, 12.0, 0.0]; s.grain = 18.0; }),
-            l(ic::SUN, "Warm film", &|s| { s.adj.temp = 8.0; s.curve[0] = vec![[0.0, 0.045], [0.25, 0.24], [0.75, 0.775], [1.0, 0.975]]; s.hsl[3][0] = -10.0; s.hsl[3][1] = -18.0; s.grade[2] = [50.0, 16.0, 0.0]; s.grain = 14.0; }),
-            l(ic::FILM_SLATE, "Cinema", &|s| { s.adj.contrast = 8.0; s.adj.saturation = -10.0; s.grade[0] = [200.0, 22.0, 0.0]; s.grade[2] = [40.0, 18.0, 0.0]; s.adj.highlights = -18.0; s.curve[0] = vec![[0.0, 0.03], [0.5, 0.5], [1.0, 0.97]]; }),
-            l(ic::HOURGLASS, "Old photo", &|s| { s.mono = true; s.adj.contrast = -6.0; s.grade[3] = [38.0, 26.0, 0.0]; s.curve[0] = vec![[0.0, 0.08], [0.5, 0.52], [1.0, 0.94]]; s.grain = 26.0; s.vignette = -16.0; }),
-        ] },
+        Group { icon: ic::FILM_STRIP, name: "Film", looks: super::films::all() },
         Group { icon: ic::CIRCLE_HALF, name: "B & W", looks: vec![
             l(ic::CIRCLE_HALF, "Black and white", &|s| { s.mono = true; s.adj.contrast = 14.0; s.adj.clarity = 8.0; s.mix = [10.0, 14.0, 12.0, 0.0, -10.0, -25.0, -10.0, 0.0]; }),
             l(ic::CLOUD_MOON, "Black and white, dark sky", &|s| { s.mono = true; s.adj.contrast = 22.0; s.adj.clarity = 14.0; s.mix = [15.0, 25.0, 20.0, 5.0, -40.0, -65.0, -30.0, 0.0]; s.grain = 12.0; }),

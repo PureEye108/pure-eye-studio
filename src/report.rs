@@ -54,9 +54,17 @@ pub fn errors(c: &mut Cfg) {
     if !c.errors || c.id.is_empty() { return; } let mut l: Vec<String> = s.lines().filter(|l| ["error", "crash", "panicked"].iter().any(|w| l.contains(w))).map(clean).collect(); l.dedup(); if l.is_empty() { return; } l.truncate(20);
     put(&json!({"v": 1, "id": c.id, "app": concat!("raw ", env!("CARGO_PKG_VERSION")), "kind": "error", "system": system(), "lines": l}));
 }
-/// The last lines that would go with a message of the user, so he can see them before.
-pub fn last_lines() -> Vec<String> { let s = std::fs::read_to_string(store::data_dir().join("log.txt")).unwrap_or_default(); let l: Vec<&str> = s.lines().collect(); l[l.len().saturating_sub(12)..].iter().map(|x| clean(x)).collect() }
-pub fn message(id: &str, text: &str, lines: bool) -> Result<(), String> { let v = json!({"v": 1, "id": id, "app": concat!("raw ", env!("CARGO_PKG_VERSION")), "kind": "message", "system": system(), "text": text.chars().take(3000).collect::<String>(), "lines": if lines { last_lines() } else { vec![] }}); post("/v1/report", &v)?; keep(&v); Ok(()) }
+/// What kind of computer it is, in words. Nothing that says who the user is.
+fn computer() -> String { let card = crate::brain::card().map(|c| format!("{} ({} MB)", c.1, c.2)).unwrap_or_else(|| "-".into()); format!("Pure Eye Studio {}; {}; {} cores; {:.0} GB memory; card: {card}; AI: {}; language: {}", env!("CARGO_PKG_VERSION"), version(), std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0), crate::brain::memory(), if store::simple() { "off" } else { "on" }, crate::lang::english_name()) }
+fn version() -> String { #[cfg(windows)] { let mut c = crate::film::util::quiet(std::process::Command::new("cmd")); if let Ok(o) = c.args(["/c", "ver"]).output() { let s = String::from_utf8_lossy(&o.stdout).trim().to_string(); if !s.is_empty() { return s; } } } system() }
+/// The computer and the newest part of the log, not larger than the server takes: 20 pieces of 600 letters.
+pub fn log_text() -> Vec<String> {
+    let s = std::fs::read_to_string(store::data_dir().join("log.txt")).unwrap_or_default(); let mut o: Vec<String> = vec![]; let mut n = 0; for l in s.lines().rev() { let l: String = clean(l).chars().take(500).collect(); n += l.chars().count() + 1; if n > 10_500 { break; } o.push(l); } o.reverse(); o.insert(0, computer()); o
+}
+fn pieces(l: &[String]) -> Vec<String> { let mut o: Vec<String> = vec![String::new()]; for x in l { if o.last().unwrap().chars().count() + x.chars().count() > 598 && !o.last().unwrap().is_empty() { o.push(String::new()); } let z = o.last_mut().unwrap(); if !z.is_empty() { z.push('\n'); } z.push_str(x); } let k = o.len().saturating_sub(19); if k > 0 { o.drain(1..=k.min(o.len() - 1)); } o }
+/// The same as a file, for sending it by hand.
+pub fn as_file(text: &str, lines: &[String]) -> String { format!("{}\r\n{}\r\n\r\n{}\r\n", chrono::Local::now().format("%Y-%m-%d %H:%M"), text.replace('\n', "\r\n"), lines.join("\r\n")) }
+pub fn message(id: &str, text: &str, lines: &[String]) -> Result<(), String> { let v = json!({"v": 1, "id": id, "app": concat!("raw ", env!("CARGO_PKG_VERSION")), "kind": "message", "system": system(), "text": text.chars().take(3000).collect::<String>(), "lines": if lines.is_empty() { vec![] } else { pieces(lines) }}); post("/v1/report", &v)?; keep(&v); Ok(()) }
 /// Asks the server to delete everything that came from this installation.
 pub fn forget(id: &str) -> Result<(), String> { let _ = std::fs::remove_dir_all(out()); if id.is_empty() { return Ok(()); } post("/v1/forget", &json!({"id": id})) }
 

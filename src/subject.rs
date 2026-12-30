@@ -57,7 +57,7 @@ pub fn main(p: &Pic, at: Option<Spot>) -> Option<Subject> {
 /// A quick look at the place where the camera focused, with a smaller network input. Nothing when it is not clear.
 pub fn quick_bird(p: &Pic, at: Spot) -> Option<Subject> {
     // with ONNX Runtime the full look is as fast, and more exact
-    const Q: usize = 416; if crate::brain::file("finder.onnx").is_some() { return None; } static M: OnceLock<Option<crate::know::Net>> = OnceLock::new(); let net = || M.get_or_init(|| crate::know::load(include_bytes!("../assets/subjects.onnx"), [1, 3, Q, Q])).as_ref();
+    const Q: usize = 416; if !crate::store::simple() && crate::brain::file("finder.onnx").is_some() { return None; } static M: OnceLock<Option<crate::know::Net>> = OnceLock::new(); let net = || M.get_or_init(|| crate::know::load(include_bytes!("../assets/subjects.onnx"), [1, 3, Q, Q])).as_ref();
     let c = (p.w.max(p.h) * 3 / 10).max(Q).min(p.w).min(p.h); let f = |m: f32, n: usize| ((m * n as f32) as usize).saturating_sub(c / 2).min(n - c); let (x, y) = (f(at.x, p.w), f(at.y, p.h)); let l = look_with::<Q>(net, p, x, y, c, c);
     let s = l.into_iter().filter(|s| s.kind == Kind::Bird && s.sure > 0.6 && (s.x - at.x).abs() <= s.w * 0.55 + at.w * 0.3 && (s.y - at.y).abs() <= s.h * 0.55 + at.h * 0.3).max_by(|a, b| a.sure.total_cmp(&b.sure))?;
     // cut off at an edge: the whole picture has to be looked at

@@ -715,7 +715,6 @@ How should the birds be named?|Đặt tên chim bằng cách nào?
 I do not know|Tôi không biết
 I do not know. These names are only a guess.|Tôi không biết. Các tên này chỉ là đoán.
 In this folder|Trong thư mục này
-A quick photo viewer and RAW editor in four steps: look, choose the sharp ones, develop, and edit details with layers. With names of birds, noise removal and an AI helper on your own computer.|Xem ảnh nhanh và chỉnh ảnh RAW trong bốn bước: xem, chọn ảnh nét, chỉnh RAW, rồi chỉnh chi tiết bằng lớp. Có tên chim, khử nhiễu và trợ lý AI ngay trên máy của bạn.
 Later|Để sau
 Light, medium or heavy|Nhẹ, vừa hay nặng
 Light (small)|Nhẹ (nhỏ)
@@ -1508,7 +1507,7 @@ No AI yet|Chưa có AI
 No photo is chosen yet.|Chưa chọn ảnh nào.
 Once for every photo. You can go on working.|Mỗi ảnh chỉ làm một lần. Bạn cứ làm việc tiếp.
 One moment, the photo is still being opened.|Chờ một chút, ảnh đang được mở.
-One moment: the birds are still being looked for.|Chờ một chút: đang tìm chim trong ảnh.
+One moment: the subjects are still being detected.|Chờ một chút: đang nhận diện chủ thể.|Un instant : les sujets sont en cours de détection.|Un momento: aún se detectan los sujetos.|Einen Moment: die Motive werden noch erkannt.
 Only background|Chỉ phần nền
 Only photos with a bird|Chỉ ảnh có chim
 Only sharp photos|Chỉ ảnh nét
@@ -1636,3 +1635,129 @@ blurred: out of focus|mờ: lệch nét|flou : mise au point|borrosa: fuera de f
 Similar pose|Dáng giống nhau|Pose semblable|Pose parecida|Ähnliche Haltung
 Photos where the subject holds itself in a similar way|Ảnh có chủ thể ở tư thế gần giống nhau|Photos où le sujet a une attitude semblable|Fotos con el sujeto en una postura parecida|Fotos, auf denen das Motiv eine ähnliche Haltung hat
 photos with a similar pose|ảnh có dáng giống nhau|photos avec une pose semblable|fotos con una pose parecida|Fotos mit ähnlicher Haltung
+Detecting subjects|Đang nhận diện chủ thể|Détection des sujets|Detectando sujetos|Motive werden erkannt
+no subject found|không thấy chủ thể|aucun sujet trouvé|sin sujeto|kein Motiv gefunden
+Detects the subjects and helps to choose the best photos|Nhận diện chủ thể và giúp bạn chọn ảnh đẹp nhất|Détecte les sujets et aide à choisir les meilleures photos|Detecta los sujetos y ayuda a elegir las mejores fotos|Erkennt die Motive und hilft, die besten Fotos zu wählen
+Birds and animals|Chim và động vật|Oiseaux et animaux|Aves y animales|Vögel und Tiere
+A photo with stars is always chosen. Key 0 takes the stars away.|Ảnh có sao luôn được chọn. Phím 0 để bỏ sao.|Une photo avec étoiles est toujours choisie. La touche 0 enlève les étoiles.|Una foto con estrellas siempre está elegida. La tecla 0 quita las estrellas.|Ein Foto mit Sternen ist immer gewählt. Taste 0 nimmt die Sterne weg.
+Which kind of files is shown|Loại tệp được hiện|Type de fichiers affichés|Tipo de archivos que se muestran|Welche Dateien gezeigt werden
+Every group is a folder; click to open it|Mỗi nhóm là một thư mục; bấm để mở|Chaque groupe est un dossier ; cliquez pour l’ouvrir|Cada grupo es una carpeta; clic para abrirla|Jede Gruppe ist ein Ordner; Klick öffnet ihn
+Stars: click them or press 1 to 5|Sao: bấm vào sao hoặc nhấn phím 1 đến 5|Étoiles : cliquez ou touches 1 à 5|Estrellas: clic o teclas 1 a 5|Sterne: anklicken oder Tasten 1 bis 5
+Click: open the group|Bấm: mở nhóm|Clic : ouvrir le groupe|Clic: abrir el grupo|Klick: Gruppe öffnen
+All photos with a place on the world map|Mọi ảnh có vị trí trên bản đồ thế giới|Toutes les photos avec un lieu sur la carte du monde|Todas las fotos con lugar en el mapa del mundo|Alle Fotos mit Ort auf der Weltkarte
+Add a folder|Thêm thư mục|Ajouter un dossier|Añadir una carpeta|Ordner hinzufügen
+Looks through a folder and all folders in it for photos with a place. Nothing is changed.|Tìm ảnh có vị trí trong thư mục và mọi thư mục con. Không thay đổi gì.|Cherche dans un dossier et ses sous-dossiers les photos avec un lieu. Rien n’est modifié.|Busca en una carpeta y sus subcarpetas fotos con lugar. No se cambia nada.|Sucht in einem Ordner und allen Unterordnern nach Fotos mit Ort. Nichts wird geändert.
+Looking for photos with a place|Đang tìm ảnh có vị trí|Recherche de photos avec un lieu|Buscando fotos con lugar|Fotos mit Ort werden gesucht
+Finding similar photos|Đang tìm ảnh giống nhau|Recherche de photos semblables|Buscando fotos parecidas|Ähnliche Fotos werden gesucht
+No other photo here looks similar.|Không có ảnh nào khác giống ở đây.|Aucune autre photo semblable ici.|Aquí no hay otra foto parecida.|Kein anderes Foto hier sieht ähnlich aus.
+similar photos got the same name|ảnh giống nhau đã có cùng tên|photos semblables ont reçu le même nom|fotos parecidas recibieron el mismo nombre|ähnliche Fotos haben denselben Namen bekommen
+Another name: a bird, dog, cat, or a name of your own|Tên khác: chim, chó, mèo, hoặc tên riêng của bạn|Autre nom : oiseau, chien, chat, ou un nom à vous|Otro nombre: ave, perro, gato o un nombre propio|Anderer Name: Vogel, Hund, Katze oder ein eigener Name
+Use this name:|Dùng tên này:|Utiliser ce nom :|Usar este nombre:|Diesen Namen nehmen:
+Or one from the list:|Hoặc chọn trong danh sách:|Ou un de la liste :|O uno de la lista:|Oder einen aus der Liste:
+Your own names:|Tên riêng của bạn:|Vos propres noms :|Tus propios nombres:|Eigene Namen:
+Similar photos of this folder get the name too|Ảnh giống nhau trong thư mục này cũng nhận tên|Les photos semblables du dossier reçoivent aussi le nom|Las fotos parecidas de la carpeta también reciben el nombre|Ähnliche Fotos dieses Ordners bekommen den Namen auch
+Shall the program use AI?|Bạn có muốn dùng AI không?|Le programme doit-il utiliser l’IA ?|¿Debe el programa usar IA?|Soll das Programm KI verwenden?
+AI needs a more powerful computer: best 16 GB of memory and a graphics card with 4 GB or more. On a weaker computer it is slow.|AI cần máy tính mạnh hơn: tốt nhất là 16 GB bộ nhớ và card đồ họa từ 4 GB. Máy yếu sẽ chạy chậm.|L’IA demande un ordinateur plus puissant : idéalement 16 Go de mémoire et une carte graphique de 4 Go ou plus. Sur un ordinateur plus faible, c’est lent.|La IA necesita un ordenador más potente: mejor 16 GB de memoria y una tarjeta gráfica de 4 GB o más. En uno más débil es lenta.|KI braucht einen stärkeren Computer: am besten 16 GB Speicher und eine Grafikkarte mit 4 GB oder mehr. Auf einem schwächeren ist sie langsam.
+This computer:|Máy này:|Cet ordinateur :|Este ordenador:|Dieser Computer:
+It is strong enough for AI.|Đủ mạnh để dùng AI.|Il est assez puissant pour l’IA.|Es bastante potente para la IA.|Er ist stark genug für KI.
+Better without AI.|Nên tắt AI.|Mieux sans IA.|Mejor sin IA.|Besser ohne KI.
+Without AI: fast on every computer|Không AI: nhanh trên mọi máy|Sans IA : rapide partout|Sin IA: rápido en cualquier ordenador|Ohne KI: überall schnell
+Look at photos and videos, stars, compare, choose, edit RAW, convert|Xem ảnh và video, chấm sao, so sánh, chọn, sửa RAW, chuyển đổi|Voir photos et vidéos, étoiles, comparer, choisir, développer les RAW, convertir|Ver fotos y vídeos, estrellas, comparar, elegir, editar RAW, convertir|Fotos und Videos ansehen, Sterne, vergleichen, wählen, RAW bearbeiten, umwandeln
+No bird names, simpler masks. It never goes to the internet.|Không có tên chim, mặt nạ đơn giản hơn. Không bao giờ dùng internet.|Pas de noms d’oiseaux, masques plus simples. Jamais d’internet.|Sin nombres de aves, máscaras más simples. Nunca usa internet.|Keine Vogelnamen, einfachere Masken. Geht nie ins Internet.
+Everything of the other one, and better masks and blur|Mọi thứ của bản kia, thêm mặt nạ và làm mờ tốt hơn|Tout de l’autre, avec de meilleurs masques et flous|Todo lo del otro, y mejores máscaras y desenfoque|Alles vom anderen, dazu bessere Masken und Unschärfe
+Turn AI on|Bật AI|Activer l’IA|Activar la IA|KI einschalten
+Leave AI off|Tắt AI|Laisser l’IA désactivée|Dejar la IA apagada|KI auslassen
+Recommended for this computer|Nên dùng cho máy này|Conseillé pour cet ordinateur|Recomendado para este ordenador|Empfohlen für diesen Computer
+This is a video. Only photos can be worked on here.|Đây là video. Ở đây chỉ sửa được ảnh.|C’est une vidéo. Ici, seules les photos peuvent être travaillées.|Es un vídeo. Aquí solo se pueden trabajar fotos.|Das ist ein Video. Hier können nur Fotos bearbeitet werden.
+This RAW video can only be decoded by the program of its maker. If the camera also wrote a small MP4 with the same name, put it beside this file and it is played here.|Video RAW này chỉ phần mềm của hãng mới giải mã được. Nếu máy ảnh có ghi thêm MP4 nhỏ cùng tên, hãy đặt cạnh tệp này để xem tại đây.|Cette vidéo RAW ne peut être décodée que par le logiciel du fabricant. Si l’appareil a aussi créé un petit MP4 du même nom, placez-le à côté : il sera lu ici.|Este vídeo RAW solo lo decodifica el programa del fabricante. Si la cámara también grabó un MP4 pequeño con el mismo nombre, ponlo al lado y se reproducirá aquí.|Dieses RAW-Video kann nur das Programm des Herstellers entschlüsseln. Hat die Kamera auch ein kleines MP4 mit gleichem Namen geschrieben, lege es daneben, dann wird es hier abgespielt.
+This video cannot be decoded.|Không giải mã được video này.|Cette vidéo ne peut pas être décodée.|Este vídeo no se puede decodificar.|Dieses Video kann nicht entschlüsselt werden.
+Open with another program|Mở bằng chương trình khác|Ouvrir avec un autre programme|Abrir con otro programa|Mit einem anderen Programm öffnen
+RAW video: the small copy of the camera is shown|Video RAW: đang xem bản nhỏ của máy ảnh|Vidéo RAW : la petite copie de l’appareil est affichée|Vídeo RAW: se muestra la copia pequeña de la cámara|RAW-Video: die kleine Kopie der Kamera wird gezeigt
+Place in the video|Vị trí trong video|Position dans la vidéo|Posición en el vídeo|Stelle im Video
+Play or pause (space)|Phát hoặc dừng (phím cách)|Lecture ou pause (espace)|Reproducir o pausar (espacio)|Abspielen oder Pause (Leertaste)
+5 seconds back (J)|Lùi 5 giây (J)|5 secondes en arrière (J)|5 segundos atrás (J)|5 Sekunden zurück (J)
+5 seconds on (L)|Tới 5 giây (L)|5 secondes en avant (L)|5 segundos adelante (L)|5 Sekunden vor (L)
+One picture back (,)|Lùi một khung hình (,)|Une image en arrière (,)|Un fotograma atrás (,)|Ein Bild zurück (,)
+One picture on (.)|Tới một khung hình (.)|Une image en avant (.)|Un fotograma adelante (.)|Ein Bild vor (.)
+Again and again|Lặp lại|En boucle|En bucle|Immer wieder
+Sound on or off (M)|Bật hoặc tắt tiếng (M)|Son activé ou coupé (M)|Sonido sí o no (M)|Ton an oder aus (M)
+This picture as a photo (JPEG in the folder “Finished”)|Lưu khung hình này thành ảnh (JPEG trong thư mục “Finished”)|Cette image comme photo (JPEG dans le dossier « Finished »)|Este fotograma como foto (JPEG en la carpeta “Finished”)|Dieses Bild als Foto (JPEG im Ordner „Finished“)
+Colour film|Phim màu|Film couleur|Película en color|Farbfilm
+Slide film|Phim dương bản|Diapositive|Diapositiva|Diafilm
+Cinema film|Phim điện ảnh|Film de cinéma|Película de cine|Kinofilm
+Instant and old|Ảnh lấy liền và ảnh cũ|Instantané et ancien|Instantánea y antigua|Sofortbild und alt
+Black and white film|Phim đen trắng|Film noir et blanc|Película en blanco y negro|Schwarzweißfilm
+Portrait film 160|Phim chân dung 160|Film portrait 160|Película retrato 160|Porträtfilm 160
+Portrait film 400|Phim chân dung 400|Film portrait 400|Película retrato 400|Porträtfilm 400
+Portrait film 800|Phim chân dung 800|Film portrait 800|Película retrato 800|Porträtfilm 800
+Golden family film|Phim gia đình vàng ấm|Film doré de famille|Película dorada familiar|Goldener Familienfilm
+Holiday film|Phim ngày nghỉ|Film de vacances|Película de vacaciones|Urlaubsfilm
+Green shade film|Phim bóng xanh lá|Film aux ombres vertes|Película de sombras verdes|Film mit grünen Schatten
+Pastel film|Phim màu phấn|Film pastel|Película pastel|Pastellfilm
+Strong colour film|Phim màu đậm|Film aux couleurs fortes|Película de color intenso|Kräftiger Farbfilm
+Night street film|Phim phố đêm|Film de rue la nuit|Película de calle nocturna|Nachtstraßenfilm
+Paper print|Ảnh in giấy|Tirage papier|Copia en papel|Papierabzug
+Cool film|Phim tông lạnh|Film froid|Película fría|Kühler Film
+Overexposed film|Phim dư sáng|Film surexposé|Película sobreexpuesta|Überbelichteter Film
+Vivid slide|Dương bản rực rỡ|Diapo éclatante|Diapositiva viva|Leuchtendes Dia
+Natural slide|Dương bản tự nhiên|Diapo naturelle|Diapositiva natural|Natürliches Dia
+Traveller's slide|Dương bản du ký|Diapo du voyageur|Diapositiva del viajero|Dia des Reisenden
+Soft slide|Dương bản dịu|Diapo douce|Diapositiva suave|Weiches Dia
+Blue slide|Dương bản xanh|Diapo bleue|Diapositiva azul|Blaues Dia
+Sixties slide|Dương bản thập niên 60|Diapo des années 60|Diapositiva de los 60|Dia der Sechziger
+Wrong bath|Tráng nhầm thuốc|Mauvais bain|Baño equivocado|Falsches Bad
+Sunset slide|Dương bản hoàng hôn|Diapo du couchant|Diapositiva del ocaso|Sonnenuntergangsdia
+Teal and orange|Xanh ngọc và cam|Bleu-vert et orange|Verde azulado y naranja|Petrol und Orange
+Silver film|Phim bạc|Film argenté|Película plateada|Silberfilm
+Blue night|Đêm xanh|Nuit bleue|Noche azul|Blaue Nacht
+Desert film|Phim sa mạc|Film du désert|Película del desierto|Wüstenfilm
+Green room|Phòng xanh lá|Chambre verte|Habitación verde|Grünes Zimmer
+Golden age|Thời hoàng kim|Âge d’or|Edad de oro|Goldenes Zeitalter
+Quiet drama|Phim trầm lắng|Drame calme|Drama tranquilo|Stilles Drama
+Neon city|Thành phố đèn neon|Ville au néon|Ciudad de neón|Neonstadt
+Winter film|Phim mùa đông|Film d’hiver|Película de invierno|Winterfilm
+Instant picture|Ảnh lấy liền|Photo instantanée|Foto instantánea|Sofortbild
+Instant picture, cool|Ảnh lấy liền, tông lạnh|Photo instantanée froide|Foto instantánea fría|Sofortbild, kühl
+Faded seventies|Thập niên 70 phai màu|Années 70 fanées|Los 70 desteñidos|Verblasste Siebziger
+Eighties album|Album thập niên 80|Album des années 80|Álbum de los 80|Album der Achtziger
+Expired film|Phim hết hạn|Film périmé|Película caducada|Abgelaufener Film
+Plastic camera|Máy ảnh nhựa|Appareil en plastique|Cámara de plástico|Plastikkamera
+Red film|Phim đỏ|Film rouge|Película roja|Roter Film
+Reporter film 400|Phim phóng viên 400|Film de reporter 400|Película de reportero 400|Reporterfilm 400
+Fine grey film 100|Phim xám mịn 100|Film gris fin 100|Película gris fina 100|Feiner Graufilm 100
+Night film 3200|Phim đêm 3200|Film de nuit 3200|Película nocturna 3200|Nachtfilm 3200
+Deep black|Đen sâu|Noir profond|Negro profundo|Tiefschwarz
+Red filter|Kính lọc đỏ|Filtre rouge|Filtro rojo|Rotfilter
+White leaves|Lá trắng|Feuilles blanches|Hojas blancas|Weiße Blätter
+Silver print|Ảnh in bạc|Tirage argentique|Copia de plata|Silberabzug
+Cold tone|Tông lạnh|Ton froid|Tono frío|Kalter Ton
+Brown studio|Studio nâu|Studio brun|Estudio marrón|Braunes Studio
+Blue print|Ảnh in xanh|Cyanotype|Cianotipia|Blaudruck
+Find the program again:|Để dễ tìm lại chương trình:|Retrouver le programme :|Encontrar el programa:|Programm wiederfinden:
+Start menu and Windows search|Menu Start và tìm kiếm Windows|Menu Démarrer et recherche Windows|Menú Inicio y búsqueda de Windows|Startmenü und Windows-Suche
+Icon on the desktop|Biểu tượng trên màn hình|Icône sur le bureau|Icono en el escritorio|Symbol auf dem Desktop
+For the taskbar: right click the icon of the running program there, then “Pin to taskbar”.|Thanh tác vụ: bấm chuột phải vào biểu tượng chương trình đang chạy, chọn “Pin to taskbar”.|Barre des tâches : clic droit sur l’icône du programme ouvert, puis « Épingler ».|Barra de tareas: clic derecho en el icono del programa abierto y “Anclar”.|Taskleiste: Rechtsklick auf das Symbol des laufenden Programms, dann „An Taskleiste anheften“.
+Quick start|Hướng dẫn nhanh|Démarrage rapide|Inicio rápido|Schnellstart
+Your photos go from left to right through these five steps, at the top of the window:|Ảnh của bạn đi từ trái sang phải qua năm bước ở đầu cửa sổ:|Vos photos passent de gauche à droite par ces cinq étapes, en haut de la fenêtre :|Tus fotos pasan de izquierda a derecha por estos cinco pasos, arriba en la ventana:|Deine Fotos gehen von links nach rechts durch diese fünf Schritte oben im Fenster:
+Open a folder or import from the camera. Click a photo twice to see it large. Videos play here too.|Mở thư mục hoặc nhập từ máy ảnh. Bấm đúp để xem lớn. Video cũng phát ở đây.|Ouvrez un dossier ou importez de l’appareil. Double-clic pour voir en grand. Les vidéos se lisent aussi ici.|Abre una carpeta o importa de la cámara. Doble clic para verla grande. Los vídeos también se ven aquí.|Öffne einen Ordner oder importiere von der Kamera. Doppelklick zeigt ein Foto groß. Auch Videos laufen hier.
+Finds birds, animals and people, puts similar photos into folders and shows the sharpest. Give stars to the good ones.|Tìm chim, động vật và người, gom ảnh giống nhau vào thư mục và chỉ ra ảnh nét nhất. Chấm sao cho ảnh đẹp.|Trouve oiseaux, animaux et personnes, range les photos semblables et montre la plus nette. Donnez des étoiles aux bonnes.|Encuentra aves, animales y personas, agrupa fotos parecidas y muestra la más nítida. Da estrellas a las buenas.|Findet Vögel, Tiere und Menschen, legt ähnliche Fotos in Ordner und zeigt das schärfste. Gib den guten Sterne.
+Light and colour. Start with a look at the left: birds, people, landscapes, 50 film styles.|Ánh sáng và màu. Bắt đầu với kiểu có sẵn bên trái: chim, người, phong cảnh, 50 kiểu phim.|Lumière et couleur. Commencez par un style à gauche : oiseaux, personnes, paysages, 50 films.|Luz y color. Empieza con un estilo a la izquierda: aves, personas, paisajes, 50 películas.|Licht und Farbe. Beginne links mit einem Look: Vögel, Menschen, Landschaften, 50 Filmstile.
+Layers, brushes, repairs, text.|Lớp, cọ vẽ, sửa vết, chữ.|Calques, pinceaux, retouches, texte.|Capas, pinceles, retoques, texto.|Ebenen, Pinsel, Reparaturen, Text.
+All photos with a place on the world map. Turn the wheel to come closer.|Mọi ảnh có vị trí trên bản đồ thế giới. Lăn chuột để phóng to.|Toutes les photos avec un lieu sur la carte du monde. Molette pour s’approcher.|Todas las fotos con lugar en el mapa del mundo. Gira la rueda para acercarte.|Alle Fotos mit Ort auf der Weltkarte. Mit dem Mausrad näher heran.
+The most useful keys|Các phím hữu ích nhất|Les touches les plus utiles|Las teclas más útiles|Die nützlichsten Tasten
+Next and previous photo|Ảnh sau và ảnh trước|Photo suivante et précédente|Foto siguiente y anterior|Nächstes und voriges Foto
+Large and back|Xem lớn và quay lại|Grand et retour|Grande y volver|Groß und zurück
+Space|Phím cách|Espace|Espacio|Leertaste
+Video: play or pause|Video: phát hoặc dừng|Vidéo : lecture ou pause|Vídeo: reproducir o pausar|Video: abspielen oder Pause
+All keys|Mọi phím tắt|Toutes les touches|Todas las teclas|Alle Tasten
+Show this at every start|Hiện mỗi lần mở|Afficher à chaque démarrage|Mostrar en cada inicio|Bei jedem Start zeigen
+A quick photo viewer and RAW editor in five steps: look, choose the sharp ones, develop, edit details with layers, and see them on the map. With names of birds, noise removal and an AI helper on your own computer.|Trình xem ảnh nhanh và sửa ảnh RAW trong năm bước: xem, chọn ảnh nét, tráng ảnh, sửa chi tiết bằng lớp, và xem trên bản đồ. Có tên chim, khử nhiễu và trợ lý AI ngay trên máy của bạn.|Visionneuse rapide et éditeur RAW en cinq étapes : voir, choisir les nettes, développer, retoucher avec des calques, et voir sur la carte. Avec noms d’oiseaux, réduction du bruit et assistant IA sur votre ordinateur.|Visor rápido y editor RAW en cinco pasos: ver, elegir las nítidas, revelar, retocar con capas y verlas en el mapa. Con nombres de aves, reducción de ruido y ayudante de IA en tu ordenador.|Schneller Bildbetrachter und RAW-Editor in fünf Schritten: ansehen, die scharfen wählen, entwickeln, mit Ebenen bearbeiten und auf der Karte sehen. Mit Vogelnamen, Rauschentfernung und KI-Helfer auf dem eigenen Computer.
+Report a problem|Báo lỗi|Signaler un problème|Informar de un problema|Problem melden
+Also send the error log and the kind of computer. No photos, no file names.|Gửi kèm nhật ký lỗi và loại máy tính. Không gửi ảnh, không gửi tên tệp.|Envoyer aussi le journal d’erreurs et le type d’ordinateur. Pas de photos, pas de noms de fichiers.|Enviar también el registro de errores y el tipo de ordenador. Sin fotos ni nombres de archivos.|Auch das Fehlerprotokoll und die Art des Computers senden. Keine Fotos, keine Dateinamen.
+Save as a text file|Lưu thành tệp văn bản|Enregistrer en fichier texte|Guardar como archivo de texto|Als Textdatei speichern
+For sending it yourself, for example with WhatsApp|Để tự gửi, ví dụ qua WhatsApp hoặc Zalo|Pour l’envoyer vous-même, par exemple avec WhatsApp|Para enviarlo tú mismo, por ejemplo con WhatsApp|Zum Selbstsenden, zum Beispiel mit WhatsApp
+No bird was found in this photo.|Không thấy chim trong ảnh này.|Aucun oiseau trouvé sur cette photo.|No se encontró ningún ave en esta foto.|Auf diesem Foto wurde kein Vogel gefunden.
+What is it? Click, or write any name below, for example the name of your dog.|Đây là gì? Bấm chọn, hoặc viết tên bất kỳ bên dưới, ví dụ tên chó của bạn.|Qu’est-ce que c’est ? Cliquez, ou écrivez un nom ci-dessous, par exemple celui de votre chien.|¿Qué es? Haz clic o escribe abajo cualquier nombre, por ejemplo el de tu perro.|Was ist es? Klicke, oder schreibe unten einen Namen, zum Beispiel den deines Hundes.
+Dog|Chó|Chien|Perro|Hund
+Cat|Mèo|Chat|Gato|Katze
+It is a bird: show the list|Đây là chim: hiện danh sách|C’est un oiseau : afficher la liste|Es un ave: mostrar la lista|Es ist ein Vogel: Liste zeigen
