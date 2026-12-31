@@ -72,7 +72,7 @@ jobs:
         with: { name: "details-${{ matrix.s.name }}", path: lib }
       - name: Build both programs
         run: |
-          mkdir -p out; cargo build --release; cp target/release/pure-eye-studio out/studio; cargo build --release --features viewer; cp target/release/pure-eye-studio out/viewer; ls -la out lib
+          mkdir -p out; bash make/say.sh -c "cargo build --release"; cp target/release/pure-eye-studio out/studio; cargo build --release --features viewer; cp target/release/pure-eye-studio out/viewer; ls -la out lib
       - uses: actions/cache@v4
         if: matrix.s.ort == ''
         id: o
@@ -84,12 +84,12 @@ jobs:
           ./build.sh --config Release --build_shared_lib --skip_tests --parallel 4 --compile_no_warning_as_error --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF CMAKE_OSX_DEPLOYMENT_TARGET=13.3 > /tmp/ort.log 2>&1 || { tail -60 /tmp/ort.log; exit 1; }
           mkdir -p "$GITHUB_WORKSPACE/ortlib"; cp -L build/*/Release/libonnxruntime.dylib "$GITHUB_WORKSPACE/ortlib/"
       - name: Put together
-        run: bash make/systems.sh "$TAG" "$SYS" "${{ matrix.s.ff }}" "${{ matrix.s.ort }}"
+        run: bash make/say.sh make/systems.sh "$TAG" "$SYS" "${{ matrix.s.ff }}" "${{ matrix.s.ort }}"
       - name: Test
-        run: bash make/systems-test.sh "$SYS"
+        run: bash make/say.sh make/systems-test.sh "$SYS"
       - name: Add to the release
         run: |
-          ls -la done; for f in done/*; do gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY"; done
+          ls -la done; for f in done/*; do gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY"; done; gh release edit "$TAG" --notes-file RELEASE_NOTES.md -R "$GITHUB_REPOSITORY"
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "test-${{ matrix.s.name }}", path: "shots/*", if-no-files-found: ignore }
