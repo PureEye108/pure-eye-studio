@@ -74,7 +74,7 @@ impl App {
                 if !self.simple() && !crate::store::VIEWER && item(ui, ic::ROBOT, t("Ask the AI helper"), "F8") { self.toggle_chat(); }
                 if item(ui, ic::SIGNPOST, t("Quick start"), "") { self.dlg = Some(Dialog::More(More::Quick)); }
                 if item(ui, ic::KEYBOARD, t("Keys and help"), "F1") { self.dlg = Some(Dialog::Help); }
-                if item(ui, ic::BOOK_OPEN, t("Guide"), "") { match std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("GUIDE.txt"))).filter(|p| p.is_file()) { Some(p) => { let _ = sys::open(p.as_os_str()); } None => self.dlg = Some(Dialog::Help) } }
+                if item(ui, ic::BOOK_OPEN, t("Guide"), "") { match crate::store::home().map(|d| d.join("GUIDE.txt")).filter(|p| p.is_file()) { Some(p) => { let _ = sys::open(p.as_os_str()); } None => self.dlg = Some(Dialog::Help) } }
                 if let Some(d) = super::samples() { if item(ui, ic::IMAGES, t("Sample photos to try"), "") { self.set_mode(Mode::Browse); self.go(d); } }
                 if item(ui, ic::VIDEO, t("Videos and manual on the web"), "") { let _ = sys::open(if self.cfg.lang == 1 { "https://pureeye.art/software/pure-eye-studio-vi" } else { "https://pureeye.art/software/pure-eye-studio" }.as_ref()); }
                 ui.menu_button(format!("{}   {}", ic::TRANSLATE, t("Language")), |ui| egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| { ui.set_min_width(250.0); for i in crate::lang::there() { let l = crate::lang::LIST[i]; if ui.radio(self.cfg.lang == i, if l[1] == l[2] { l[1].to_string() } else { format!("{}  ·  {}", l[1], l[2]) }).clicked() { self.speak(ui.ctx(), i); ui.close(); } } }));

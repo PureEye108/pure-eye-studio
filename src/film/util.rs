@@ -77,7 +77,7 @@ pub fn km(a: (f64, f64), b: (f64, f64)) -> f64 {
     let h = ((lb - la) / 2.).sin().powi(2) + la.cos() * lb.cos() * ((b.1 - a.1).to_radians() / 2.).sin().powi(2);
     12742. * h.sqrt().min(1.).asin()
 }
-pub fn exe_dir() -> PathBuf { std::env::current_exe().ok().and_then(|p| p.parent().map(|q| q.to_path_buf())).unwrap_or_else(|| PathBuf::from(".")) }
+pub fn exe_dir() -> PathBuf { crate::store::home().unwrap_or_else(|| PathBuf::from(".")) }
 /// everything of the film part is kept in the program's own data folder
 fn data_root() -> &'static PathBuf { static R: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new(); R.get_or_init(|| crate::store::data_dir().join("films")) }
 pub fn data_dir(sub: &str) -> PathBuf { let p = data_root().join(sub); let _ = std::fs::create_dir_all(&p); p }

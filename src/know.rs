@@ -62,7 +62,7 @@ impl Seen { pub fn bytes(&self) -> Vec<u8> { use base64::Engine; base64::engine:
     pub fn numbers(&self) -> Option<Vec<f32>> { use base64::Engine; let b = base64::engine::general_purpose::STANDARD_NO_PAD.decode(&self.print).ok()?; if b.is_empty() { return None; } Some(unit(b.into_iter().map(|x| x as i8 as f32).collect())) } }
 pub const BIRD_FILE: &str = "birds.dat";
 pub const ANIMAL_FILE: &str = "animal-names.ppv";
-fn places(name: &str) -> Vec<PathBuf> { let mut v = vec![]; if let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())) { v.push(d.join(name)); v.push(d.join("models").join(name)); v.push(d.join("data").join(name)); v.push(d.join("../Resources").join(name)); } v.push(crate::store::data_dir().join(name)); v.push(crate::store::data_dir().join("models").join(name)); if let Some(d) = std::env::var_os("PVAI_MODELS") { v.push(PathBuf::from(d).join(name)); } v }
+fn places(name: &str) -> Vec<PathBuf> { let mut v = vec![]; if let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())) { v.push(d.join(name)); v.push(d.join("models").join(name)); v.push(d.join("data").join(name)); v.push(d.join("../Resources").join(name)); v.push(d.join("../Resources/models").join(name)); } v.push(crate::store::data_dir().join(name)); v.push(crate::store::data_dir().join("models").join(name)); if let Some(d) = std::env::var_os("PVAI_MODELS") { v.push(PathBuf::from(d).join(name)); } v }
 /// The bird names, loaded at the first use. Nothing when the file is missing; a file that is added later is found.
 fn birds() -> Option<Arc<Birds>> {
     static B: Mutex<Option<Arc<Birds>>> = Mutex::new(None);

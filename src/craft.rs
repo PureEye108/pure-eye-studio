@@ -7,7 +7,7 @@ use std::{ffi::c_void, path::{Path, PathBuf}, sync::{mpsc, Arc, Mutex}, time::Du
 
 // ---------- the library ----------
 const TALK: u32 = 2; const NAME: &str = if cfg!(windows) { "pure_eye_details.dll" } else if cfg!(target_os = "macos") { "libpure_eye_details.dylib" } else { "libpure_eye_details.so" };
-pub fn find() -> Option<PathBuf> { let mut v: Vec<PathBuf> = std::env::var_os("PVAI_DETAILS").map(PathBuf::from).into_iter().collect(); if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) { v.push(d.join(NAME)); v.push(d.join("parts").join(NAME)); } v.into_iter().find(|p| p.is_file()) }
+pub fn find() -> Option<PathBuf> { let mut v: Vec<PathBuf> = std::env::var_os("PVAI_DETAILS").map(PathBuf::from).into_iter().collect(); if let Some(d) = store::home() { v.push(d.join(NAME)); v.push(d.join("parts").join(NAME)); } v.into_iter().find(|p| p.is_file()) }
 pub fn able() -> bool { static A: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *A.get_or_init(|| find().is_some()) }
 
 #[derive(serde::Serialize, Clone, Debug)] pub enum Ev { Move(f32, f32), Press(f32, f32, u8, bool, u8), Wheel(f32, f32, bool, u8), Zoom(f32), Gone, Key(String, bool, bool, u8), Text(String), Paste(String), Copy, Cut }

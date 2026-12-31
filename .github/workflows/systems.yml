@@ -1,0 +1,95 @@
+# Builds both programs for Linux and Mac, tests them, and adds them to the release. The models, languages and films come from the Windows download of the same release.
+name: Linux and Mac
+on:
+  push: { branches: [main], paths: [make/systems.txt] } # a change of this file starts the build for the version named here
+  workflow_dispatch:
+    inputs:
+      tag: { default: v1.6.1 }
+      only: { description: "one system, or all", default: all }
+permissions: { contents: write }
+env: { CARGO_INCREMENTAL: 0, ORT: 1.24.4, FF: "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1" }
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.a.outputs.m }}" }
+    steps:
+      - id: a
+        shell: python
+        env: { ONLY: "${{ inputs.only || 'all' }}" }
+        run: |
+          import json, os
+          l = [dict(name='linux-x64', os='ubuntu-22.04', ff='linux-x64', ort='linux-x64'), dict(name='linux-arm64', os='ubuntu-22.04-arm', ff='linux-arm64', ort='linux-aarch64'), dict(name='mac-apple', os='macos-15', ff='darwin-arm64', ort='osx-arm64'), dict(name='mac-intel', os='macos-15-intel', ff='darwin-x64', ort='')]
+          o = os.environ['ONLY']; l = [x for x in l if o in ('all', x['name'])]; open(os.environ['GITHUB_OUTPUT'], 'a').write('m=' + json.dumps(l) + '\n')
+  details:
+    needs: pick
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.pick.outputs.m) }}" } }
+    runs-on: ${{ matrix.s.os }}
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: c
+        with: { path: lib, key: "details-${{ matrix.s.name }}-${{ hashFiles('details/**') }}" }
+      - name: Get the editor and our changes
+        if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --filter=blob:none https://github.com/storytold/photocraft /tmp/pc 2>/dev/null || git clone -q https://github.com/storytold/photocraft /tmp/pc; cd /tmp/pc; git checkout -q 5e297bf107d4768c80c56f8e38445bc7a0a029c7; git apply "$GITHUB_WORKSPACE/details/pure-eye.patch"
+      - name: Tools (Linux)
+        if: runner.os == 'Linux' && steps.c.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq cmake nasm pkg-config libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxi-dev libdbus-1-dev libcups2-dev libfontconfig1-dev libssl-dev
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; sudo swapoff -a || true; sudo rm -f /mnt/swapfile /swapfile; sudo fallocate -l 12G /swapfile; sudo chmod 600 /swapfile; sudo mkswap /swapfile; sudo swapon /swapfile; free -g; df -h /
+      - name: Tools (Mac)
+        if: runner.os == 'macOS' && steps.c.outputs.cache-hit != 'true'
+        run: brew install -q nasm cmake || true
+      - name: Build
+        if: steps.c.outputs.cache-hit != 'true'
+        env: { MACOSX_DEPLOYMENT_TARGET: "12.0", CARGO_PROFILE_RELEASE_LTO: "off", CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16", CARGO_PROFILE_RELEASE_DEBUG: "0", CARGO_PROFILE_RELEASE_PANIC: unwind, CARGO_PROFILE_RELEASE_STRIP: symbols }
+        run: |
+          cd /tmp/pc; J=$([ "$RUNNER_OS" = macOS ] && echo 3 || echo 4)
+          cargo build --release -j $J -p pure-eye-details --config 'profile.release.package.photocraft-ui-egui.opt-level=1' --config 'profile.release.package.photocraft-ui-egui.codegen-units=64'
+          mkdir -p "$GITHUB_WORKSPACE/lib"; cp target/release/libpure_eye_details.* "$GITHUB_WORKSPACE/lib/"; rm -f "$GITHUB_WORKSPACE"/lib/*.d; ls -la "$GITHUB_WORKSPACE/lib"
+      - uses: actions/upload-artifact@v4
+        with: { name: "details-${{ matrix.s.name }}", path: lib/*, retention-days: 3 }
+  programs:
+    needs: [pick, details]
+    if: always() && needs.pick.result == 'success'
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.pick.outputs.m) }}" } }
+    runs-on: ${{ matrix.s.os }}
+    timeout-minutes: 340
+    env: { MACOSX_DEPLOYMENT_TARGET: "12.0", GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag || 'v1.6.1' }}", SYS: "${{ matrix.s.name }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq cmake nasm pkg-config libasound2-dev libudev-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxi-dev libdbus-1-dev libfontconfig1-dev xvfb mesa-vulkan-drivers libgl1-mesa-dri xdotool imagemagick unzip
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc; df -h /
+      - name: Tools (Mac)
+        if: runner.os == 'macOS'
+        run: brew install -q nasm cmake || true
+      - uses: actions/download-artifact@v4
+        with: { name: "details-${{ matrix.s.name }}", path: lib }
+      - name: Build both programs
+        run: |
+          mkdir -p out; cargo build --release; cp target/release/pure-eye-studio out/studio; cargo build --release --features viewer; cp target/release/pure-eye-studio out/viewer; ls -la out lib
+      - uses: actions/cache@v4
+        if: matrix.s.ort == ''
+        id: o
+        with: { path: ortlib, key: "ort-${{ matrix.s.name }}-1.24.4" }
+      - name: The AI engine for Intel Macs is built here, nobody offers it ready
+        if: matrix.s.ort == '' && steps.o.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b v$ORT https://github.com/microsoft/onnxruntime /tmp/ort; cd /tmp/ort; python3 -m venv /tmp/ve; . /tmp/ve/bin/activate; pip install -q numpy packaging setuptools wheel
+          ./build.sh --config Release --build_shared_lib --skip_tests --parallel 4 --compile_no_warning_as_error --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF CMAKE_OSX_DEPLOYMENT_TARGET=13.3 > /tmp/ort.log 2>&1 || { tail -60 /tmp/ort.log; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/ortlib"; cp -L build/*/Release/libonnxruntime.dylib "$GITHUB_WORKSPACE/ortlib/"
+      - name: Put together
+        run: bash make/systems.sh "$TAG" "$SYS" "${{ matrix.s.ff }}" "${{ matrix.s.ort }}"
+      - name: Test
+        run: bash make/systems-test.sh "$SYS"
+      - name: Add to the release
+        run: |
+          ls -la done; for f in done/*; do gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY"; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "test-${{ matrix.s.name }}", path: "shots/*", if-no-files-found: ignore }

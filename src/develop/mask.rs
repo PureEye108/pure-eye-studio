@@ -103,7 +103,7 @@ impl Finder {
 }
 /// Three networks for the shape of the subject: U2NetP (inside the program, Apache-2.0), ISNet (comes along, Apache-2.0) and BiRefNet Lite (a download, MIT; needs much memory).
 pub const BIG: &str = "subject-large.onnx"; pub const FINE: &str = "subject-fine.onnx";
-fn find(n: &str) -> Option<std::path::PathBuf> { crate::brain::file(n).or_else(|| { let mut l = vec![crate::store::data_dir().join(n)]; if let Ok(e) = std::env::current_exe() { if let Some(d) = e.parent() { l.insert(0, d.join(n)); } } l.into_iter().find(|p| p.is_file()) }) }
+fn find(n: &str) -> Option<std::path::PathBuf> { crate::brain::file(n).or_else(|| { let mut l = vec![crate::store::data_dir().join(n)]; if let Some(d) = crate::store::home() { l.insert(0, d.join(n)); } l.into_iter().find(|p| p.is_file()) }) }
 pub fn big_file() -> Option<std::path::PathBuf> { find(BIG) } pub fn fine_file() -> Option<std::path::PathBuf> { find(FINE) }
 /// 0 small, 1 ISNet, 2 BiRefNet Lite
 static WANT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);

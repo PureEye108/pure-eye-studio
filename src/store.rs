@@ -24,6 +24,8 @@ pub fn data_dir() -> PathBuf {
 static SIMPLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The user wants only the simple viewer: no AI, no bird names, no internet.
 pub fn simple() -> bool { SIMPLE.load(std::sync::atomic::Ordering::Relaxed) }
+/// Where the parts of the program lie: beside it, or in the folder Resources of a Mac app.
+pub fn home() -> Option<PathBuf> { let d = { let e = std::env::current_exe().ok()?; /* a link to the program counts as the program itself */ let e = if cfg!(windows) { e } else { e.canonicalize().unwrap_or(e) }; e.parent()?.to_path_buf() }; let r = d.join("../Resources"); Some(if cfg!(target_os = "macos") && r.join("languages").is_dir() { r.canonicalize().unwrap_or(r) } else { d }) }
 pub fn set_simple(on: bool) { SIMPLE.store(on, std::sync::atomic::Ordering::Relaxed); }
 pub fn log(t: &str) {
     use std::io::Write;

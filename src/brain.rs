@@ -21,7 +21,7 @@ pub fn level() -> u8 { let l = LEVEL.load(SeqCst); (1..=l).rev().find(|l| have(*
 pub fn choose(l: u8, card: bool) { let l = l.clamp(1, 3); let a = LEVEL.swap(l, SeqCst) != l; let b = NO_CARD.swap(!card, SeqCst) == card; if a || b { *lock(&BRAIN) = None; *lock(&FINDER) = None; } }
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> { m.lock().unwrap_or_else(|e| e.into_inner()) }
 
-fn beside() -> Option<PathBuf> { std::env::current_exe().ok()?.parent().map(|p| p.to_path_buf()) }
+fn beside() -> Option<PathBuf> { crate::store::home() }
 /// Where the model files are: beside the program, or in the app's data folder.
 pub fn file(name: &str) -> Option<PathBuf> { let mut v = vec![]; if let Some(d) = std::env::var_os("PVAI_MODELS") { v.push(PathBuf::from(d)); } if let Some(b) = beside() { v.push(b.join("models")); v.push(b.join("../Resources/models")); } v.push(store::data_dir().join("models")); v.into_iter().map(|d| d.join(name)).find(|p| p.is_file()) }
 /// The heavy model has its numbers in a separate file that must lie in the same folder. When the program has downloaded that file, it lies in the data folder, so the small part is put beside it.

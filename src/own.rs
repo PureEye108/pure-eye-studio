@@ -54,7 +54,7 @@ pub fn free(d: &Path) -> f32 {
 /// "ai" next to the program. When Windows does not allow to write there (for example C:\Program Files), the folder with the settings.
 pub fn dir() -> PathBuf {
     static D: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new(); D.get_or_init(|| {
-        if let Some(d) = std::env::var_os("PVAI_OWN") { return d.into(); } let far = store::data_dir().join("ai"); let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("ai"))) else { return far };
+        if let Some(d) = std::env::var_os("PVAI_OWN") { return d.into(); } let far = store::data_dir().join("ai"); /* never into a Mac app: that would break its seal */ if cfg!(target_os = "macos") { return far; } let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("ai"))) else { return far };
         if d.join("models").is_dir() { return d; } /* the sister program beside this one has an AI already: it is not needed twice */ if let Some(o) = d.parent().and_then(|p| p.parent()).map(|p| p.join("Pure View with Ai").join("ai")).filter(|o| o.join("models/manifests").is_dir() && o.join("ollama").is_dir()) { return o; } if far.join("models").is_dir() { return far; }
         let p = d.with_file_name(format!("pvai-{}.tmp", std::process::id())); let ok = std::fs::write(&p, b"x").is_ok(); let _ = std::fs::remove_file(&p); if ok { d } else { far }
     }).clone()

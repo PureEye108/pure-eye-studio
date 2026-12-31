@@ -93,7 +93,7 @@ pub fn run(start: Option<PathBuf>) -> Result<(), String> {
 /// A number for the mixed order that looks random but stays the same for a name.
 fn mixed(n: &str, seed: u64) -> u64 { n.bytes().fold(seed ^ 0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)).wrapping_mul(0x9e3779b97f4a7c15) }
 /// The three RAW photos that come with the download.
-pub fn samples() -> Option<PathBuf> { std::env::var_os("PVAI_SAMPLES").map(PathBuf::from).or_else(|| Some(std::env::current_exe().ok()?.parent()?.join("Sample photos"))).filter(|d| d.is_dir()) }
+pub fn samples() -> Option<PathBuf> { std::env::var_os("PVAI_SAMPLES").map(PathBuf::from).or_else(|| Some(crate::store::home()?.join("Sample photos"))).filter(|d| d.is_dir()) }
 fn cfg_file() -> PathBuf { store::data_dir().join("settings.json") }
 
 impl App {
