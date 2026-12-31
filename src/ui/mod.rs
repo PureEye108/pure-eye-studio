@@ -619,7 +619,7 @@ impl eframe::App for App {
             else if self.writing > 0 || self.busy.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("One moment: files are still being written.")); }
         }
         // and if the window library itself hangs while closing
-        if ctx.input(|i| i.viewport().close_requested()) && self.writing == 0 && self.busy.is_none() && !(self.edit.as_ref().is_some_and(|e| e.dirty()) && !self.close_after) { self.keep_raw(); self.keep_retouch(true); self.save_cfg(); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); sys::end(); }); }
+        if ctx.input(|i| i.viewport().close_requested()) && self.writing == 0 && self.busy.is_none() && !(self.edit.as_ref().is_some_and(|e| e.dirty()) && !self.close_after) { self.keep_raw(); self.keep_retouch(true); self.craft_tidy(); self.save_cfg(); std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); sys::end(); }); }
         // after the window library has set its own
         #[cfg(windows)] if self.hwnd != 0 && matches!(self.shown_frames, 1 | 5) { sys::window_icon(self.hwnd); }
         self.shown_frames += 1; if self.shown_frames == 5 && std::env::var_os("PVAI_TEST").is_some() { store::log("window ready"); }
@@ -632,7 +632,7 @@ impl eframe::App for App {
         }
     }
     // the drivers of the graphics card can hang when they are unloaded after the bird models were used, so the program ends at once
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.craft_tidy(); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
 }
 /// Closing with work that is not saved: the window stays open and warns. Only when it is closed again soon after the warning it really closes; later the warning comes again.
 fn stays(warned: &mut Option<Instant>, now: Instant) -> bool { if warned.take().is_some_and(|w| now.duration_since(w).as_secs() < 20) { return false; } *warned = Some(now); true }

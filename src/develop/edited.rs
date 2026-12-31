@@ -26,6 +26,11 @@ pub fn to_craft(p: &Path, renew: bool) -> Result<std::path::PathBuf, String> {
     let f = crate::craft::beside(p); if touched(p) { if !renew { return Ok(f); } trash::delete(&f).map_err(|e| e.to_string())?; } else if !renew && f.exists() && noted(p).is_some_and(|n| n.1 == source(p)) { return Ok(f); }
     let s = source(p); let f = crate::craft::make(p)?; let n = note(p); if let Some(d) = n.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; } std::fs::write(n, format!("{} {s}", when(&f))).map_err(|e| e.to_string())?; Ok(f)
 }
+/// Takes the working file away (about half a GB) when nothing was ever saved in it: the program can make the same one again. A file with work in it, or one that the program did not make itself, stays. True: it is gone.
+pub fn tidy(p: &Path) -> bool {
+    let f = crate::craft::beside(p); let Some(n) = noted(p) else { return false }; if time(&f) != Some(n.0) { return false; }
+    match std::fs::remove_file(&f) { Ok(()) => { let _ = std::fs::remove_file(note(p)); true } Err(e) => { store::log(&format!("{}: {e}", f.display())); false } }
+}
 /// The picture that the large editor saved, when that is the newest work on this photo.
 fn craft(p: &Path, want: usize) -> Option<Shot> {
     let t = time(&crate::craft::beside(p))?; if !craft_wins(p) { return None; } let small = (1..=SIDE).contains(&want); let f = place(p).with_extension("craft.jpg");
@@ -58,5 +63,14 @@ pub fn stamp(p: &Path) -> u64 { time(&settings::sidecar(p)).map(|t| t as u64).un
         std::thread::sleep(std::time::Duration::from_millis(20)); std::fs::write(&f, crate::retouch::psd::write(&crate::retouch::Doc::new(&Pic::new(64, 48, [0, 0, 250, 255]), "x")).unwrap()).unwrap();
         assert!(touched(&p) && craft_wins(&p) && !craft_old(&p)); assert_eq!(open(&p, 0, false).unwrap().pic.px[2], 250); assert!(thumbnail(&p, 32).unwrap().0.px[2] > 240); let kept = std::fs::read(&f).unwrap(); assert_eq!(to_craft(&p, false).unwrap(), f); assert_eq!(std::fs::read(&f).unwrap(), kept); assert_eq!(std::fs::read(&p).unwrap(), before);
         let s = settings::Saved { app: "t".into(), now: 0, versions: vec![(String::new(), settings::Settings { profile_amount: 0.5, ..Default::default() })] }; settings::save(&p, &s).unwrap(); assert!(craft_old(&p) && craft_wins(&p)); let _ = std::fs::remove_dir_all(&d);
+    }
+    /// Only a working file without any work in it goes away; the photo and saved layers never do.
+    #[test] fn only_untouched_files_go() {
+        let d = std::env::temp_dir().join(format!("pes-tidy-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); let p = d.join("a.png"); crate::save::write(&Pic::new(64, 48, [200, 40, 20, 255]), &p, &crate::save::SaveOpt { format: "png".into(), quality: 90, keep_info: false }, None).unwrap(); let before = std::fs::read(&p).unwrap();
+        let f = to_craft(&p, false).unwrap(); assert!(tidy(&p) && !f.exists() && !tidy(&p)); assert_eq!(std::fs::read(&p).unwrap(), before);
+        // made again, and this time something is saved in it
+        let f = to_craft(&p, false).unwrap(); std::thread::sleep(std::time::Duration::from_millis(20)); std::fs::write(&f, b"saved work").unwrap(); assert!(!tidy(&p)); assert_eq!(std::fs::read(&f).unwrap(), b"saved work");
+        // a Photoshop file that the user put there himself
+        let q = d.join("b.png"); std::fs::copy(&p, &q).unwrap(); let g = crate::craft::beside(&q); std::fs::write(&g, b"my own").unwrap(); assert!(!tidy(&q) && g.exists()); let _ = std::fs::remove_dir_all(&d);
     }
 }

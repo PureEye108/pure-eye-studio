@@ -26,6 +26,8 @@ impl App {
     fn craft_news(&mut self, p: &Path) { self.thumbs.remove(p); self.views.forget(p); self.forget_wanted(); self.raw_look_again(); }
     /// Changes in the large editor that are not saved yet.
     pub fn craft_unsaved(&self) -> bool { self.details.ed.as_ref().is_some_and(|e| e.seen.lock().unwrap_or_else(|e| e.into_inner()).last.unsaved) }
+    /// When the program ends: working files in which nothing was saved go away. Not while the editor still has unsaved changes or a file is being made.
+    pub fn craft_tidy(&mut self) { if self.craft_unsaved() || self.craft.as_ref().is_some_and(|c| c.busy.is_some()) { return; } for w in std::mem::take(&mut self.craft_watch) { edited::tidy(&w.0); } }
     /// Looks every second whether one of the photos was saved in the large editor, also when another step is open.
     pub fn craft_look(&mut self, ctx: &egui::Context) {
         if self.craft_watch.is_empty() { return; } ctx.request_repaint_after(std::time::Duration::from_secs(1)); let id = egui::Id::new("craft-look"); let now = ctx.input(|i| i.time); if now - ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(-9.0) < 0.9 { return; } ctx.data_mut(|d| d.insert_temp(id, now));
