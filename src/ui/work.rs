@@ -34,6 +34,9 @@ struct Queue { thumbs: Vec<File>, infos: VecDeque<File>, busy: HashSet<PathBuf>,
 pub struct Work { q: Mutex<Queue>, bell: Condvar, view_bell: Condvar, pub tx: Sender<Msg>, pub ctx: eframe::egui::Context, pub store: Arc<Store> }
 
 pub const THUMB: usize = 360;
+/// How many background threads work with a file at this moment.
+pub static AT_WORK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+struct Busy; impl Busy { fn new() -> Busy { loop { decode::wait_hold(); AT_WORK.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if !decode::HOLD.load(std::sync::atomic::Ordering::SeqCst) { return Busy; } AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } } } impl Drop for Busy { fn drop(&mut self) { AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } }
 
 impl Work {
     pub fn start(tx: Sender<Msg>, ctx: eframe::egui::Context, store: Arc<Store>) -> Arc<Work> {
@@ -60,7 +63,7 @@ impl Work {
                 q = self.bell.wait(q).unwrap_or_else(|e| e.into_inner());
             };
             if thumb { q.busy.insert(f.path.clone()); }
-            drop(q);
+            drop(q); let _b = Busy::new();
             let k = f.key();
             if f.info.is_none() {
                 let i = self.store.info(&k);
@@ -82,7 +85,7 @@ impl Work {
         loop {
             let mut q = self.lock();
             let j = loop { if let Some(j) = q.views.pop_front() { break j; } q = self.view_bell.wait(q).unwrap_or_else(|e| e.into_inner()); };
-            drop(q);
+            drop(q); let _b = Busy::new();
             match j {
                 ViewJob::Open(k) => { let r = crate::develop::edited::open(&k.path, k.want, k.develop).map(Arc::new); self.send(Msg::View(k, r)); }
                 ViewJob::Sharp(p, d, s, w, h) => { let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| s.pic.resized(w, h))); if let Ok(r) = r { self.send(Msg::Sharp(p, d, r)); } }

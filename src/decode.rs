@@ -66,13 +66,22 @@ fn shot(pic: Pic) -> Shot { let full = (pic.w, pic.h); Shot { pic, full, frames:
 /// Safety limit: 400 megapixels.
 const MAX_PIXELS: usize = 400_000_000;
 
+/// While a folder gets another name, Windows wants no open file in it: the background work waits. See ui/folder.rs.
+pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static OPEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+thread_local! { static MINE: std::cell::Cell<isize> = const { std::cell::Cell::new(0) }; }
+/// Waits while a folder is being renamed, at most 40 seconds.
+pub fn wait_hold() { for _ in 0..2000 { if !HOLD.load(std::sync::atomic::Ordering::SeqCst) { return; } std::thread::sleep(std::time::Duration::from_millis(20)); } }
 pub struct Map(Option<memmap2::Mmap>);
+impl Drop for Map { fn drop(&mut self) { drop(self.0.take()); OPEN.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); let _ = MINE.try_with(|m| m.set(m.get() - 1)); } }
 impl std::ops::Deref for Map { type Target = [u8]; fn deref(&self) -> &[u8] { self.0.as_deref().unwrap_or(&[]) } }
 pub fn map(p: &Path) -> Result<Map, String> {
+    // a piece of work that has a file open already goes on, or both would wait for each other
+    if MINE.try_with(|m| m.get() <= 0).unwrap_or(true) { wait_hold(); }
     let f = File::open(p).map_err(|e| e.to_string())?;
     if f.metadata().map_err(|e| e.to_string())?.len() == 0 { return Err("the file is empty".into()); }
     // SAFETY: the bytes are only read; decoders check every length themselves.
-    Ok(Map(Some(unsafe { memmap2::Mmap::map(&f) }.map_err(|e| e.to_string())?)))
+    let m = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| e.to_string())?; OPEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst); let _ = MINE.try_with(|c| c.set(c.get() + 1)); Ok(Map(Some(m)))
 }
 
 /// Opens a picture so that its long side is at least `want` pixels (0 = full size).

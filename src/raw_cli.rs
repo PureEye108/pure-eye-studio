@@ -43,7 +43,7 @@ fn around(files: &[PathBuf], round: usize) -> Vec<(String, Result<String, String
     // the photo itself stays where it is: a copy in the folder for test pictures goes to the editor
     if round == 1 { o.push(("detail editor".into(), (|| { let d = crate::store::data_dir().join("details-test"); std::fs::create_dir_all(&d).map_err(|e| e.to_string())?; let c = d.join(f.file_name().ok_or("no name")?); std::fs::copy(f, &c).map_err(|e| e.to_string())?; let r = crate::craft::try_it(&c); let _ = std::fs::remove_dir_all(&d); r })())); }
     if crate::link::able() { o.push(("icon on the desktop".into(), (|| { if crate::link::there(true) { return Ok("is there already".into()); } crate::link::set(true, true)?; if !crate::link::there(true) { return Err("was not made".into()); } crate::link::set(true, false)?; if crate::link::there(true) { return Err("stays".into()); } Ok("made and taken away again".into()) })())); }
-    let l = crate::report::log_text(); o.push(("report".into(), if l.iter().any(|x| x.contains(":\\")) { Err("a path is in it".into()) } else { Ok(format!("{} lines, first: {}", l.len(), l[0])) })); o
+    o.push(("rename a folder".into(), crate::ui::folder::try_it())); let l = crate::report::log_text(); o.push(("report".into(), if l.iter().any(|x| x.contains(":\\")) { Err("a path is in it".into()) } else { Ok(format!("{} lines, first: {}", l.len(), l[0])) })); o
 }
 fn sum_of(d: &[u8]) -> Vec<u8> { use sha2::Digest; sha2::Sha256::digest(d).to_vec() }
 fn selftest(report: &Path, files: &[PathBuf]) -> Result<(), String> {
