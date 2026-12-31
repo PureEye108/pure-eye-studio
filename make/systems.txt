@@ -1,1 +1,2 @@
 v1.6.1 first build for Linux and Mac
+v1.6.1 second build for Linux (ARM) and Mac (Apple), the test says what is not in order
