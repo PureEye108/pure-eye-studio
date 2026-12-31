@@ -114,6 +114,12 @@ impl Store {
     pub fn put_city(&self, t: &crate::place::Town, keep: bool) { let _ = if keep { self.my().execute("INSERT OR REPLACE INTO city VALUES(?,?,?,?)", params![t.name, t.land, t.at.map(|a| a.0), t.at.map(|a| a.1)]) } else { self.my().execute("DELETE FROM city WHERE name=? AND land=?", params![t.name, t.land]) }; }
     /// Files that got another name or place.
     pub fn file_moved(&self, a: &Path, b: &Path) { let c = self.my(); for t in ["bird", "face", "learn", "found", "place"] { let _ = c.execute(&format!("UPDATE OR REPLACE {t} SET p=? WHERE p=?"), [b.to_string_lossy(), a.to_string_lossy()]); } }
+    /// A folder got another name: everything about the files in it goes along, also the small pictures.
+    pub fn folder_moved(&self, a: &Path, b: &Path) {
+        let sep = std::path::MAIN_SEPARATOR; let (old, new) = (format!("{}{sep}", a.display()), format!("{}{sep}", b.display())); let end = format!("{}{}", a.display(), (sep as u8 + 1) as char); let n = old.chars().count() as i64 + 1;
+        let go = |c: &Connection, l: &[(&str, &str)]| { for (t, k) in l { if let Err(e) = c.execute(&format!("UPDATE OR REPLACE {t} SET {k} = ?1 || substr({k}, ?2) WHERE {k} >= ?3 AND {k} < ?4"), params![new, n, old, end]) { log(&format!("folder {t}: {e}")); } } };
+        go(&self.my(), &[("bird", "p"), ("face", "p"), ("learn", "p"), ("found", "p"), ("place", "p")]); let c = self.db(); go(&c, &[("tag", "p"), ("own", "d"), ("thumb", "k"), ("info3", "k"), ("sharp1", "k"), ("kind1", "k"), ("face1", "k"), ("facepic", "k")]); let _ = c.execute("UPDATE OR REPLACE own SET d=? WHERE d=?", [b.to_string_lossy(), a.to_string_lossy()]);
+    }
     pub fn tags(&self) -> HashSet<PathBuf> { let c = self.db(); let Ok(mut s) = c.prepare("SELECT p FROM tag") else { return Default::default() }; let v = s.query_map([], |r| r.get::<_, String>(0)).map(|r| r.flatten().map(PathBuf::from).collect()).unwrap_or_default(); v }
     pub fn set_tag(&self, p: &Path, on: bool) { let _ = self.db().execute(if on { "INSERT OR IGNORE INTO tag VALUES(?)" } else { "DELETE FROM tag WHERE p=?" }, [p.to_string_lossy()]); }
     /// The user's own order of the files in a folder.

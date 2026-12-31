@@ -208,6 +208,7 @@ impl App {
         ui.separator();
         if item(ui, ic::FOLDER_PLUS, t("New folder"), "") { self.dlg = Some(Dialog::Name(q.clone(), t("New folder").into(), false)); }
         if self.can_paste() && item(ui, ic::CLIPBOARD, t("Paste"), "Ctrl+V") { self.paste_into(q.clone()); }
+        if !drive && !self.is_place(&q) { let on = q.file_name().is_some_and(|n| super::folder::unmarked(&n.to_string_lossy()).is_some()); if item(ui, if on { ic::CIRCLE } else { ic::CHECK_CIRCLE }, if on { t("Take the mark “done” away") } else { t("Mark as done") }, &if on { String::new() } else { super::folder::today() }) { self.folder_done(&q); } }
         if !drive { if item(ui, ic::PENCIL_SIMPLE, t("Rename"), "") { let n = q.file_name().unwrap_or_default().to_string_lossy().into_owned(); self.dlg = Some(Dialog::More(More::FolderName(q.clone(), n))); } if item(ui, ic::TRASH, t("Delete"), "") { self.dlg = Some(Dialog::More(More::FolderDelete(q.clone()))); } }
         if item(ui, ic::FOLDER_SIMPLE, t("Show in the file manager"), "") { let _ = crate::sys::open(q.as_os_str()); }
     }

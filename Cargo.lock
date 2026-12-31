@@ -3630,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "pure-eye-studio"
-version = "1.6.1"
+version = "1.6.2"
 dependencies = [
  "ab_glyph",
  "base64",

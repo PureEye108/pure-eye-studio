@@ -1780,3 +1780,26 @@ Step 4 has changes that are not saved yet: press Ctrl+S there. Closing again thr
 This works in the quick editor of step 4.|Việc này làm trong trình sửa nhanh ở bước 4.|Cela se fait dans l’éditeur rapide de l’étape 4.|Esto se hace en el editor rápido del paso 4.|Das geht im schnellen Editor von Schritt 4.
 This picture is too large for a Photoshop file.|Ảnh này quá lớn cho tệp Photoshop.|Cette image est trop grande pour un fichier Photoshop.|Esta imagen es demasiado grande para un archivo de Photoshop.|Dieses Bild ist zu groß für eine Photoshop-Datei.
 A small, quick viewer for photos, RAW files and videos. It names birds without the internet. For developing RAW files and editing details take its big sister, Pure Eye Studio.|Trình xem nhỏ và nhanh cho ảnh, tệp RAW và video. Gọi tên loài chim không cần internet. Muốn xử lý RAW và sửa chi tiết, hãy dùng bản lớn: Pure Eye Studio.|Une petite visionneuse rapide pour photos, fichiers RAW et vidéos. Elle nomme les oiseaux sans internet. Pour développer les RAW et retoucher, prenez sa grande sœur, Pure Eye Studio.|Un visor pequeño y rápido para fotos, archivos RAW y vídeos. Nombra aves sin internet. Para revelar RAW y retocar, usa su hermana mayor, Pure Eye Studio.|Ein kleiner, schneller Betrachter für Fotos, RAW-Dateien und Videos. Er nennt Vögel ohne Internet beim Namen. Zum Entwickeln und Bearbeiten gibt es das große Pure Eye Studio.
+Folder inside the target|Thư mục con trong nơi chép đến|Dossier dans la destination|Carpeta dentro del destino|Ordner im Ziel
+Name of the subject|Tên của chủ thể|Nom du sujet|Nombre del motivo|Name des Motivs
+My own name|Tên tôi tự đặt|Mon propre nom|Mi propio nombre|Mein eigener Name
+Write the name of the folder|Viết tên thư mục|Écrivez le nom du dossier|Escribe el nombre de la carpeta|Name des Ordners schreiben
+Let the app look what it is|Để ứng dụng xem đó là con gì|Laisser l’application regarder ce que c’est|Dejar que la aplicación mire qué es|Die App nachsehen lassen, was es ist
+This can make the computer slow for a while. Nothing starts without your yes.|Việc này có thể làm máy chậm một lúc. Không có gì chạy khi bạn chưa đồng ý.|Cela peut ralentir l’ordinateur un moment. Rien ne démarre sans votre oui.|Esto puede ralentizar el ordenador un rato. Nada empieza sin tu sí.|Das kann den Computer eine Weile langsam machen. Nichts beginnt ohne dein Ja.
+The name is known|Đã biết tên|Le nom est connu|El nombre se conoce|Der Name ist bekannt
+Probably, please check|Có lẽ đúng, hãy kiểm tra|Probable, à vérifier|Probable, compruébalo|Wahrscheinlich, bitte prüfen
+No name yet: write one|Chưa có tên: hãy viết|Pas encore de nom : écrivez-en un|Aún sin nombre: escribe uno|Noch kein Name: einen schreiben
+No name: stays in the target folder|Không có tên: để ở thư mục chính|Sans nom : reste dans le dossier principal|Sin nombre: queda en la carpeta principal|Ohne Namen: bleibt im Zielordner
+Mark as done|Đánh dấu đã xong|Marquer comme terminé|Marcar como terminado|Als fertig markieren
+Marked as done|Đã đánh dấu xong|Marqué comme terminé|Marcado como terminado|Als fertig markiert
+Take the mark “done” away|Bỏ dấu “done”|Enlever la marque « done »|Quitar la marca «done»|Die Marke „done“ entfernen
+The mark is gone|Đã bỏ dấu|La marque est enlevée|La marca se ha quitado|Die Marke ist weg
+This is the folder of a camera: the camera itself does not show its photos under the new name.|Đây là thư mục của máy ảnh: với tên mới, máy ảnh sẽ không hiện các ảnh này nữa.|C’est le dossier d’un appareil photo : l’appareil ne montre plus ses photos sous le nouveau nom.|Es la carpeta de una cámara: la cámara no muestra sus fotos con el nombre nuevo.|Das ist der Ordner einer Kamera: Die Kamera zeigt seine Fotos unter dem neuen Namen nicht mehr.
+The folder could not be renamed. Perhaps another program uses it.|Không đổi được tên thư mục. Có thể chương trình khác đang dùng nó.|Le dossier n’a pas pu être renommé. Un autre programme l’utilise peut-être.|No se pudo cambiar el nombre de la carpeta. Quizá la usa otro programa.|Der Ordner konnte nicht umbenannt werden. Vielleicht benutzt ihn ein anderes Programm.
+Name the birds in this folder?|Gọi tên các loài chim trong thư mục này?|Nommer les oiseaux de ce dossier ?|¿Nombrar las aves de esta carpeta?|Die Vögel in diesem Ordner benennen?
+Let the app look at the photos of this folder?|Để ứng dụng xem ảnh trong thư mục này?|Laisser l’application regarder les photos de ce dossier ?|¿Dejar que la aplicación mire las fotos de esta carpeta?|Die App die Fotos dieses Ordners ansehen lassen?
+What is done so far stays|Phần đã làm vẫn được giữ|Ce qui est fait reste|Lo hecho se conserva|Was fertig ist, bleibt
+Stop naming the birds|Dừng gọi tên chim|Arrêter de nommer les oiseaux|Dejar de nombrar las aves|Vögel nicht weiter benennen
+Name the birds of this folder now|Gọi tên chim trong thư mục này ngay|Nommer maintenant les oiseaux de ce dossier|Nombrar ahora las aves de esta carpeta|Die Vögel dieses Ordners jetzt benennen
+No folder|Không tạo|Aucun|Ninguna|Keiner
+folders|thư mục|dossiers|carpetas|Ordner

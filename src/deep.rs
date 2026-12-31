@@ -4,7 +4,7 @@ use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::atomic::
 
 /// What a file is for the photo: 0 RAW, 1 the JPEG with the same name, 2 an edited or exported version, 3 stars, keywords and settings, 4 a film or sound.
 pub const KINDS: usize = 5;
-const NOTES: [&str; 17] = ["xmp", "acr", "pp3", "dop", "on1", "onphoto", "cos", "cop", "cot", "nksc", "arp", "rwl2", "vrd", "dr4", "aae", "thm", "gpx"];
+const NOTES: [&str; 18] = ["layers", "xmp", "acr", "pp3", "dop", "on1", "onphoto", "cos", "cop", "cot", "nksc", "arp", "rwl2", "vrd", "dr4", "aae", "thm", "gpx"];
 const JUNK: [&str; 9] = ["lnk", "tmp", "part", "exe", "dll", "db", "ini", "crdownload", "bak"];
 /// Folders that programs make for their settings.
 const HELPERS: [&str; 6] = ["captureone", "nksc_param", ".nikon", "settings", "settings153", "sidecar"];
@@ -79,9 +79,10 @@ fn head(p: &Path) -> Option<Vec<u8>> { use std::io::Read; let mut v = vec![]; st
 /// The name in the target folder; all files of a photo get the same number when another photo with this name is already there.
 fn target(d: &Path, x: &Piece, base: &str, n: usize) -> PathBuf { let name = x.from.file_name().unwrap_or_default().to_string_lossy().into_owned(); let name = if n < 2 { name } else { match name.to_lowercase().find(&base.to_lowercase()) { Some(i) if name.is_char_boundary(i + base.len()) => format!("{} ({n}){}", &name[..i + base.len()], &name[i + base.len()..]), _ => format!("{n} {name}") } }; d.join(&x.sub).join(name) }
 /// Copies the sets. Nothing is ever replaced: files that are already there with the same contents are only reported.
-pub fn copy(sets: &[Set], kinds: [bool; KINDS], d: &Path, pr: &Progress) -> Vec<Done> {
+/// `subs`: for every set a folder of its own below the target; empty means none.
+pub fn copy(sets: &[Set], kinds: [bool; KINDS], d: &Path, subs: &[PathBuf], pr: &Progress) -> Vec<Done> {
     let mut out = vec![]; pr.done.store(0, SeqCst); pr.all.store(sets.iter().map(|s| s.files.iter().filter(|f| kinds[f.kind]).count()).sum(), SeqCst);
-    for s in sets {
+    for (i, s) in sets.iter().enumerate() { let d = &subs.get(i).map(|x| d.join(x)).unwrap_or_else(|| d.to_path_buf());
         let l: Vec<&Piece> = s.files.iter().filter(|f| kinds[f.kind]).collect(); let n = (1..500).find(|n| l.iter().all(|x| { let t = target(d, x, &s.base, *n); !t.exists() || alike(&x.from, &t) })).unwrap_or(500);
         for x in l {
             if pr.stop.load(SeqCst) { return out; } let to = target(d, x, &s.base, n); *pr.note.lock().unwrap() = to.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -90,6 +91,11 @@ pub fn copy(sets: &[Set], kinds: [bool; KINDS], d: &Path, pr: &Progress) -> Vec<
         }
     }
     out
+}
+
+/// A name that can be used for a folder. "Dog/Snoopy" makes a folder in a folder.
+pub fn folder_name(s: &str) -> PathBuf {
+    s.split(['/', '\\']).map(|p| { let p: String = p.chars().map(|c| if ":*?\"<>|".contains(c) || c.is_control() { '-' } else { c }).collect(); let p = p.trim().trim_end_matches(['.', ' ']).trim_start_matches(' ').chars().take(100).collect::<String>(); let b = p.split('.').next().unwrap_or("").trim().to_uppercase(); if ["CON", "PRN", "AUX", "NUL"].contains(&b.as_str()) || b.len() == 4 && (b.starts_with("COM") || b.starts_with("LPT")) && b.as_bytes()[3].is_ascii_digit() { format!("_{p}") } else { p } }).filter(|p| !p.is_empty() && p != "." && p != "..").collect()
 }
 
 #[cfg(test)]
@@ -102,6 +108,10 @@ mod tests {
         assert_eq!(stem(Path::new("_BIR0001.NEF.xmp")), "_BIR0001"); assert_eq!(stem(Path::new("Mr. Lake.jpg")), "Mr. Lake");
     }
     #[test]
+    fn folder_names() { for (a, b) in [("Snoopy", "Snoopy"), (" Da: Nang? ", "Da- Nang-"), ("..\\..\\x.", "x"), ("con", "_con"), ("", ""), ("  ", ""), ("Chim sâu / 1", "Chim sâu/1")] { assert_eq!(folder_name(a), b.split('/').collect::<PathBuf>(), "{a}"); } }
+    #[test]
+    fn layers_go_with_the_settings() { let d = std::env::temp_dir().join(format!("pr-lay-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); for f in ["_ANI9986.NEF", "_ANI9986.JPG", "_ANI9986.xmp", "_ANI9986.NEF.layers", "Lake.jpg", "Lake.jpg.layers"] { std::fs::write(d.join(f), f).unwrap(); } let s = find(&[d.join("_ANI9986.NEF"), d.join("Lake.jpg")], false, &Default::default()); assert_eq!(s.iter().map(|s| s.files.iter().map(|f| f.kind).collect::<Vec<_>>()).collect::<Vec<_>>(), [vec![0, 1, 3, 3], vec![1, 3]]); std::fs::remove_dir_all(d).unwrap(); }
+    #[test]
     fn a_photo_takes_its_files_along() {
         let d = std::env::temp_dir().join(format!("pvai-deep-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); let w = |p: &str, t: &str| { let p = d.join(p); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, t).unwrap(); };
         for (p, t) in [("in/Bird/_BIR0001.NEF", "raw"), ("in/Bird/_BIR0001.xmp", "stars"), ("in/Bird/_BIR0001.acr", "mask"), ("in/Bird/_BIR0001JPEG 12.jpg", "small"), ("in/Bird/500px_BIR0001.jpg", "web"), ("in/Bird/_BIR0002.NEF", "no"), ("in/Bird/Edited/_BIR0001-Edit.psd", "psd"), ("in/Bird/CaptureOne/Settings/_BIR0001.NEF.cos", "c1"), ("in/Other/_BIR0001.NEF", "another photo"), ("in/Other/_BIR0001.xmp", "its stars"), ("out/_BIR0001.NEF", "older photo")] { w(p, t); }
@@ -109,8 +119,8 @@ mod tests {
         for first in ["in/Bird/_BIR0001.NEF", "in/Bird/500px_BIR0001.jpg"] { let s = find(&[d.join(first)], true, &Default::default()); assert_eq!(s.len(), 1); assert_eq!(s[0].files.len(), 7, "{:?}", s[0].files); assert_eq!(s[0].unsure, [d.join("in/Other/_BIR0001.NEF")]); assert_eq!(s[0].files.iter().map(|f| f.kind).collect::<Vec<_>>(), [0, 2, 2, 2, 3, 3, 3]); }
         let s = find(&[d.join("in/Bird/_BIR0001.NEF"), d.join("in/Bird/_BIR0001JPEG 12.jpg")], false, &Default::default()); assert_eq!(s.len(), 1);
         // the number is the same for all files, and the older photo stays
-        let r = copy(&s, [true; KINDS], &d.join("out"), &Default::default()); assert!(r.iter().all(|x| x.fate == Fate::Copied), "{r:?}"); for f in ["_BIR0001 (2).NEF", "_BIR0001 (2).xmp", "_BIR0001 (2).acr", "_BIR0001 (2)JPEG 12.jpg", "500px_BIR0001 (2).jpg", "Edited/_BIR0001 (2)-Edit.psd", "CaptureOne/Settings/_BIR0001 (2).NEF.cos"] { assert!(d.join("out").join(f).is_file(), "{f}"); }
-        assert_eq!(std::fs::read(d.join("out/_BIR0001.NEF")).unwrap(), b"older photo"); let r = copy(&s, [true; KINDS], &d.join("out"), &Default::default()); assert!(r.iter().all(|x| x.fate == Fate::There));
-        let r = copy(&s, [true, false, false, false, false], &d.join("out2"), &Default::default()); assert_eq!(r.len(), 1); std::fs::remove_dir_all(d).unwrap();
+        let r = copy(&s, [true; KINDS], &d.join("out"), &[], &Default::default()); assert!(r.iter().all(|x| x.fate == Fate::Copied), "{r:?}"); for f in ["_BIR0001 (2).NEF", "_BIR0001 (2).xmp", "_BIR0001 (2).acr", "_BIR0001 (2)JPEG 12.jpg", "500px_BIR0001 (2).jpg", "Edited/_BIR0001 (2)-Edit.psd", "CaptureOne/Settings/_BIR0001 (2).NEF.cos"] { assert!(d.join("out").join(f).is_file(), "{f}"); }
+        assert_eq!(std::fs::read(d.join("out/_BIR0001.NEF")).unwrap(), b"older photo"); let r = copy(&s, [true; KINDS], &d.join("out"), &[], &Default::default()); assert!(r.iter().all(|x| x.fate == Fate::There));
+        let r = copy(&s, [true, false, false, false, false], &d.join("out2"), &[folder_name("Dog/Snoopy")], &Default::default()); assert_eq!(r.len(), 1); assert_eq!(r[0].to, d.join("out2").join("Dog").join("Snoopy").join("_BIR0001.NEF")); std::fs::remove_dir_all(d).unwrap();
     }
 }

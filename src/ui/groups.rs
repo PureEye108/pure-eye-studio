@@ -128,7 +128,7 @@ impl App {
         if self.mode != Mode::Browse { self.set_mode(Mode::Browse); } if self.groups.open.is_some() { self.close_group(); return; }
         self.groups.on = !self.groups.on; if self.groups.on { if self.cfg.layout == 5 { self.set_layout(self.cfg.layout_before); } self.groups.stale = true; self.groups.made = None; }
     }
-    fn read_mine(&mut self) { let g = &mut self.groups; g.read = true; g.my_birds = self.work.store.my_birds(); g.told_stale = true; let s = self.work.store.clone(); self.work.later(move || know::learn(s.learned()), |a, _| a.groups.renew()); let g = &mut self.groups; g.mine = self.work.store.my_faces().into_iter().map(|(p, n, s, v)| ((p, n), (s, v))).collect(); }
+    pub(super) fn read_mine(&mut self) { let g = &mut self.groups; g.read = true; g.my_birds = self.work.store.my_birds(); g.told_stale = true; let s = self.work.store.clone(); self.work.later(move || know::learn(s.learned()), |a, _| a.groups.renew()); let g = &mut self.groups; g.mine = self.work.store.my_faces().into_iter().map(|(p, n, s, v)| ((p, n), (s, v))).collect(); }
     pub fn close_group(&mut self) { self.groups.open = None; self.groups.stale = true; self.filter.group = None; self.refilter(); }
     pub fn open_group(&mut self, g: Group) { self.filter = super::Filter { group: Some(Arc::new(g.files.iter().cloned().collect())), ..Default::default() }; self.groups.name = if g.named { g.title.clone() } else { String::new() }; self.groups.open = Some(g); self.sel.clear(); self.cur = 0; self.focus_on = None; self.refilter(); self.scroll_to = true; }
     /// Pictures that changed have to be looked at again.
@@ -148,7 +148,7 @@ impl App {
         }
         if self.groups.loading { return; }
         let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2); let many = if tab == 2 { cores.clamp(2, 8) } else if self.groups.on { (cores * 2 / 3).clamp(1, 12) } else { (cores / 3).clamp(1, 5) };
-        while self.groups.busy.len() < many {
+        let go = tab == 2 || self.name_now(); while go && self.groups.busy.len() < many {
             let g = &self.groups; let Some(f) = self.shown.iter().skip(self.cur).chain(self.shown.iter()).filter_map(|i| self.files.get(*i)).chain(self.files.iter()).find(|f| !g.busy.contains(&f.path) && !crate::video::is_video(&f.path) && match tab { 0 => !g.faces.contains_key(&f.path), 1 | 3 => !g.birds.contains_key(&f.path) && !g.my_birds.contains_key(&f.path), _ => !g.looks.contains_key(&f.path) }) else { break };
             let (p, q, k) = (f.path.clone(), f.path.clone(), f.key()); let s = self.work.store.clone(); self.groups.busy.insert(p.clone());
             let bad = |p: &Path, e: String| store::log(&format!("{}: {e}", p.display()));
@@ -159,7 +159,7 @@ impl App {
             }
         }
         // the times of the pictures arrive a little later
-        let left = self.missing(); let infos = self.files.iter().all(|f| f.info.is_some()); let wait = if left == 0 && infos { 60 } else { 1500 }; if wild(tab) { self.tell(left, infos); } if !self.groups.on { if left > 0 || self.groups.told_stale { self.work.ctx.request_repaint_after(std::time::Duration::from_millis(250)); } return; }
+        let left = if go { self.missing() } else { 0 }; let infos = self.files.iter().all(|f| f.info.is_some()); let wait = if left == 0 && infos { 60 } else { 1500 }; if wild(tab) { self.tell(left, infos); } if !self.groups.on { if left > 0 || self.groups.told_stale { self.work.ctx.request_repaint_after(std::time::Duration::from_millis(250)); } return; }
         if self.groups.stale && !self.groups.making && self.groups.made.is_none_or(|m| m.elapsed().as_millis() > wait) {
             let g = &mut self.groups; g.stale = !infos; g.making = true; let me = g.known_for; let country = self.country(); let g = &mut self.groups; let j = Job { tab, gps: self.files.iter().filter_map(|f| Some((f.path.clone(), f.info.as_ref()?.gps?))).collect(), files: self.files.iter().map(|f| (f.path.clone(), f.name.clone(), f.info.as_ref().map(|i| i.taken).unwrap_or(0), f.stars())).collect(), birds: g.birds.clone(), faces: g.faces.clone(), looks: g.looks.clone(), my_birds: g.my_birds.clone(), mine: g.mine.clone(), country, how: self.cfg.shots_how as usize, once: self.cfg.once };
             self.work.later(move || j.make(), move |a, l| { let g = &mut a.groups; g.making = false; g.made = Some(Instant::now()); if g.known_for != me { return; }
@@ -168,7 +168,17 @@ impl App {
         } else if self.groups.stale || left > 0 { self.work.ctx.request_repaint_after(std::time::Duration::from_millis(250)); }
     }
     /// Are birds named by themselves in this folder?
-    pub fn naming(&self) -> bool { self.cfg.auto_names && self.cfg.level_asked && !self.files.is_empty() && know::have_birds() }
+    pub fn name_now(&self) -> bool { self.dir.as_ref().is_some_and(|d| !self.name_no.contains(d) && (self.cfg.auto_names || self.name_yes.contains(d))) }
+    pub fn name_go(&mut self, yes: bool) { let Some(d) = self.dir.clone() else { return }; if yes { self.name_no.remove(&d); self.name_yes.insert(d); if !self.cfg.level_asked { self.dlg = Some(Dialog::More(More::Level(None))); } } else { self.name_yes.remove(&d); self.name_no.insert(d); } self.groups.renew(); }
+    /// "Name the birds?" Looking at photos is much work for the computer, so it begins only after a yes. At the bottom of the window and above the cards.
+    pub fn name_line(&mut self, ui: &mut egui::Ui, cards: bool) {
+        let n = self.missing(); if n == 0 || (!cards && !self.naming()) || (cards && self.cfg.group_tab == 2) { return; } if !cards { ui.separator(); }
+        if self.name_now() { ui.spinner(); ui.label(format!("{} {} / {}", if cards { t("Looking at the pictures ...") } else { t("Naming the birds") }, self.files.len() - n, self.files.len())); if ui.button(format!("{} {}", ic::STOP, t("Stop"))).on_hover_text(t("What is done so far stays")).clicked() { self.name_go(false); } return; }
+        if !cards && self.dir.as_ref().is_some_and(|d| self.name_no.contains(d)) { return; }
+        ui.label(format!("{}  {}", ic::BIRD, if cards { t("Let the app look at the photos of this folder?") } else { t("Name the birds in this folder?") })).on_hover_text(t("This can make the computer slow for a while. Nothing starts without your yes.")); ui.label(RichText::new(count_text(n)).weak());
+        if ui.button(style::bold(t("Yes"))).clicked() { self.name_go(true); } if !cards && ui.button(t("No")).clicked() { self.name_go(false); }
+    }
+    pub fn naming(&self) -> bool { self.cfg.level_asked && !self.files.is_empty() && know::have_birds() }
     /// Makes the result for every picture, in the background.
     fn tell(&mut self, left: usize, infos: bool) {
         let c = self.country(); if self.groups.told_for != c { self.groups.told_for = c.clone(); self.groups.told_stale = true; self.groups.told_at = None; } let wait = if left == 0 && infos { 60 } else { 1200 };
@@ -218,7 +228,7 @@ impl App {
             // last, so that the other buttons never change their place
             if wild(self.cfg.group_tab) && self.groups.list.iter().any(|g| g.bird.is_some()) { ui.separator(); if ui.button(format!("{} {}", ic::HASH, t("Write all names as keywords"))).clicked() { write = true; } }
         });
-        let (all, left) = (self.files.len(), self.missing()); if left > 0 && all > 0 && have(self.cfg.group_tab) { ui.horizontal(|ui| { ui.add(egui::ProgressBar::new((all - left) as f32 / all as f32).desired_width(260.0).desired_height(8.0)); ui.label(RichText::new(format!("{} {} / {all}", t("Looking at the pictures ..."), all - left)).small()); }); }
+        let (all, left) = (self.files.len(), self.missing()); if left > 0 && all > 0 && have(self.cfg.group_tab) { ui.horizontal(|ui| if self.cfg.group_tab == 2 { ui.add(egui::ProgressBar::new((all - left) as f32 / all as f32).desired_width(260.0).desired_height(8.0)); ui.label(RichText::new(format!("{} {} / {all}", t("Looking at the pictures ..."), all - left)).small()); } else { self.name_line(ui, true); }); }
         else if self.cfg.group_tab == 0 { ui.label(RichText::new(t("Click a face and write the name once. The app then finds this person in other folders too. Names stay on this computer.")).small().weak()); }
         if old.0 != self.cfg.group_tab { self.groups.list.clear(); self.groups.made = None; } if old != (self.cfg.group_tab, self.cfg.shots_how, self.cfg.country.clone(), self.cfg.once) { self.groups.stale = true; self.groups.made = None; }
         if deep { self.refresh(); } if close { self.toggle_groups(); } if write { self.dlg = Some(Dialog::More(More::AllNames(self.groups.list.iter().filter_map(|g| Some((g.bird?, g.files.clone()))).collect()))); }

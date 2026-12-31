@@ -41,6 +41,7 @@ impl App {
     /// The files of a list: a city, or a group from the map.
     pub fn list_of(&self, d: &Path) -> Vec<PathBuf> { match place::city_of(d) { Some((n, l)) => { let mut v: Vec<PathBuf> = self.geo.all.iter().filter(|x| x.1.city == n && x.1.land == l).map(|x| x.0.clone()).collect(); v.sort(); v } None => self.geo.picked.clone() } }
     /// Photos that are gone are taken off the lists.
+    pub fn geo_moved(&mut self, a: &Path, b: &Path) { let r = |x: &PathBuf| x.strip_prefix(a).map(|s| b.join(s)).unwrap_or_else(|_| x.clone()); let g = &mut self.geo; g.all = std::mem::take(&mut g.all).into_iter().map(|(p, s)| (r(&p), s)).collect(); for l in [&mut g.fresh, &mut g.picked] { for x in l.iter_mut() { *x = r(x); } } for x in &mut g.dirty { x.0 = r(&x.0); } g.undo = None; g.version += 1; }
     pub fn geo_gone(&mut self, v: &[PathBuf]) { for p in v { if self.geo.all.remove(p).is_some() { self.geo.dirty.push((p.clone(), None)); self.geo.version += 1; } } }
     pub fn place_line(&self, p: &Path) -> Option<String> { let s = self.geo.all.get(p)?; (!s.city.is_empty()).then(|| s.city.clone()) }
 

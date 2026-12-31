@@ -179,6 +179,7 @@ impl App {
         if item(ui, ic::ERASER, t("Remove all information"), "") { self.dlg = Some(Dialog::Strip_(self.targets())); }
     }
     pub fn bird_items(&mut self, ui: &mut egui::Ui) {
+        if self.naming() && self.missing() > 0 { let on = self.name_now(); if item(ui, if on { ic::STOP } else { ic::PLAY }, if on { t("Stop naming the birds") } else { t("Name the birds of this folder now") }, "") { self.name_go(!on); } ui.separator(); }
         if item(ui, ic::SEAL_CHECK, t("Check the names"), "Q") { self.start_check(); } if item(ui, ic::BIRD, t("Name of the bird or animal"), "N") { self.ask_bird(false); }
         if item(ui, ic::FOLDERS, t("Folders by bird"), "") { self.start_sort(); } if item(ui, ic::NOTEBOOK, t("My bird list"), "") { self.life(); }
         if item(ui, ic::CPU, t("Light, medium or heavy"), "") { self.dlg = Some(Dialog::More(More::Level(None))); }
@@ -258,7 +259,7 @@ impl App {
             }).response.on_hover_text(t("Shows only pictures with this keyword"));
             if let Some((w, on)) = change { if on { self.filter.words.retain(|x| *x != w); } else { self.filter.words.push(w); } } if deep { self.refresh(); }
             if self.filter != Filter::default() && ui.button(format!("{} {}", ic::X, t("Show all"))).clicked() { self.filter = Filter::default(); }
-            if self.cfg.auto_names && crate::know::have_birds() { ui.separator(); if ui.available_size_before_wrap().x < 270.0 { ui.end_row(); } self.country_box(ui); }
+            if self.naming() { ui.separator(); if ui.available_size_before_wrap().x < 270.0 { ui.end_row(); } self.country_box(ui); }
             ui.separator();
             let name = |s: Sort| match s { Sort::Name => t("Name"), Sort::Taken => t("Date taken"), Sort::Changed => t("File date"), Sort::Size => t("File size"), Sort::Kind => t("Kind"), Sort::Stars => t("Stars"), Sort::Pixels => t("Pixels"), Sort::Own => t("My own order"), Sort::Mixed => t("Mixed order") };
             if ui.available_size_before_wrap().x < 170.0 { ui.end_row(); }
@@ -284,7 +285,7 @@ impl App {
                 let mut v = vec![f.name.clone()]; if i.w > 0 { v.push(format!("{} × {}", i.w, i.h)); } v.push(style::bytes(f.size)); v.push(meta::date_text(f.when())); let l = style::shot_line(&i); if !l.is_empty() { v.push(l); } if let Some(s) = self.place_line(&f.path) { v.push(format!("{} {s}", ic::MAP_PIN)); } if !i.words.is_empty() { v.push(i.words.iter().map(|w| format!("#{w}")).collect::<Vec<_>>().join(" ")); }
                 ui.add(egui::Label::new(v.join("   |   ")).truncate());
             }
-            if self.naming() && !self.groups.on { let n = self.missing(); if n > 0 { ui.separator(); ui.spinner(); ui.label(format!("{} {} / {}", t("Naming the birds"), self.files.len() - n, self.files.len())); } }
+            if !self.groups.on { self.name_line(ui, false); }
             let n = self.unmeasured(); if n > 0 { ui.separator(); ui.spinner(); ui.label(format!("{} {} / {}", t("Checking the focus"), self.files.len() - n, self.files.len())); }
             if let Some(x) = self.film.as_ref().and_then(|f| f.making()) { ui.separator(); if ui.add(egui::Button::new(format!("{}  {} {:.0} %", ic::FILM_STRIP, t("Making the film:"), x * 100.0)).fill(style::accent(ui).gamma_multiply(0.5))).clicked() { self.make_film(vec![]); } }
             if self.loading { ui.spinner(); }
@@ -313,7 +314,7 @@ impl App {
             if here { ui.painter().rect_filled(r, 6.0, v.selection.bg_fill); } else if a.hovered() { ui.painter().rect_filled(r, 6.0, v.widgets.hovered.bg_fill); }
             let c = pos2(r.left() + x + 10.0, r.center().y);
             if kids.as_ref().is_none_or(|k| !k.is_empty()) { ui.painter().text(c, Align2::CENTER_CENTER, if open { ic::CARET_DOWN } else { ic::CARET_RIGHT }, FontId::proportional(12.0), col.gamma_multiply(0.8)); }
-            ui.painter().text(c + vec2(19.0, 0.0), Align2::CENTER_CENTER, if icon == ic::FOLDER && here { ic::FOLDER_OPEN } else { icon }, FontId::proportional(17.0), if here { col } else { v.hyperlink_color });
+            ui.painter().text(c + vec2(19.0, 0.0), Align2::CENTER_CENTER, if icon == ic::FOLDER && super::folder::unmarked(&n).is_some() { ic::CHECK_CIRCLE } else if icon == ic::FOLDER && here { ic::FOLDER_OPEN } else { icon }, FontId::proportional(17.0), if here { col } else { v.hyperlink_color });
             ui.painter().galley(pos2(c.x + 33.0, r.center().y - g.size().y / 2.0), g, col);
         }
         if here && self.tree_to { self.tree_to = false; if !ui.clip_rect().contains_rect(r) { ui.scroll_to_rect(Rect::from_min_size(r.min, vec2(30.0, r.height())), Some(egui::Align::Center)); } }
