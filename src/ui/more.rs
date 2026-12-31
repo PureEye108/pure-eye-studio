@@ -70,7 +70,7 @@ impl App {
                     if ui.add_sized(vec2(200.0, 42.0), egui::Button::new(style::bold(t("Start")).color(egui::Color32::WHITE)).fill(style::accent(ui))).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) { keep = false; }
                     ui.add_space(4.0);
                 });
-                if !keep || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.cfg.asked = true; if crate::store::VIEWER { if crate::link::able() { for d in [false, true] { if !crate::link::there(d) { let _ = crate::link::set(d, true); } } } } else if !crate::brain::there() && !crate::brain::joining() { self.set_kind(false); } else if !self.cfg.kind_asked { self.dlg = Some(super::dialogs::Dialog::More(More::Kind)); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100)); }
+                if !keep || ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.cfg.asked = true; self.cfg.picked = true; if crate::store::VIEWER { if crate::link::able() { for d in [false, true] { if !crate::link::there(d) { let _ = crate::link::set(d, true); } } } } else if !crate::brain::there() && !crate::brain::joining() { self.set_kind(false); } else if !self.cfg.kind_asked { self.dlg = Some(super::dialogs::Dialog::More(More::Kind)); } ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100)); }
             }
             More::City(q, h) => return self.new_city(ui, q, h),
             More::Place(k) => return self.place_window(ui, k, high),
@@ -194,7 +194,7 @@ impl App {
             More::ForgetPeople => { title(ui, t("Forget all faces and names?")); ui.add(egui::Label::new(RichText::new(t("No photo is changed. Keywords that were written stay.")).weak()).wrap()); if buttons(ui, t("Forget"), true, &mut keep) { self.work.store.forget_people(); self.groups = Default::default(); self.say(t("Done")); } }
             More::Reset => {
                 title(ui, t("All settings as at the first start?")); ui.add(egui::Label::new(RichText::new(t("Favorites, programs and your own presets stay. No photo is changed.")).weak()).wrap());
-                if buttons(ui, t("Reset"), true, &mut keep) { let o = self.cfg.clone(); self.cfg = super::Cfg { lang: o.lang, asked: true, favs: o.favs, programs: o.programs, presets: o.presets, targets: o.targets, last: o.last, history: o.history, start: o.start, music: o.music, words: o.words, import: o.import, country: o.country, places: o.places, bird_words: o.bird_words, level: o.level, level_asked: o.level_asked, card: o.card, report: o.report, ai_shown: o.ai_shown, ..Default::default() }; style::apply(ui.ctx(), self.cfg.theme, self.cfg.scale); self.refilter(); self.scroll_to = true; }
+                if buttons(ui, t("Reset"), true, &mut keep) { let o = self.cfg.clone(); self.cfg = super::Cfg { lang: o.lang, asked: true, picked: true, names_ask: true, favs: o.favs, programs: o.programs, presets: o.presets, targets: o.targets, last: o.last, history: o.history, start: o.start, music: o.music, words: o.words, import: o.import, country: o.country, places: o.places, bird_words: o.bird_words, level: o.level, level_asked: o.level_asked, card: o.card, report: o.report, ai_shown: o.ai_shown, ..Default::default() }; style::apply(ui.ctx(), self.cfg.theme, self.cfg.scale); self.refilter(); self.scroll_to = true; }
             }
         }
         keep
