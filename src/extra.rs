@@ -51,7 +51,7 @@ pub fn read_card(d: &Path, videos: bool, mut f: impl FnMut(usize, u64) -> bool) 
 pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> {
     let e = |x: std::io::Error| x.to_string(); let m = std::fs::metadata(f).map_err(e)?; if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(e)?; }
     let part = t.with_file_name(format!("{}.part", t.file_name().unwrap_or_default().to_string_lossy()));
-    let done = std::fs::copy(f, &part).map_err(e).and_then(|k| if k == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
+    let done = std::fs::copy(f, &part).and_then(|_| std::fs::metadata(&part)).map_err(e).and_then(|k| if k.len() == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
     if let Err(x) = done { let _ = std::fs::remove_file(&part); return Err(x); }
     if let Ok(q) = m.modified() { let _ = std::fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(q)); }
     std::fs::rename(&part, t).map_err(e)
