@@ -16,8 +16,8 @@ impl Drop for Card { fn drop(&mut self) { self.live.stop.store(true, SeqCst); } 
 pub struct Card { from: Option<PathBuf>, cards: Vec<(PathBuf, String, bool)>, asked: Option<Instant>, all: Vec<PathBuf>, counted: Option<PathBuf>, reading: Option<PathBuf>, counting: bool, first: crate::meta::Info, live: Arc<Live>, /// the button was pressed while the card was still being read
     go: bool, found: Option<Vec<Found>> }
 
-const ORDERS: [&str; 9] = ["{year}/{month}/{bird} - {trip}", "{year}/{month}/{date} - {trip}", "{year}/{month} - {trip}/{bird}", "{year}/{trip}/{bird}", "{trip}/{bird}", "{bird}/{date} - {trip}", "{bird}", "{date}", ""];
-fn order_text(s: &str) -> String { if s.is_empty() { return t("No new folders").into(); } let mut s = s.replace('/', &format!("  {}  ", ic::CARET_RIGHT)); for (k, n) in [("{year}", "Year"), ("{month}", "Month"), ("{bird}", "Bird name"), ("{trip}", "Trip name"), ("{date}", "Date"), ("{day}", "Day"), ("{camera}", "Camera")] { s = s.replace(k, t(n)); } s }
+pub(super) const ORDERS: [&str; 12] = ["{year}/{month}/{bird} - {trip}", "{year}/{month}/{date} - {trip}", "{year}/{month}/{date}", "{year}/{month}/{date}/{bird}", "{year}/{month} - {trip}/{bird}", "{year}/{trip}/{bird}", "{trip}/{bird}", "{bird}/{date} - {trip}", "{bird}", "{date}", "{trip}", ""];
+pub(super) fn order_text(s: &str) -> String { if s.is_empty() { return t("No new folders").into(); } let mut s = s.replace('/', &format!("  {}  ", ic::CARET_RIGHT)); for (k, n) in [("{year}", "Year"), ("{month}", "Month"), ("{bird}", "Bird name"), ("{trip}", "Trip name"), ("{date}", "Date"), ("{day}", "Day"), ("{camera}", "Camera")] { s = s.replace(k, t(n)); } s }
 
 /// Looks at the birds on the card. Of a burst only a few pictures are looked at, and of RAW + JPEG only one.
 fn look(files: &[PathBuf], s: &Store, country: &str, pr: &Progress) -> Vec<Found> {

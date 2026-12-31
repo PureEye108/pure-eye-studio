@@ -108,9 +108,9 @@ impl App {
             ui.separator();
             if item(ui, ic::CLIPBOARD_TEXT, t("Copy"), "Ctrl+C") { let c = ui.ctx().clone(); self.copy_files(&c, false); }
             if self.mode == Mode::Browse && item(ui, ic::SCISSORS, t("Cut files"), "Ctrl+X") { let c = ui.ctx().clone(); self.copy_files(&c, true); }
-            if item(ui, ic::COPY, t("Copy to a folder"), "Ctrl+K") { self.dlg = Some(Dialog::Send(self.targets(), false)); }
+            if item(ui, ic::COPY, t("Copy to a folder"), "Ctrl+K") { self.dlg = Some(Dialog::Send(self.targets(), false, Default::default())); }
             if item(ui, ic::COPY_SIMPLE, t("Group copy: with RAW, JPEG, edits, stars"), "Ctrl+Shift+K") { self.copy_deep(); }
-            if item(ui, ic::FOLDER_SIMPLE_PLUS, t("Move to a folder"), "Ctrl+M") { self.dlg = Some(Dialog::Send(self.targets(), true)); }
+            if item(ui, ic::FOLDER_SIMPLE_PLUS, t("Move to a folder"), "Ctrl+M") { self.dlg = Some(Dialog::Send(self.targets(), true, Default::default())); }
             if item(ui, ic::PENCIL_SIMPLE, t("Rename"), "F2") { self.start_rename(); }
             if item(ui, ic::TRASH, t("Delete"), "Del") { self.dlg = Some(Dialog::Delete(self.targets())); }
             ui.separator();
@@ -203,7 +203,7 @@ impl App {
             if top < 6 { let r = ui.menu_button(RichText::new(format!("{}  {}", ic::DOTS_THREE, t("More"))).size(15.0), |ui| for x in l.iter().filter(|x| x.0 > 0 && x.4 > top) { ui.add_enabled_ui(some || x.0 < 4, |ui| if item(ui, x.1, x.2, if x.3.chars().count() < 10 { x.3 } else { "" }) { go = x.0; }); }); r.response.on_hover_text(t("More tools")); }
             match go { 23 => self.ask_place(),
                 1 => self.pick_folder(), 2 => self.start_import(), 3 => self.toggle_groups(), 4 => self.set_mode(Mode::Full), 5 => self.start_compare(), 6 => self.start_slides(), 7 => self.ask_bird(false), 8 => self.start_retouch(), 9 => self.open_outside(), 10 => self.turn(8), 11 => self.turn(6),
-                12 => self.dlg = Some(Dialog::Send(self.targets(), false)), 13 => self.copy_deep(), 14 => self.dlg = Some(Dialog::Send(self.targets(), true)), 15 => { let v = self.targets(); if self.cfg.ask_delete { self.dlg = Some(Dialog::Delete(v)); } else { self.delete(v); } }
+                12 => self.dlg = Some(Dialog::Send(self.targets(), false, Default::default())), 13 => self.copy_deep(), 14 => self.dlg = Some(Dialog::Send(self.targets(), true, Default::default())), 15 => { let v = self.targets(); if self.cfg.ask_delete { self.dlg = Some(Dialog::Delete(v)); } else { self.delete(v); } }
                 16 => self.dlg = Some(Dialog::convert(self.targets())), 17 => self.start_rename(), 18 => self.dlg = Some(Dialog::Sheet(self.targets())), 19 => self.start_check(), 20 => self.life(), 21 => self.start_sort(), 22 => self.toggle_chat(), _ => {}
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

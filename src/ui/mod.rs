@@ -1,5 +1,5 @@
 //! The window: browser, full view, comparing, slide show. Editing is in `edit.rs`, other windows in `dialogs.rs`.
-pub mod raw; pub mod retouch; mod craft; mod browse; pub mod choose; pub mod helper; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod places; pub mod style; mod view; mod work;
+pub mod raw; pub mod retouch; mod craft; mod browse; pub mod choose; pub mod helper; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
 pub use work::local as local_time;
 use crate::{batch, decode, extra, lang, lang::t, meta, save, store::{self, Store}, sys};
 use eframe::egui::{self, Color32, Key, Modifiers, TextureHandle};
@@ -45,9 +45,9 @@ pub struct Cfg {
     pub big_editor: u8, pub own_names: Vec<String>, pub follow: bool, pub simple: bool, pub kind_asked: bool, pub copy_place: bool, pub cities_shut: bool, /// names are only looked for after a yes; older settings are changed once
     pub names_ask: bool, /// language and size were chosen in this program (settings taken over from another one do not count)
     pub picked: bool, /// group copy: 0 no folder of its own, 1 named after the subject, 2 the name below
-    pub copy_sub: u8, pub copy_name: String,
+    pub out_order: String, pub out_trip: String,
 }
-impl Default for Cfg { fn default() -> Self { Cfg { names_ask: false, picked: false, copy_sub: 0, copy_name: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
+impl Default for Cfg { fn default() -> Self { Cfg { names_ask: false, picked: false, out_order: String::new(), out_trip: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Filter { pub text: String, pub stars: i8, pub exact: bool, pub labels: u8, pub tagged: bool, pub kind: u8, /// 0 off, 1 the subject is in focus, 2 also a little soft, 3 not in focus, 4 no subject found
@@ -161,7 +161,7 @@ impl App {
     pub fn need_tree(&mut self, d: &Path) { if !self.tree.contains_key(d) { self.tree.insert(d.into(), None); self.work.tree(d.into()); } }
     fn reindex(&mut self) { self.index = self.files.iter().enumerate().map(|(i, f)| (f.path.clone(), i)).collect(); }
     pub fn file(&self, p: &Path) -> Option<&File> { self.index.get(p).map(|i| &self.files[*i]) }
-    pub fn at(&self, i: usize) -> Option<&File> { self.shown.get(i).map(|k| &self.files[*k]) }
+    pub fn at(&self, i: usize) -> Option<&File> { self.shown.get(i).and_then(|k| self.files.get(*k)) }
     pub fn current(&self) -> Option<PathBuf> { self.at(self.cur).map(|f| f.path.clone()) }
 
     pub fn refilter(&mut self) {
@@ -258,10 +258,10 @@ impl App {
     pub fn toggle_tag(&mut self) { let v = self.targets(); let on = !v.iter().all(|p| self.tags.contains(p)); for p in v { self.work.store.set_tag(&p, on); if on { self.tags.insert(p); } else { self.tags.remove(&p); } } if self.filter.tagged { self.stale = true; } }
     /// Takes files out of the lists after they were moved or deleted.
     pub fn gone(&mut self, v: &[PathBuf]) {
-        let s: HashSet<&PathBuf> = v.iter().collect(); self.geo_gone(v);
+        let s: HashSet<&PathBuf> = v.iter().collect(); self.geo_gone(v); let (at, keep) = (self.cur, self.current()); // before the list changes: after that the old numbers are wrong
         self.files.retain(|f| !s.contains(&f.path)); self.sel.retain(|p| !s.contains(p)); self.compare.retain(|p| !s.contains(p));
         for p in v { self.thumbs.remove(p); self.views.forget(p); self.groups_forget(p); }
-        let at = self.cur; let keep = self.current(); self.reindex(); self.shown.clear(); self.focus_on = keep.filter(|p| !s.contains(p)); self.refilter(); self.focus_on = None; if self.current().is_none() { self.cur = at.min(self.shown.len().saturating_sub(1)); }
+        self.shown.clear(); self.reindex(); self.focus_on = keep.filter(|p| !s.contains(p)); self.refilter(); self.focus_on = None; if self.current().is_none() { self.cur = at.min(self.shown.len().saturating_sub(1)); }
         if self.mode == Mode::Compare && self.compare.len() < 2 { self.mode = Mode::Browse; }
         if self.shown.is_empty() && self.mode == Mode::Full { self.set_mode(Mode::Browse); }
     }
@@ -274,22 +274,23 @@ impl App {
         }, |a, (ok, bad)| { a.gone(&ok); if !ok.is_empty() { a.say(format!("{}: {}", t("Moved to the recycle bin"), ok.len())); } if let Some(b) = bad.first() { let b = b.clone(); a.fail(format!("{} {b}", t("Could not delete."))); } });
     }
     /// Copies or moves files to a folder, together with their star files.
-    pub fn send_to(&mut self, v: Vec<PathBuf>, d: PathBuf, mv: bool) {
-        if v.is_empty() { return; }
-        self.cfg.targets.retain(|x| *x != d); self.cfg.targets.insert(0, d.clone()); self.cfg.targets.truncate(8);
+    pub fn send_to(&mut self, v: Vec<PathBuf>, d: PathBuf, mv: bool) { self.send_by(v, d, mv, None); }
+    /// The same, into folders by date or by the name of the bird.
+    pub fn send_by(&mut self, v: Vec<PathBuf>, d: PathBuf, mv: bool, by: Option<(Vec<crate::deep::Set>, out::Plan)>) {
+        if v.is_empty() { return; } self.out_used(&d);
         let pr = Arc::new(batch::Progress::default()); pr.all.store(v.len(), std::sync::atomic::Ordering::SeqCst); self.busy = Some((if mv { t("Moving") } else { t("Copying") }.into(), pr.clone())); let st = self.work.store.clone();
         self.work.later(move || {
-            let (mut ok, mut bad) = (vec![], vec![]);
+            let (mut ok, mut bad) = (vec![], vec![]); let root = d; let mut seen = HashMap::new(); let mut at: HashMap<PathBuf, PathBuf> = HashMap::new(); if let Some((s, plan)) = by { for (i, s) in s.iter().enumerate() { if let Some(f) = s.files.first() { let q = plan.dir(i, &f.from, &mut seen); for f in &s.files { at.insert(f.from.clone(), q.clone()); } } } }
             for p in v {
                 if pr.stop.load(std::sync::atomic::Ordering::SeqCst) { break; }
                 let one = |p: &Path, to: &Path| -> std::io::Result<()> { if mv && std::fs::rename(p, to).is_ok() { return Ok(()); } let n = std::fs::copy(p, to)?; if n != std::fs::metadata(p)?.len() { let _ = std::fs::remove_file(to); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(p).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(to).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(p)?; } Ok(()) };
-                if p.parent() == Some(&d) && mv { continue; }
+                let d = at.remove(&p).unwrap_or_else(|| root.clone()); if p.parent() == Some(&d) && mv { continue; } if let Err(e) = std::fs::create_dir_all(&d) { bad.push(format!("{}: {e}", d.display())); continue; }
                 let to = batch::free_with_work(&p, &d);
                 match one(&p, &to) { Ok(()) => { for (s, q) in batch::work_files(&p, &to) { if let Err(e) = one(&s, &q) { bad.push(format!("{}: {e}", s.display())); } } if mv { st.file_moved(&p, &to); } ok.push(p) } Err(e) => bad.push(format!("{}: {e}", p.display())) }
                 pr.done.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             }
-            (ok, bad, d)
-        }, move |a, (ok, bad, d)| { a.busy = None; a.covers.remove(&d); if mv { a.gone(&ok); } if a.dir.as_ref() == Some(&d) { a.refresh(); } a.say(format!("{}: {}", if mv { t("Moved") } else { t("Copied") }, ok.len())); if let Some(b) = bad.first() { let b = b.clone(); a.fail(b); } });
+            (ok, bad, root)
+        }, move |a, (ok, bad, d)| { a.busy = None; a.covers.remove(&d); a.groups.read = false; if a.tree.keys().any(|k| k.starts_with(&d)) { a.tree.retain(|k, _| !k.starts_with(&d)); a.need_tree(&d); } if mv { a.gone(&ok); } if a.dir.as_ref() == Some(&d) { a.refresh(); } a.say(format!("{}: {}", if mv { t("Moved") } else { t("Copied") }, ok.len())); if let Some(b) = bad.first() { let b = b.clone(); a.fail(b); } });
     }
     pub fn turn(&mut self, o: u8) {
         let v = self.targets(); if v.is_empty() { return; }
@@ -378,7 +379,7 @@ impl App {
             if c(Key::E) { self.open_outside(); }
             if self.mode == Mode::Browse { let up = c(Key::Plus) || c(Key::Equals) || ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Plus) || i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Equals)); let down = c(Key::Minus); if up || down { let l = style::sizes(); let x = if up { l.iter().find(|x| x.1 > self.cfg.scale + 0.02) } else { l.iter().rev().find(|x| x.1 < self.cfg.scale - 0.02) }; if let Some(x) = x { self.set_size(ctx, x.1); } } }
             if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::K)) { self.copy_deep(); }
-            if c(Key::M) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), true)); } if c(Key::K) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), false)); }
+            if c(Key::M) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), true, Default::default())); } if c(Key::K) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), false, Default::default())); }
             if c(Key::Z) { self.undo_rename(); }
         }
         if k(Key::F1) { self.dlg = Some(dialogs::Dialog::Help); }

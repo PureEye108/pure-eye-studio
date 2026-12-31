@@ -5,7 +5,7 @@ use eframe::egui::{self, vec2, RichText, ScrollArea};
 use std::{path::{Path, PathBuf}, sync::atomic::Ordering::SeqCst};
 
 pub enum More {
-    Welcome, About, Import(Box<super::import::Card>), Mail(Vec<PathBuf>, usize), Show(Vec<PathBuf>), Pages(Vec<PathBuf>, bool, usize, u32), Wall(PathBuf), Drop(Vec<PathBuf>, PathBuf), FolderName(PathBuf, String), FolderDelete(PathBuf), Print(Vec<PathBuf>), Reset,
+    Welcome, About, Import(Box<super::import::Card>), Mail(Vec<PathBuf>, usize), Show(Vec<PathBuf>), Pages(Vec<PathBuf>, bool, usize, u32), Wall(PathBuf), Drop(Vec<PathBuf>, PathBuf, Box<super::out::Out>), FolderName(PathBuf, String), FolderDelete(PathBuf), Print(Vec<PathBuf>), Reset,
     /// keywords of these files, and what is being typed
     Words(Vec<PathBuf>, String), Bird(Box<super::groups::Ask>), Deep(Box<super::deep::Deep>), DeepDone(Box<super::deep::Result_>), ForgetPeople, Check(Box<super::names::Check>), Life(Box<super::names::Life>), Sort(Box<super::names::Sort>), Level(Option<Result<crate::brain::Test, ()>>), AllNames(Vec<(u32, Vec<PathBuf>)>), /// simple and offline, or with AI?
     Kind, Quick, City(String, Vec<crate::place::Town>), Place(Box<super::places::Ask>), /// may names and errors be sent?
@@ -45,7 +45,7 @@ impl App {
     pub fn speak(&mut self, c: &egui::Context, n: usize) { self.cfg.lang = n; lang::set(n); style::fonts(c); self.groups.renew(); }
     /// With AI, or only the simple viewer.
     pub fn set_kind(&mut self, ai: bool) { self.cfg.kind_asked = true; self.cfg.ai_choice = true; self.cfg.simple = !ai; crate::store::set_simple(!ai); self.choose = Default::default(); if !ai { self.chat.hush(); if self.cards() { self.toggle_groups(); } } self.groups.renew(); }
-    pub fn more_wide(m: &More) -> f32 { match m { More::Welcome => 520.0, More::Kind => 760.0, More::Quick => 760.0, More::City(..) => 520.0, More::Place(_) => 640.0, More::Share | More::Problem(..) => 600.0, More::About => 620.0, More::Import(_) => 800.0, More::Drop(..) => 560.0, More::Bird(_) | More::Deep(_) => 700.0, More::DeepDone(_) => 860.0, More::Check(_) => 1180.0, More::Life(_) => 860.0, More::Sort(_) | More::Level(_) => 640.0, _ => 500.0 } }
+    pub fn more_wide(m: &More) -> f32 { match m { More::Welcome => 520.0, More::Kind => 760.0, More::Quick => 760.0, More::City(..) => 520.0, More::Place(_) => 640.0, More::Share | More::Problem(..) => 600.0, More::About => 620.0, More::Import(_) => 800.0, More::Drop(..) => 620.0, More::Bird(_) | More::Deep(_) => 700.0, More::DeepDone(_) => 860.0, More::Check(_) => 1180.0, More::Life(_) => 860.0, More::Sort(_) | More::Level(_) => 640.0, _ => 500.0 } }
     pub fn more(&mut self, ui: &mut egui::Ui, d: &mut More, high: f32) -> bool {
         let mut keep = true;
         match d {
@@ -149,10 +149,10 @@ impl App {
                 if ui.button(t("Remove the present background picture")).clicked() { keep = false; if let Err(e) = sys::wallpaper(None, 0) { self.fail(e); } }
                 if buttons(ui, t("Use as desktop background"), true, &mut keep) { self.set_wallpaper(p.clone()); }
             }
-            More::Drop(v, d) => {
-                title(ui, &count(v)); ui.horizontal(|ui| { ui.label(ic::ARROW_RIGHT); ui.add(egui::Label::new(style::bold(d.display().to_string())).truncate()); }); ui.add_space(12.0); let mut go = None;
-                ui.horizontal(|ui| { if style::primary(ui, t("Move")).clicked() { go = Some(true); } if ui.add(egui::Button::new(t("Copy")).min_size(vec2(110.0, 36.0))).clicked() { go = Some(false); } if ui.add(egui::Button::new(t("Cancel")).min_size(vec2(90.0, 36.0))).clicked() { keep = false; } });
-                if let Some(mv) = go { self.send_to(std::mem::take(v), d.clone(), mv); keep = false; }
+            More::Drop(v, d, o) => {
+                title(ui, &count(v)); if o.sets.is_empty() { o.sets = super::out::sets_of(v); o.to = Some(d.clone()); } let s = std::mem::take(&mut o.sets); egui::ScrollArea::vertical().max_height((high - 110.0).max(120.0)).auto_shrink([false, true]).show(ui, |ui| self.out_box(ui, o, &s, v, true)); o.sets = s; ui.add_space(12.0); let mut go = None;
+                ui.horizontal(|ui| { ui.add_enabled_ui(!o.busy(), |ui| { if style::primary(ui, t("Move")).clicked() { go = Some(true); } if ui.add(egui::Button::new(t("Copy")).min_size(vec2(110.0, 36.0))).clicked() { go = Some(false); } }); if ui.add(egui::Button::new(t("Cancel")).min_size(vec2(90.0, 36.0))).clicked() { keep = false; } });
+                if let Some(mv) = go { let plan = self.out_plan(o, d, o.sets.len()); let by = (!self.cfg.out_order.is_empty()).then(|| (std::mem::take(&mut o.sets), plan)); self.send_by(std::mem::take(v), d.clone(), mv, by); keep = false; }
             }
             More::FolderName(p, n) => {
                 title(ui, t("Rename the folder")); let e = ui.add(egui::TextEdit::singleline(n).desired_width(f32::INFINITY)); if !e.has_focus() && !ui.input(|i| i.key_pressed(egui::Key::Enter)) { e.request_focus(); }

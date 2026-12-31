@@ -6,7 +6,7 @@ use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::Ordering::
 
 pub struct Rename { files: Vec<PathBuf>, pat: String, start: usize, find: String, with: String, case: u8, plan: Vec<(PathBuf, PathBuf)>, bad: HashSet<usize>, made_for: String }
 pub enum Dialog {
-    More(More), Delete(Vec<PathBuf>), Send(Vec<PathBuf>, bool), Help, Settings, Slides,
+    More(More), Delete(Vec<PathBuf>), Send(Vec<PathBuf>, bool, Box<super::out::Out>), Help, Settings, Slides,
     /// file to rename or folder in which a new one is made
     Name(PathBuf, String, bool),
     Rename(Box<Rename>), Convert(Vec<PathBuf>, String), Info(PathBuf, Vec<(String, String)>, String),
@@ -54,7 +54,7 @@ impl App {
     pub fn dialogs(&mut self, ctx: &egui::Context) {
         let Some(mut d) = self.dlg.take() else { return };
         let mut keep = true;
-        let wide: f32 = match &d { Dialog::More(m) => App::more_wide(m), Dialog::Similar(..) => 900.0, Dialog::Convert(..) => 760.0, Dialog::Rename(..) | Dialog::Help => 780.0, Dialog::Info(..) | Dialog::Sheet(..) => 640.0, Dialog::Settings => 600.0, _ => 480.0 };
+        let wide: f32 = match &d { Dialog::More(m) => App::more_wide(m), Dialog::Similar(..) => 900.0, Dialog::Convert(..) => 760.0, Dialog::Rename(..) | Dialog::Help => 780.0, Dialog::Info(..) | Dialog::Sheet(..) => 640.0, Dialog::Settings => 600.0, Dialog::Send(..) => 620.0, _ => 480.0 };
         let high = ctx.screen_rect().height() - 150.0;
         let m = egui::Modal::new(egui::Id::new("dlg")).frame(egui::Frame::popup(&ctx.style()).inner_margin(22)).show(ctx, |ui| { ui.set_width(wide.min(ctx.screen_rect().width() - 80.0)); ui.set_max_height(high); keep = self.dialog(ui, &mut d, high); });
         if m.should_close() && (!matches!(d, Dialog::Similar(..)) || ctx.input(|i| i.key_pressed(Key::Escape))) { keep = false; }
@@ -66,11 +66,10 @@ impl App {
         let buttons = |ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool| -> bool { ui.add_space(12.0); let mut r = false; ui.allocate_ui_with_layout(vec2(ui.available_width(), 38.0), egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.add_enabled_ui(on, |ui| { if style::primary(ui, ok).clicked() || (enter && on) { r = true; } }); if ui.add(egui::Button::new(t("Cancel")).min_size(vec2(90.0, 36.0))).clicked() { *keep = false; } }); if r { *keep = false; } r };
         match d {
             Dialog::Delete(v) => { if v.is_empty() { return false; } title(ui, t("Delete?")); ui.label(count(v)); ui.label(RichText::new(t("The files go to the recycle bin, so you can get them back.")).weak()); let mut no = !self.cfg.ask_delete; if ui.checkbox(&mut no, t("Do not ask again")).changed() { self.cfg.ask_delete = !no; } if buttons(ui, t("Delete"), true, &mut keep) { self.delete(std::mem::take(v)); } }
-            Dialog::Send(v, mv) => {
-                if v.is_empty() { return false; } title(ui, if *mv { t("Move to a folder") } else { t("Copy to a folder") }); ui.label(count(v)); ui.add_space(6.0); let mut to = None;
-                for f in { let mut l: Vec<PathBuf> = vec![]; for f in self.cfg.targets.iter().chain(self.cfg.favs.iter()) { if !l.contains(f) && self.dir.as_ref() != Some(f) { l.push(f.clone()); } } l } { if ui.add(egui::Button::new(format!("{}   {}", ic::FOLDER, f.display())).truncate().min_size(vec2(ui.available_width(), 32.0))).clicked() { to = Some(f.clone()); } }
-                if ui.add(egui::Button::new(format!("{}   {}", ic::FOLDER_OPEN, t("Another folder"))).min_size(vec2(ui.available_width(), 34.0))).clicked() { to = rfd::FileDialog::new().pick_folder(); } ui.add_space(8.0); if ui.button(t("Cancel")).clicked() { keep = false; }
-                if let Some(d) = to { self.send_to(std::mem::take(v), d, *mv); keep = false; }
+            Dialog::Send(v, mv, o) => {
+                if v.is_empty() { return false; } title(ui, if *mv { t("Move to a folder") } else { t("Copy to a folder") }); ui.label(count(v)); ui.add_space(6.0); if o.sets.is_empty() { o.sets = super::out::sets_of(v); }
+                let s = std::mem::take(&mut o.sets); egui::ScrollArea::vertical().max_height((high - 120.0).max(120.0)).auto_shrink([false, true]).show(ui, |ui| self.out_box(ui, o, &s, v, false)); o.sets = s; let on = o.to.is_some() && self.busy.is_none() && !o.busy();
+                if buttons(ui, &format!("{}  ({})", if *mv { t("Move") } else { t("Copy") }, v.len()), on, &mut keep) { if let Some(d) = o.to.clone() { let plan = self.out_plan(o, &d, o.sets.len()); let by = (!self.cfg.out_order.is_empty()).then(|| (std::mem::take(&mut o.sets), plan)); self.send_by(std::mem::take(v), d, *mv, by); } }
             }
             Dialog::Name(p, n, file) => {
                 title(ui, if *file { t("Rename") } else { t("New folder") }); let e = ui.add(egui::TextEdit::singleline(n).desired_width(f32::INFINITY)); if !e.has_focus() && !enter { e.request_focus(); }

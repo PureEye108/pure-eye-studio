@@ -1790,6 +1790,8 @@ The name is known|Đã biết tên|Le nom est connu|El nombre se conoce|Der Name
 Probably, please check|Có lẽ đúng, hãy kiểm tra|Probable, à vérifier|Probable, compruébalo|Wahrscheinlich, bitte prüfen
 No name yet: write one|Chưa có tên: hãy viết|Pas encore de nom : écrivez-en un|Aún sin nombre: escribe uno|Noch kein Name: einen schreiben
 No name: stays in the target folder|Không có tên: để ở thư mục chính|Sans nom : reste dans le dossier principal|Sin nombre: queda en la carpeta principal|Ohne Namen: bleibt im Zielordner
+The part that knows the names could not start. Close other large programs and try again.|Phần gọi tên chưa khởi động được. Hãy đóng bớt phần mềm nặng rồi thử lại.|La partie qui connaît les noms n’a pas pu démarrer. Fermez d’autres gros programmes et réessayez.|La parte que conoce los nombres no pudo arrancar. Cierre otros programas grandes e inténtelo de nuevo.|Der Teil, der die Namen kennt, konnte nicht starten. Schließen Sie andere große Programme und versuchen Sie es noch einmal.
+No name: without a folder for it|Không có tên: không tạo thư mục tên|Sans nom : pas de dossier à son nom|Sin nombre: sin carpeta propia|Ohne Namen: kein eigener Ordner
 Mark as done|Đánh dấu đã xong|Marquer comme terminé|Marcar como terminado|Als fertig markieren
 Marked as done|Đã đánh dấu xong|Marqué comme terminé|Marcado como terminado|Als fertig markiert
 Take the mark “done” away|Bỏ dấu “done”|Enlever la marque « done »|Quitar la marca «done»|Die Marke „done“ entfernen

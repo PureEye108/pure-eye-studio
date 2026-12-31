@@ -50,14 +50,23 @@ fn join_one(d: &Path, name: &str, size: u64, sum: &str) -> Result<(), String> {
     std::fs::rename(&tmp, &to).map_err(e)?; clean(); Ok(())
 }
 
-static ENV: OnceLock<Result<ort::environment::Environment, String>> = OnceLock::new();
+static ENV: OnceLock<ort::environment::Environment> = OnceLock::new();
+/// The engine for the networks. When it does not start, for example because the memory is full, the next photo tries again: only a success is kept.
 fn env() -> Result<&'static ort::environment::Environment, String> {
-    ENV.get_or_init(|| {
-        let n = if cfg!(windows) { "onnxruntime.dll" } else if cfg!(target_os = "macos") { "libonnxruntime.dylib" } else { "libonnxruntime.so" };
-        // beside the program first: Windows then also takes the DirectML.dll that lies there and not its own older one
-        let f = beside().map(|b| b.join(n)).filter(|f| f.is_file()).or_else(|| file(n)).ok_or_else(|| format!("{n} is missing"))?;
-        ort::init_from(&f).map_err(|e| e.to_string())?.with_name("birds").build().map_err(|e| e.to_string())
-    }).as_ref().map_err(|e| e.clone())
+    static ONE: Mutex<()> = Mutex::new(()); if let Some(e) = ENV.get() { return Ok(e); } let _g = ONE.lock().unwrap_or_else(|e| e.into_inner()); if let Some(e) = ENV.get() { return Ok(e); }
+    let n = if cfg!(windows) { "onnxruntime.dll" } else if cfg!(target_os = "macos") { "libonnxruntime.dylib" } else { "libonnxruntime.so" };
+    // beside the program first: Windows then also takes the DirectML.dll that lies there and not its own older one
+    let f = beside().map(|b| b.join(n)).filter(|f| f.is_file()).or_else(|| file(n)).ok_or_else(|| format!("{n} is missing"))?;
+    #[cfg(windows)] load(&f)?;
+    let e = ort::init_from(&f).map_err(|e| e.to_string())?.with_name("birds").build().map_err(|e| e.to_string())?; Ok(ENV.get_or_init(|| e))
+}
+/// Loads the engine before the library does it, because that one keeps back the reason that Windows gives.
+#[cfg(windows)]
+fn load(f: &Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt; #[link(name = "kernel32")] extern "system" { fn LoadLibraryExW(n: *const u16, h: isize, f: u32) -> isize; } let w: Vec<u16> = f.as_os_str().encode_wide().chain([0]).collect(); let mut why = std::io::Error::last_os_error();
+    // SAFETY: the name ends with a zero; the engine stays loaded as long as the program runs
+    for k in 0..4 { if k > 0 { std::thread::sleep(std::time::Duration::from_millis(400)); } if unsafe { LoadLibraryExW(w.as_ptr(), 0, 8) } != 0 { return Ok(()); } why = std::io::Error::last_os_error(); }
+    store::log(&format!("the engine does not load: {why}")); Err(format!("{}\n{why}", crate::lang::t("The part that knows the names could not start. Close other large programs and try again.")))
 }
 /// The graphics card with the most memory of its own: number, name, memory in MB. Laptops often have a small one inside the processor as number 0.
 pub fn card() -> Option<(i32, String, u64)> {
