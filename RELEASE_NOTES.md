@@ -10,6 +10,18 @@ Two programs: **Pure Eye Studio** is the complete one (look, choose, develop RAW
 
 **Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
 
+New in 1.7.0:
+
+- **Portrait** in step 3: spots and red patches, wrinkles, shadows under the eyes, marks on the body and creases in clothes become softer, the pores stay. All faces together or one face alone.
+- **22 make-up looks**, shown on the face in your own photo; lips, cheeks, eyes, lashes and brows can be set one by one.
+- **Shape** of face and body, and a **push brush** to do it by hand.
+- **Remove with AI**: paint over a thing, press Enter, and it is gone. Runs on your computer.
+- **Larger with AI**: 2 or 4 times, for one photo or many.
+- **Light and weather**: sun through leaves, a window or blinds, against the sun, rays, dust, golden light, lights out of focus, mist, rainbow, snow, rain.
+- **Presets**: also the old Lightroom kind (.lrtemplate), colour tables (.cube), whole folders and .zip packs, with their masks for sky, subject and gradients.
+- **Skin colour** and **look** of another photo, also from a screenshot.
+- Closing with unsaved work in step 4 always asks first.
+
 New in 1.6.2:
 
 - The programs come for **Mac and Linux** too.

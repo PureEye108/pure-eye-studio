@@ -174,8 +174,28 @@ BƯỚC 3 CHI TIẾT
    kết quả được giữ lại nên lần sau rất nhanh.
 6. Nhiều ảnh: giữ Ctrl hoặc Shift và bấm ở dải phim bên dưới, rồi
    "Chỉnh giống nhau cho các ảnh đã chọn" hoặc "Tự động cho tất cả".
-7. "Xuất ảnh" (Ctrl+E) tạo ảnh hoàn chỉnh trong thư mục mới "Finished"
+7. CHÂN DUNG: bấm hình khuôn mặt ở trên cột bên phải.
+   Da: xóa mụn, giảm nếp nhăn, quầng thâm mắt. Lỗ chân lông vẫn còn.
+   Trang điểm: 22 kiểu. Rê chuột lên ảnh nhỏ để xem thử, bấm để dùng.
+   Bên dưới chỉnh riêng: môi, má, lông mi, lông mày ...
+   Dáng khuôn mặt, dáng người, quần áo: kéo các thanh.
+   Nhiều người: bấm vào một khuôn mặt trong ảnh để sửa riêng.
+   "Lấy màu da từ ảnh khác": da sẽ có màu như ảnh bạn thích, hoặc như
+   ảnh chụp màn hình (sao chép ảnh đó trước).
+8. CHỈNH DÁNG BẰNG TAY: Đẩy, Lớn hơn, Nhỏ hơn, Trả lại. Giữ chuột
+   trên ảnh và kéo. Alt và con lăn = kích thước.
+9. XÓA VẬT THỪA: "Xóa bằng AI". Tô kín cả vật, rồi nhấn Enter. Máy
+   không có card đồ họa mạnh mất khoảng 10 giây.
+10. ÁNH SÁNG VÀ THỜI TIẾT (cuối phần "Chỉnh sửa"): nắng xuyên lá, qua
+   cửa sổ, qua rèm, ngược nắng, tia nắng, gió bụi, nắng chiều, đốm
+   sáng, sương, cầu vồng, tuyết, mưa. Kéo chấm tròn để dời ánh sáng.
+11. PRESET: "Nhập preset" đọc preset Lightroom (.xmp, .lrtemplate),
+   bảng màu .cube và gói .zip; "Nhập cả thư mục" lấy tất cả. Chúng nằm
+   ở nhóm "Của bạn". Kết quả gần giống, không giống hoàn toàn.
+12. "Xuất ảnh" (Ctrl+E) tạo ảnh hoàn chỉnh trong thư mục mới "Finished"
    cạnh ảnh. Không bao giờ ghi đè tệp có sẵn.
+   "Phóng to bằng AI" làm ảnh nhỏ lớn gấp 2 hoặc 4 lần. Phần "Chuyển
+   đổi ảnh" cũng có, dùng cho nhiều ảnh. Tên hoặc logo: cũng ở đó.
 Esc để về danh sách ảnh. Tất cả phím tắt: F1.
 Ảnh gốc không bao giờ bị thay đổi. Chỉnh sửa nằm trong tệp nhỏ bên cạnh:
 _BIR0001.NEF.develop. Xóa tệp đó là mất hết chỉnh sửa.

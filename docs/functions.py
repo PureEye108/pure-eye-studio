@@ -41,24 +41,33 @@ rows=[('Choose photos (step 2)',[
 ('Vignette (three kinds), grain, glow',P,Y,Y,'?',Y,''),
 ('Colour fringes: automatic and by hand',N,Y,Y,'?',Y,''),
 ('Bent lines and dark corners by hand',N,Y,Y,'?',Y,'No list of lenses yet, so not automatic'),
-('AI enlarge 2x, repair of shake',N,Y,P,'?',N,'')]),
+('AI enlarge 2x and 4x',N,Y,P,'?',Y,'New: one photo or many')]),
 ('Crop and shape',[
 ('Crop with shapes, thirds, turn, mirror',Y,Y,Y,'?',Y,''),
 ('Straighten: by hand, draw a line, find the horizon',P,Y,Y,'?',Y,''),
 ('Perspective',N,Y,Y,'?',Y,''),
-('Liquify / warp',N,Y,Y,'?',N,'')]),
+('Liquify: push, larger, smaller, take back',N,Y,Y,'?',Y,'New')]),
 ('Change only one part (masks)',[
 ('Subject, background',Y,Y,Y,Y,Y,'AI inside the program'),
 ('Sky',Y,Y,P,'?',P,'Without AI: finds calm sky from the top edge, can miss or take too much'),
 ('Thing in a box',Y,Y,Y,Y,Y,''),
-('Skin and eyes, smooth skin',Y,Y,P,Y,Y,'Not tested with real portraits'),
+('Skin and eyes, smooth skin',Y,Y,P,Y,Y,''),
 ('Box, circle, gradient, brush',Y,Y,Y,'?',Y,''),
 ('By brightness, by colour',N,Y,Y,'?',Y,''),
 ('Add, subtract, overlap, reverse, follow edges',P,Y,Y,'?',Y,''),
 ('Mask from words',N,Y,N,'?',N,'')]),
 ('Repair',[
-('Remove, heal, copy',N,Y,Y,Y,Y,'Takes pixels from another place in the photo, no AI painting'),
+('Remove, heal, copy',N,Y,Y,Y,Y,'Takes pixels from another place in the photo'),
+('Remove with AI',N,P,Y,Y,Y,'New: paints what could be behind it, on your computer'),
 ('AI adds or replaces things',N,P,N,N,N,'')]),
+('People',[
+('Spots away, wrinkles and body marks softer, texture stays','?','?','?','?',Y,'New: all faces or one'),
+('Make-up: 22 looks, lips, cheeks, eyes, lashes, brows','?','?','?','?',Y,'New'),
+('Shape of face and body','?','?','?','?',Y,'New: needs shoulders and hips in the photo for the body'),
+('Creases in clothes softer','?','?','?','?',Y,'New: soft folds, not hard ones'),
+('Skin colour of another photo','?','?','?','?',Y,'New')]),
+('Light and weather',[
+('Sun through leaves, window, blinds; backlight, dust, mist, snow ...','?','?','?','?',Y,'New: 12 kinds')]),
 ('AI and help',[
 ('Automatic light and colour',Y,Y,Y,'?',Y,'Measures the photo, looks at the bird first'),
 ('Chat in Vietnamese and English',Y,N,N,N,Y,'Simple wishes work without AI'),
