@@ -15,6 +15,8 @@ The program needs these beside it; the easiest way is to take them from the zip 
 - `languages/`
 - `film/` with `tools/ffmpeg.exe`, `music/` and `packs/provinces.jmg` (also in the download of [Memory Film Studio](https://github.com/PureEye108/memory-film-studio))
 
+`onnxruntime.dll` needs four files of Microsoft: MSVCP140.dll, MSVCP140_1.dll, VCRUNTIME140.dll and VCRUNTIME140_1.dll. Most PCs have them, a new one perhaps not, and Wine brings its own, so Wine never shows that they are missing. People get them with the [Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist); the program says so when the engine does not load, and writes the reason into `log.txt`.
+
 Without `models/` the program is the simple edition.
 
 Tests: `PVAI_MODELS=<folder models> cargo test`. Names on the command line: `--birds VN --level 1 FILES`. Places: `--places FILES`. A film: `--film FOLDER --out film.mp4`. Own data folder: `PVAI_DATA`.

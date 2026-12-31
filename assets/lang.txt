@@ -1805,3 +1805,6 @@ Stop naming the birds|Dừng gọi tên chim|Arrêter de nommer les oiseaux|Deja
 Name the birds of this folder now|Gọi tên chim trong thư mục này ngay|Nommer maintenant les oiseaux de ce dossier|Nombrar ahora las aves de esta carpeta|Die Vögel dieses Ordners jetzt benennen
 No folder|Không tạo|Aucun|Ninguna|Keiner
 folders|thư mục|dossiers|carpetas|Ordner
+The part that knows the names could not start: a Microsoft part is missing or too old. Install the free “Visual C++ Redistributable x64” from microsoft.com, then start the computer again.|Phần gọi tên chưa khởi động được: thiếu một thành phần của Microsoft hoặc bản quá cũ. Hãy cài “Visual C++ Redistributable x64” (miễn phí) từ microsoft.com, rồi khởi động lại máy.
+The part that knows the names was blocked by the protection of the computer. Look in Windows Security, under Protection history.|Phần gọi tên đã bị phần bảo vệ của máy chặn. Hãy xem trong Windows Security, mục Lịch sử bảo vệ (Protection history).
+The part that knows the names cannot be read. Unpack the program again, best on a disk inside the computer.|Không đọc được phần gọi tên. Hãy giải nén lại chương trình, tốt nhất là vào ổ đĩa bên trong máy.

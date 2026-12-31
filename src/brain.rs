@@ -63,11 +63,33 @@ fn env() -> Result<&'static ort::environment::Environment, String> {
 /// Loads the engine before the library does it, because that one keeps back the reason that Windows gives.
 #[cfg(windows)]
 fn load(f: &Path) -> Result<(), String> {
-    use std::os::windows::ffi::OsStrExt; #[link(name = "kernel32")] extern "system" { fn LoadLibraryExW(n: *const u16, h: isize, f: u32) -> isize; } let w: Vec<u16> = f.as_os_str().encode_wide().chain([0]).collect(); let mut why = std::io::Error::last_os_error();
-    // SAFETY: the name ends with a zero; the engine stays loaded as long as the program runs
-    for k in 0..4 { if k > 0 { std::thread::sleep(std::time::Duration::from_millis(400)); } if unsafe { LoadLibraryExW(w.as_ptr(), 0, 8) } != 0 { return Ok(()); } why = std::io::Error::last_os_error(); }
-    store::log(&format!("the engine does not load: {why}")); Err(format!("{}\n{why}", crate::lang::t("The part that knows the names could not start. Close other large programs and try again.")))
+    use std::os::windows::ffi::OsStrExt; #[link(name = "kernel32")] extern "system" { fn LoadLibraryExW(n: *const u16, h: isize, f: u32) -> isize; }
+    // after a failure the next photos do not wait again: with 3,000 photos that would be an hour
+    static LAST: Mutex<Option<(Instant, String)>> = Mutex::new(None); let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner()); if let Some((t, e)) = &*last { if t.elapsed().as_secs() < 20 { return Err(e.clone()); } }
+    let w: Vec<u16> = f.as_os_str().encode_wide().chain([0]).collect(); let mut why = std::io::Error::from_raw_os_error(0);
+    // SAFETY: the name ends with a zero; the engine stays loaded as long as the program runs. 8: its helpers are looked for beside it first; 0x1100: the same, but without the folders of other programs
+    for (k, how) in [8u32, 8, 0x1100, 8].into_iter().enumerate() { if k > 0 { std::thread::sleep(std::time::Duration::from_millis(400)); } if unsafe { LoadLibraryExW(w.as_ptr(), 0, how) } != 0 { if k > 0 { store::log(&format!("the engine loaded at try {}; before: {why}; {}", k + 1, around(f))); } *last = None; return Ok(()); } why = std::io::Error::last_os_error(); }
+    store::log(&format!("the engine does not load: {why}; {}", around(f))); let e = format!("{}\n{why}", crate::lang::t(what_helps(why.raw_os_error().unwrap_or(0)))); *last = Some((Instant::now(), e.clone())); Err(e)
 }
+/// What helps, by the number of the error of Windows.
+#[cfg(any(windows, test))]
+fn what_helps(code: i32) -> &'static str { match code {
+    126 | 127 | 182 | 1114 => "The part that knows the names could not start: a Microsoft part is missing or too old. Install the free \u{201c}Visual C++ Redistributable x64\u{201d} from microsoft.com, then start the computer again.",
+    5 | 225 | 226 | 577 | 1260 | 4551 => "The part that knows the names was blocked by the protection of the computer. Look in Windows Security, under Protection history.",
+    2 | 3 | 21 | 53 | 64 | 67 | 193 | 1006 | 1392 => "The part that knows the names cannot be read. Unpack the program again, best on a disk inside the computer.",
+    _ => "The part that knows the names could not start. Close other large programs and try again." } }
+/// For the log: free memory, and which helpers of Microsoft are in this process and where they come from. An old one that another program brought along stops the engine.
+#[cfg(windows)]
+fn around(f: &Path) -> String {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX}; #[link(name = "kernel32")] extern "system" { fn GetModuleHandleW(n: *const u16) -> isize; fn GetModuleFileNameW(h: isize, o: *mut u16, n: u32) -> u32; } #[link(name = "version")] extern "system" { fn GetFileVersionInfoSizeW(n: *const u16, h: *mut u32) -> u32; fn GetFileVersionInfoW(n: *const u16, h: u32, l: u32, d: *mut u8) -> i32; }
+    let mut o = format!("file {} bytes", std::fs::metadata(f).map(|m| m.len()).unwrap_or(0)); let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    // SAFETY: the sizes are set, the names end with a zero, and every buffer is as long as is said
+    unsafe { if GlobalMemoryStatusEx(&mut m).is_ok() { o += &format!(", free memory {} MB, with the page file {} MB", m.ullAvailPhys >> 20, m.ullAvailPageFile >> 20); }
+        for n in ["msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll", "directml.dll", "dbghelp.dll", "onnxruntime.dll"] { let w: Vec<u16> = n.encode_utf16().chain([0]).collect(); let h = GetModuleHandleW(w.as_ptr()); if h == 0 { continue; } let mut p = [0u16; 1024]; let l = (GetModuleFileNameW(h, p.as_mut_ptr(), 1023) as usize).min(1023); let mut z = 0; let k = GetFileVersionInfoSizeW(p.as_ptr(), &mut z); let mut d = vec![0u8; k as usize]; let v = if k > 0 && GetFileVersionInfoW(p.as_ptr(), 0, k, d.as_mut_ptr()) != 0 { version(&d) } else { None }; o += &format!(", {} {}", String::from_utf16_lossy(&p[..l]), v.unwrap_or_default()); } } o
+}
+/// The number of a program file, from the fixed part of its information block.
+#[cfg(any(windows, test))]
+fn version(d: &[u8]) -> Option<String> { let i = d.windows(4).position(|w| w == [0xBD, 0x04, 0xEF, 0xFE])?; let n = |k: usize| Some(u16::from_le_bytes(d.get(i + k..i + k + 2)?.try_into().ok()?)); Some(format!("{}.{}.{}.{}", n(10)?, n(8)?, n(14)?, n(12)?)) }
 /// The graphics card with the most memory of its own: number, name, memory in MB. Laptops often have a small one inside the processor as number 0.
 pub fn card() -> Option<(i32, String, u64)> {
     #[cfg(windows)] { static C: OnceLock<Option<(i32, String, u64)>> = OnceLock::new(); C.get_or_init(|| {
@@ -220,6 +242,12 @@ pub fn test(m: &Maps) -> Test {
 mod tests {
     use super::*;
     #[test] fn advice() { assert_eq!([advise(6144, 16, 16.0, 0.03), advise(0, 8, 16.0, 0.4), advise(0, 2, 4.0, 0.9), advise(2048, 8, 8.0, 0.1), advise(0, 8, 8.0, 3.0)], [3, 2, 1, 2, 1]); }
+    /// Every advice has a text in Vietnamese, and full memory never sends people to download something.
+    #[test] fn advice_when_the_engine_does_not_load() {
+        let l = include_str!("../assets/lang.txt"); for c in [126, 5, 193, 1455, 0] { let a = what_helps(c); let line = l.lines().find(|x| x.split('|').next() == Some(a)).unwrap_or_else(|| panic!("no translation: {a}")); assert!(line.split('|').nth(1).is_some_and(|x| !x.trim().is_empty())); }
+        assert!(what_helps(1455).contains("Close other")); assert!(what_helps(126).contains("Visual C++"));
+        let mut d = vec![7u8; 12]; d.extend([0xBD, 0x04, 0xEF, 0xFE, 0, 0, 1, 0, 40, 0, 14, 0, 0, 0, 0x12, 0x84]); assert_eq!(version(&d).unwrap(), "14.40.33810.0");
+    }
     #[test] fn parts_are_joined() {
         use sha2::Digest; let d = std::env::temp_dir().join(format!("pvai-join-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(d.join("parts")).unwrap(); let s: String = sha2::Sha256::digest(b"abcdef").iter().map(|x| format!("{x:02x}")).collect();
         std::fs::write(d.join("parts/m.001"), b"abc").unwrap(); assert!(join_one(&d, "m", 6, &s).is_err()); assert!(!d.join("m").exists() && d.join("parts/m.001").exists(), "nothing is lost when a part is missing");
