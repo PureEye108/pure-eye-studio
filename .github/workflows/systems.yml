@@ -15,11 +15,11 @@ jobs:
     steps:
       - id: a
         shell: python
-        env: { ONLY: "${{ inputs.only || 'all' }}" }
+        env: { ONLY: "${{ inputs.only || 'linux-arm64 mac-apple' }}" }
         run: |
           import json, os
           l = [dict(name='linux-x64', os='ubuntu-22.04', ff='linux-x64', ort='linux-x64'), dict(name='linux-arm64', os='ubuntu-22.04-arm', ff='linux-arm64', ort='linux-aarch64'), dict(name='mac-apple', os='macos-15', ff='darwin-arm64', ort='osx-arm64'), dict(name='mac-intel', os='macos-15-intel', ff='darwin-x64', ort='')]
-          o = os.environ['ONLY']; l = [x for x in l if o in ('all', x['name'])]; open(os.environ['GITHUB_OUTPUT'], 'a').write('m=' + json.dumps(l) + '\n')
+          o = os.environ['ONLY']; l = [x for x in l if o == 'all' or x['name'] in o.split()]; open(os.environ['GITHUB_OUTPUT'], 'a').write('m=' + json.dumps(l) + '\n')
   details:
     needs: pick
     strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.pick.outputs.m) }}" } }
