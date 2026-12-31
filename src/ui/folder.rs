@@ -20,7 +20,7 @@ fn again(a: &Path, b: &Path, tries: usize) -> std::io::Result<()> { let mut n = 
 /// Windows also refuses when a window of File Explorer shows a folder inside: then the content moves into a new folder with the new name.
 fn rename(a: &Path, b: &Path) -> Result<(), String> {
     use std::sync::atomic::Ordering::SeqCst; struct Free; impl Drop for Free { fn drop(&mut self) { crate::decode::HOLD.store(false, SeqCst); } } let _f = Free; crate::decode::HOLD.store(true, SeqCst); let t = Instant::now();
-    while t.elapsed().as_secs() < 8 && (crate::decode::OPEN.load(SeqCst) > 0 || super::work::AT_WORK.load(SeqCst) > 0) { std::thread::sleep(Duration::from_millis(20)); }
+    while t.elapsed().as_secs() < 8 && (crate::decode::open_in(a) || super::work::AT_WORK.load(SeqCst) > 0) { std::thread::sleep(Duration::from_millis(20)); }
     let e = match again(a, b, if cfg!(windows) { 6 } else { 2 }) { Ok(()) => return Ok(()), Err(e) => e }; if !cfg!(windows) || !matches!(e.raw_os_error(), Some(5 | 32)) || b.exists() { return Err(e.to_string()); }
     crate::store::log(&format!("rename a folder: {e}, moving what is in it")); pour(a, b).map_err(|x| { let who = holders(a); if who.is_empty() { x.to_string() } else { format!("{} ({})", who.join(", "), x) } })
 }
@@ -97,6 +97,6 @@ mod tests {
         pour(&a, &b).unwrap(); assert!(!a.exists()); for n in ["1.NEF", "2.NEF", "Finished/1.jpg", "Finished/x/2.jpg"] { assert_eq!(std::fs::read_to_string(b.join(n)).unwrap(), n); }
         // something refuses in the middle: everything stands where it was
         let c = d.join("c"); let (mut done, mut made) = (vec![], vec![]); pour_in(&b.join("Finished"), &c, &mut done, &mut made).unwrap(); assert_eq!((done.len(), made.len()), (2, 1)); std::fs::rename(&c, b.join("Finished")).unwrap(); std::fs::create_dir(&c).unwrap(); assert!(pour(&b, &c).is_err()); assert!(b.join("1.NEF").exists() && b.join("Finished/x/2.jpg").exists());
-        let m = crate::decode::map(&b.join("1.NEF")).unwrap(); let n = crate::decode::OPEN.load(std::sync::atomic::Ordering::SeqCst); assert!(n > 0); drop(m); std::fs::remove_dir_all(d).unwrap();
+        let m = crate::decode::map(&b.join("1.NEF")).unwrap(); assert!(crate::decode::open_in(&b) && !crate::decode::open_in(&a)); drop(m); assert!(!crate::decode::open_in(&b)); std::fs::remove_dir_all(d).unwrap();
     }
 }

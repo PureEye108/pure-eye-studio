@@ -1,6 +1,6 @@
 //! Opens every picture format and returns upright sRGB pixels, at the size that is needed.
 use crate::{meta, raw};
-use std::{fs::File, path::Path};
+use std::{fs::File, path::{Path, PathBuf}};
 
 pub const RAW: &[&str] = &["nef", "nrw", "cr2", "cr3", "crw", "arw", "sr2", "srf", "raf", "rw2", "rwl", "orf", "pef", "dng", "srw", "x3f", "3fr", "fff", "iiq", "erf", "kdc", "dcr", "mrw", "mef", "mos", "gpr", "raw", "ori", "arq", "ari", "cap", "eip", "bay", "bmq", "cs1", "dc2", "drf", "dsc", "k25", "kc2", "mdc", "ptx", "pxn", "qtk", "rdc", "rwz", "sti", "cine", "ia", "obm", "srx"];
 pub const PLAIN: &[&str] = &["jpg", "jpeg", "jpe", "jfif", "png", "apng", "gif", "webp", "tif", "tiff", "bmp", "dib", "ico", "cur", "tga", "ppm", "pgm", "pbm", "pnm", "hdr", "exr", "qoi", "dds", "heic", "heif", "hif", "avif", "jxl", "svg", "svgz", "psd"];
@@ -68,14 +68,16 @@ const MAX_PIXELS: usize = 400_000_000;
 
 /// While a folder gets another name, Windows wants no open file in it: the background work waits. See ui/folder.rs.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub static OPEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static OPEN: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(vec![]);
+/// Is a file in this folder open for reading here? The data of the program itself stay open and do not count.
+pub fn open_in(d: &Path) -> bool { OPEN.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|p| p.starts_with(d)) }
 thread_local! { static MINE: std::cell::Cell<isize> = const { std::cell::Cell::new(0) }; }
 /// A background job that has begun goes on to its end and never waits for the renaming, because the renaming waits for it.
 pub fn begun(on: bool) { let _ = MINE.try_with(|m| m.set(m.get() + if on { 1 } else { -1 })); }
 /// Waits while a folder is being renamed, at most 40 seconds.
 pub fn wait_hold() { for _ in 0..2000 { if !HOLD.load(std::sync::atomic::Ordering::SeqCst) { return; } std::thread::sleep(std::time::Duration::from_millis(20)); } }
-pub struct Map(Option<memmap2::Mmap>);
-impl Drop for Map { fn drop(&mut self) { drop(self.0.take()); OPEN.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); let _ = MINE.try_with(|m| m.set(m.get() - 1)); } }
+pub struct Map(Option<memmap2::Mmap>, PathBuf);
+impl Drop for Map { fn drop(&mut self) { drop(self.0.take()); { let mut l = OPEN.lock().unwrap_or_else(|e| e.into_inner()); if let Some(i) = l.iter().position(|p| *p == self.1) { l.swap_remove(i); } } let _ = MINE.try_with(|m| m.set(m.get() - 1)); } }
 impl std::ops::Deref for Map { type Target = [u8]; fn deref(&self) -> &[u8] { self.0.as_deref().unwrap_or(&[]) } }
 pub fn map(p: &Path) -> Result<Map, String> {
     // a piece of work that has a file open already goes on, or both would wait for each other
@@ -83,7 +85,7 @@ pub fn map(p: &Path) -> Result<Map, String> {
     let f = File::open(p).map_err(|e| e.to_string())?;
     if f.metadata().map_err(|e| e.to_string())?.len() == 0 { return Err("the file is empty".into()); }
     // SAFETY: the bytes are only read; decoders check every length themselves.
-    let m = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| e.to_string())?; OPEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst); let _ = MINE.try_with(|c| c.set(c.get() + 1)); Ok(Map(Some(m)))
+    let m = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| e.to_string())?; OPEN.lock().unwrap_or_else(|e| e.into_inner()).push(p.into()); let _ = MINE.try_with(|c| c.set(c.get() + 1)); Ok(Map(Some(m), p.into()))
 }
 
 /// Opens a picture so that its long side is at least `want` pixels (0 = full size).
