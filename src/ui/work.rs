@@ -36,7 +36,7 @@ pub struct Work { q: Mutex<Queue>, bell: Condvar, view_bell: Condvar, pub tx: Se
 pub const THUMB: usize = 360;
 /// How many background threads work with a file at this moment.
 pub static AT_WORK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-struct Busy; impl Busy { fn new() -> Busy { loop { decode::wait_hold(); AT_WORK.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if !decode::HOLD.load(std::sync::atomic::Ordering::SeqCst) { return Busy; } AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } } } impl Drop for Busy { fn drop(&mut self) { AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } }
+struct Busy; impl Busy { fn new() -> Busy { loop { decode::wait_hold(); AT_WORK.fetch_add(1, std::sync::atomic::Ordering::SeqCst); if !decode::HOLD.load(std::sync::atomic::Ordering::SeqCst) { decode::begun(true); return Busy; } AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } } } impl Drop for Busy { fn drop(&mut self) { decode::begun(false); AT_WORK.fetch_sub(1, std::sync::atomic::Ordering::SeqCst); } }
 
 impl Work {
     pub fn start(tx: Sender<Msg>, ctx: eframe::egui::Context, store: Arc<Store>) -> Arc<Work> {

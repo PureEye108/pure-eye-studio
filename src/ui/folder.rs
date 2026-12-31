@@ -20,7 +20,7 @@ fn again(a: &Path, b: &Path, tries: usize) -> std::io::Result<()> { let mut n = 
 /// Windows also refuses when a window of File Explorer shows a folder inside: then the content moves into a new folder with the new name.
 fn rename(a: &Path, b: &Path) -> Result<(), String> {
     use std::sync::atomic::Ordering::SeqCst; struct Free; impl Drop for Free { fn drop(&mut self) { crate::decode::HOLD.store(false, SeqCst); } } let _f = Free; crate::decode::HOLD.store(true, SeqCst); let t = Instant::now();
-    while t.elapsed().as_secs() < 20 && (crate::decode::OPEN.load(SeqCst) > 0 || super::work::AT_WORK.load(SeqCst) > 0) { std::thread::sleep(Duration::from_millis(20)); }
+    while t.elapsed().as_secs() < 8 && (crate::decode::OPEN.load(SeqCst) > 0 || super::work::AT_WORK.load(SeqCst) > 0) { std::thread::sleep(Duration::from_millis(20)); }
     let e = match again(a, b, if cfg!(windows) { 6 } else { 2 }) { Ok(()) => return Ok(()), Err(e) => e }; if !cfg!(windows) || !matches!(e.raw_os_error(), Some(5 | 32)) || b.exists() { return Err(e.to_string()); }
     crate::store::log(&format!("rename a folder: {e}, moving what is in it")); pour(a, b).map_err(|x| { let who = holders(a); if who.is_empty() { x.to_string() } else { format!("{} ({})", who.join(", "), x) } })
 }
