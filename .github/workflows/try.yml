@@ -3,7 +3,7 @@ name: Try the download
 on:
   workflow_dispatch:
     inputs:
-      tag: { default: v1.6.0 }
+      tag: { default: v1.6.1 }
       ai: { description: Also get Ollama and a model, type: boolean, default: true }
 permissions: { contents: read }
 jobs:
@@ -29,6 +29,9 @@ jobs:
           Start-Process -FilePath $env:APP; Start-Sleep 60; Get-Content "C:\d$i\log.txt"; $p = @(Get-Process -Name 'Pure Eye Studio' -ErrorAction SilentlyContinue)
           if (-not $p) { throw 'the window closed by itself' }; if (-not (Select-String -Path "C:\d$i\log.txt" -SimpleMatch 'window ready')) { throw 'no window' }
           $p | ForEach-Object { $_.CloseMainWindow() | Out-Null }; $n = 0; while ((Get-Process -Name 'Pure Eye Studio' -ErrorAction SilentlyContinue) -and $n -lt 20) { Start-Sleep 1; $n++ }; if (Get-Process -Name 'Pure Eye Studio' -ErrorAction SilentlyContinue) { Get-Process -Name 'Pure Eye Studio' | Stop-Process -Force; throw 'it did not close' }; "round $i ok" }
+      - name: Windows has everything that the library of the full editor needs
+        run: |
+          pip install -q pefile; python make/needs.py "$env:DIR\pure_eye_details.dll"; if ($LASTEXITCODE) { throw 'something is missing' }
       - name: Three rounds with the sample photos
         run: |
           Copy-Item "$env:DIR\Sample photos" C:\samples -Recurse; $h = (Get-ChildItem C:\samples -Filter *.NEF | Sort-Object Name | Get-FileHash).Hash -join ''; $env:PVAI_DATA = 'C:\ds'

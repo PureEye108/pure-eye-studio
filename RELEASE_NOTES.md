@@ -2,8 +2,10 @@ For Windows 10 and 11 (64 bit). There are two programs now. Take the one you nee
 
 | Download | For whom |
 |---|---|
-| **`Pure-Eye-Studio-1.6.0-windows-x64.zip`** | The complete program: look, choose, develop RAW, full editor, map, AI helper. Three RAW photos to try are inside. |
-| **`Pure-Eye-Viewer-1.6.0-windows-x64.zip`** | The small one, only for looking at photos: quick, RAW too, names of birds without the internet. |
+| **`Pure-Eye-Studio-1.6.1-windows-x64.zip`** | The complete program: look, choose, develop RAW, full editor, map, AI helper. Three RAW photos to try are inside. |
+| **`Pure-Eye-Viewer-1.6.1-windows-x64.zip`** | The small one, only for looking at photos: quick, RAW too, names of birds without the internet. |
+
+1.6.1 repairs one fault of 1.6.0, which was online for a few hours: the full editor of step 4 did not open on Windows.
 
 New since 1.2.1:
 

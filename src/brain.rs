@@ -64,7 +64,7 @@ pub fn card() -> Option<(i32, String, u64)> {
     #[cfg(windows)] { static C: OnceLock<Option<(i32, String, u64)>> = OnceLock::new(); C.get_or_init(|| {
         use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1}; let mut best: Option<(i32, String, u64)> = None;
         // SAFETY: only asks Windows for the list of graphics cards
-        unsafe { let f = CreateDXGIFactory1::<IDXGIFactory1>().ok()?; let mut i = 0; while let Ok(a) = f.EnumAdapters1(i) { if let Ok(d) = a.GetDesc1() { let m = d.DedicatedVideoMemory as u64 >> 20; if d.Flags & 2 == 0 && best.as_ref().is_none_or(|b| m > b.2) { best = Some((i as i32, String::from_utf16_lossy(&d.Description).trim_end_matches('\0').to_string(), m)); } } i += 1; } } best
+        unsafe { let f = CreateDXGIFactory1::<IDXGIFactory1>().ok()?; let mut i = 0; while let Ok(a) = f.EnumAdapters1(i) { if let Ok(d) = a.GetDesc1() { let m = d.DedicatedVideoMemory as u64 >> 20; if d.Flags & 2 == 0 && best.as_ref().is_none_or(|b| m > b.2) { best = Some((i as i32, String::from_utf16_lossy(&d.Description).split('\0').next().unwrap_or_default().trim().to_string(), m)); } } i += 1; } } best
     }).clone() }
     #[cfg(not(windows))] { None }
 }
