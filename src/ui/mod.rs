@@ -74,7 +74,7 @@ pub struct App {
     pub mode: Mode, pub views: view::Views, pub cam: view::Cam, pub full: full::State, pub compare: Vec<PathBuf>, pub focus: usize, came_from: Mode, pub scroll_to: bool, pub tree_to: bool, cols: usize,
     pub edit: Option<edit::Editor>, pub dlg: Option<dialogs::Dialog>, pub toasts: Vec<(String, bool, Instant)>, pub busy: Option<(String, Arc<batch::Progress>)>, /// a card that was just put in, and the one that came last
     pub card: Option<(PathBuf, String)>, pub newest: Option<PathBuf>,
-    writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, warned_close: bool, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
+    writing: usize, had_focus: bool, shown_frames: u32, asked_fullscreen: bool, close_after: bool, warned_close: Option<Instant>, warned_layers: Option<Instant>, undo_name: Vec<Vec<(PathBuf, PathBuf)>>,
     #[cfg(windows)] hwnd: isize, last_seen: Option<PathBuf>, fwd: Vec<PathBuf>, pub covers: HashMap<PathBuf, layout::Cover>, cover_busy: usize, wall: Vec<egui::Rect>, drag: Option<Vec<PathBuf>>, pulled: Option<PathBuf>, drop_to: Option<layout::Drop>, own: HashMap<String, usize>, seed: u64, clip: Option<(Vec<PathBuf>, bool)>, v_was: bool,
     /// comparing: one picture zoomed (times) and moved by itself
     alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub craft: Option<craft::Page>, pub details: craft::Details, pub craft_watch: Vec<(PathBuf, u128)>, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose, player: Option<player::Player>, /// the steps after the photos: videos are left out of the list
@@ -120,7 +120,7 @@ impl App {
             saved: serde_json::to_string(&cfg).unwrap_or_default(), cfg, work, rx, dir: None, list_id: 0, loading: false, dir_error: None, focus_on: None, files: vec![], index: HashMap::new(), shown: vec![], cur: 0, sel: BTreeSet::new(), anchor: 0, filter: Filter::default(), stale: false, last_sort: Instant::now(),
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
-            edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: false, undo_name: vec![],
+            edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: None, warned_layers: None, undo_name: vec![],
             #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), craft: None, details: Default::default(), craft_watch: vec![], retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None, folder_undo: None, name_yes: HashSet::new(), name_no: HashSet::new(),
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
@@ -614,8 +614,8 @@ impl eframe::App for App {
             if self.edit.as_ref().is_some_and(|e| e.dirty()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.dlg = Some(dialogs::Dialog::Unsaved(true)); }
             else if self.film.as_ref().is_some_and(|f| f.making().is_some()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.make_film(vec![]); self.say(t("A film is still being made. Stop it first, or wait.")); return; }
             // layers that cannot be saved (disk full): the window stays open once, so that they can be exported
-            else if self.craft_unsaved() && !std::mem::replace(&mut self.warned_close, true) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("Step 4 has changes that are not saved yet: press Ctrl+S there. Closing again throws them away.")); if let Some(p) = self.craft_watch.last().map(|w| w.0.clone()) { self.mode = Mode::Browse; self.sel = [p].into_iter().collect(); self.start_retouch(); } }
-            else if !self.keep_retouch(true) && !std::mem::replace(&mut self.warned_close, true) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.fail(t("The window stays open because your layers could not be saved. Close it again to leave without them.")); return; }
+            else if self.craft_unsaved() && stays(&mut self.warned_close, Instant::now()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("Step 4 has changes that are not saved yet: press Ctrl+S there. Closing again throws them away.")); if let Some(p) = self.craft_watch.last().map(|w| w.0.clone()) { self.mode = Mode::Browse; self.sel = [p].into_iter().collect(); self.start_retouch(); } /* without this the guard below would end the program after four seconds */ return; }
+            else if !self.keep_retouch(true) && stays(&mut self.warned_layers, Instant::now()) { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.fail(t("The window stays open because your layers could not be saved. Close it again to leave without them.")); return; }
             else if self.writing > 0 || self.busy.is_some() { ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose); self.say(t("One moment: files are still being written.")); }
         }
         // and if the window library itself hangs while closing
@@ -633,6 +633,11 @@ impl eframe::App for App {
     }
     // the drivers of the graphics card can hang when they are unloaded after the bird models were used, so the program ends at once
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
+}
+/// Closing with work that is not saved: the window stays open and warns. Only when it is closed again soon after the warning it really closes; later the warning comes again.
+fn stays(warned: &mut Option<Instant>, now: Instant) -> bool { if warned.take().is_some_and(|w| now.duration_since(w).as_secs() < 20) { return false; } *warned = Some(now); true }
+#[cfg(test)] mod close_tests { use super::*; use std::time::Duration;
+    #[test] fn the_warning_comes_every_time() { let t = Instant::now(); let s = |n| t + Duration::from_secs(n); let mut w = None; assert!(stays(&mut w, s(0))); assert!(!stays(&mut w, s(5)), "closed again at once: the user means it"); let mut w = None; assert!(stays(&mut w, s(0))); assert!(stays(&mut w, s(60)), "saved or worked on since then: warn again"); assert!(!stays(&mut w, s(65))); }
 }
 impl App {
     fn keep_list(&mut self) -> (Vec<PathBuf>, Vec<PathBuf>) {
