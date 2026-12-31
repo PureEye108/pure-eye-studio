@@ -11,7 +11,7 @@ fn mesh_net() -> Option<&'static Net> { static M: OnceLock<Option<Net>> = OnceLo
 fn part_net() -> Option<&'static Net> { static M: OnceLock<Option<Net>> = OnceLock::new(); M.get_or_init(|| know::load(include_bytes!("../assets/person.onnx"), [1, N, N, 3])).as_ref() }
 
 /// A turned square of the picture, N pixels wide, colours 0 to 1 in the order y, x, colour. Outside the picture it is black.
-fn square(p: &Pic, cx: f32, cy: f32, side: f32, turn: f32) -> Vec<f32> {
+pub fn square(p: &Pic, cx: f32, cy: f32, side: f32, turn: f32) -> Vec<f32> {
     use rayon::prelude::*; let (s, c) = turn.sin_cos(); let k = side / N as f32; let n = (k.ceil() as usize).clamp(1, 12); let mut o = vec![0f32; N * N * 3];
     o.par_chunks_mut(N * 3).enumerate().for_each(|(y, r)| for x in 0..N { let mut a = [0f32; 3]; for j in 0..n { for i in 0..n { let (u, v) = ((x as f32 + (i as f32 + 0.5) / n as f32 - N as f32 / 2.0) * k, (y as f32 + (j as f32 + 0.5) / n as f32 - N as f32 / 2.0) * k); let (px, py) = (cx + u * c - v * s - 0.5, cy + u * s + v * c - 0.5); if px < -0.5 || py < -0.5 || px > p.w as f32 - 0.5 || py > p.h as f32 - 0.5 { continue; } let (px, py) = (px.clamp(0.0, p.w as f32 - 1.001), py.clamp(0.0, p.h as f32 - 1.001)); let (ix, iy) = (px as usize, py as usize); let (f, g) = (px - ix as f32, py - iy as f32); let at = |i: usize, j: usize| &p.px[(j.min(p.h - 1) * p.w + i.min(p.w - 1)) * 4..]; let (q, w, e, t) = (at(ix, iy), at(ix + 1, iy), at(ix, iy + 1), at(ix + 1, iy + 1)); for z in 0..3 { a[z] += (q[z] as f32 * (1.0 - f) + w[z] as f32 * f) * (1.0 - g) + (e[z] as f32 * (1.0 - f) + t[z] as f32 * f) * g; } } } for z in 0..3 { r[x * 3 + z] = a[z] / (n * n) as f32 / 255.0; } }); o
 }

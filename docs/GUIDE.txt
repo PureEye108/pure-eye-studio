@@ -1,4 +1,4 @@
-PURE EYE STUDIO 1.6
+PURE EYE STUDIO 1.7
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
@@ -74,8 +74,30 @@ STEP 3 IN DETAIL
    photo; the result is kept, so the next time it is quick.
 6. Many photos: Ctrl or Shift and click in the strip below, then
    "Same settings for all chosen" or "Automatic for all".
-7. "Export" (Ctrl+E) writes the finished photos in a new folder
+7. PEOPLE: click the face at the top of the right side ("Portrait").
+   Skin: spots, wrinkles, shadows under the eyes. The pores stay.
+   Make-up: 22 looks. Hold the mouse on a small picture to see it in
+   the photo, click to use it. Below: lips, cheeks, lashes, brows ...
+   Shape of the face, body and clothes: pull the lines.
+   Several people: click one face in the photo to change it alone.
+   "Skin colour from another photo": the skin gets the colour of a
+   photo you like, or of a screenshot (copy it first).
+8. PUSH BY HAND: Push, Larger, Smaller, Take back. Hold the button on
+   the photo and draw. Alt and wheel = size.
+9. TAKE THINGS AWAY: "Remove with AI". Paint over all of it, then press
+   Enter. The first time takes about 10 seconds without a strong
+   graphics card.
+10. LIGHT AND WEATHER (last parts of "Edit"): sun through leaves, a
+   window or blinds, against the sun, rays, dust, golden light, lights
+   out of focus, mist, rainbow, snow, rain. Pull the round point to
+   move the light.
+11. PRESETS: "Presets in" reads Lightroom presets (.xmp, .lrtemplate),
+   .cube tables and .zip packs; "Whole folder in" takes all of them.
+   They are under "Your own". The result is similar, not the same.
+12. "Export" (Ctrl+E) writes the finished photos in a new folder
    "Finished" beside the photo. Existing files are never replaced.
+   "Larger with AI" makes a small photo 2 or 4 times as large. It is
+   also in "Convert", for many photos. Your name or logo: also there.
 Esc goes back to the photos. All keys: F1.
 Your photo is never changed. The settings are in a small file beside it:
 _BIR0001.NEF.develop. Delete that file and all settings are gone.

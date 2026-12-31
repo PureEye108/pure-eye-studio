@@ -1808,3 +1808,119 @@ folders|thư mục|dossiers|carpetas|Ordner
 The part that knows the names could not start: a Microsoft part is missing or too old. Install the free “Visual C++ Redistributable x64” from microsoft.com, then start the computer again.|Phần gọi tên chưa khởi động được: thiếu một thành phần của Microsoft hoặc bản quá cũ. Hãy cài “Visual C++ Redistributable x64” (miễn phí) từ microsoft.com, rồi khởi động lại máy.
 The part that knows the names was blocked by the protection of the computer. Look in Windows Security, under Protection history.|Phần gọi tên đã bị phần bảo vệ của máy chặn. Hãy xem trong Windows Security, mục Lịch sử bảo vệ (Protection history).
 The part that knows the names cannot be read. Unpack the program again, best on a disk inside the computer.|Không đọc được phần gọi tên. Hãy giải nén lại chương trình, tốt nhất là vào ổ đĩa bên trong máy.
+A little|Nhẹ|Un peu|Un poco|Ein wenig
+All faces|Tất cả khuôn mặt|Tous les visages|Todas las caras|Alle Gesichter
+All presets of a folder and the folders in it; every folder becomes a group|Tất cả preset trong thư mục và các thư mục con; mỗi thư mục thành một nhóm|Tous les préréglages d'un dossier et de ses sous-dossiers ; chaque dossier devient un groupe|Todos los ajustes de una carpeta y sus subcarpetas; cada carpeta es un grupo|Alle Presets eines Ordners samt Unterordnern; jeder Ordner wird eine Gruppe
+Another pattern|Đổi kiểu khác|Autre motif|Otro patrón|Anderes Muster
+Behind the person or animal|Nằm phía sau người hoặc con vật|Derrière la personne ou l'animal|Detrás de la persona o el animal|Hinter Mensch oder Tier
+Body and clothes|Dáng người và quần áo|Corps et vêtements|Cuerpo y ropa|Körper und Kleidung
+Brows|Lông mày|Sourcils|Cejas|Augenbrauen
+Change all faces together, or click one face in the photo to change it alone.|Sửa tất cả khuôn mặt cùng lúc, hoặc bấm vào một khuôn mặt trong ảnh để sửa riêng.|Modifiez tous les visages, ou cliquez sur un visage pour le modifier seul.|Cambia todas las caras a la vez, o haz clic en una para cambiarla sola.|Alle Gesichter zusammen ändern, oder ein Gesicht im Foto anklicken, um nur dieses zu ändern.
+Cheeks|Má hồng|Joues|Mejillas|Wangen
+Choose a photo whose skin colour you like. The skin in this photo gets the same colour; the rest stays.|Chọn ảnh có màu da bạn thích. Da trong ảnh này sẽ có cùng màu; phần còn lại giữ nguyên.|Choisissez une photo dont la couleur de peau vous plaît. La peau de cette photo prend la même couleur ; le reste ne change pas.|Elige una foto cuyo color de piel te guste. La piel de esta foto toma el mismo color; el resto no cambia.|Ein Foto wählen, dessen Hautfarbe gefällt. Die Haut in diesem Foto bekommt dieselbe Farbe; der Rest bleibt.
+Choose one, then draw on the photo. Alt and wheel: size.|Chọn một kiểu, rồi kéo trên ảnh. Alt và con lăn: kích thước.|Choisissez, puis dessinez sur la photo. Alt et molette : taille.|Elige uno y dibuja en la foto. Alt y rueda: tamaño.|Eins wählen, dann im Foto ziehen. Alt und Rad: Größe.
+Contour|Tạo khối|Contour|Contorno|Kontur
+Creases in clothes softer|Làm phẳng nếp nhăn quần áo|Plis des vêtements atténués|Arrugas de la ropa más suaves|Falten der Kleidung weicher
+Eye shadow|Phấn mắt|Fard à paupières|Sombra de ojos|Lidschatten
+Find a look|Tìm kiểu màu|Chercher un style|Buscar un estilo|Look suchen
+Freckles|Tàn nhang|Taches de rousseur|Pecas|Sommersprossen
+From the clipboard|Từ ảnh đã sao chép|Depuis le presse-papiers|Del portapapeles|Aus der Zwischenablage
+Fuller lips|Môi dày hơn|Lèvres plus pleines|Labios más carnosos|Vollere Lippen
+Good for small or cropped photos. A large one takes minutes.|Hợp với ảnh nhỏ hoặc ảnh đã cắt. Ảnh lớn mất vài phút.|Pour les photos petites ou recadrées. Une grande prend quelques minutes.|Para fotos pequeñas o recortadas. Una grande tarda minutos.|Gut für kleine oder beschnittene Fotos. Ein großes dauert Minuten.
+Higher forehead|Trán cao hơn|Front plus haut|Frente más alta|Höhere Stirn
+Highlights on the skin|Bắt sáng|Éclat de la peau|Iluminador|Glanzlichter
+Hold the button and draw. Alt and wheel: size|Giữ nút chuột và kéo. Alt và con lăn: kích thước|Maintenez le bouton et dessinez. Alt et molette : taille|Mantén el botón y dibuja. Alt y rueda: tamaño|Taste halten und ziehen. Alt und Rad: Größe
+Larger eyes|Mắt to hơn|Yeux plus grands|Ojos más grandes|Größere Augen
+Larger with AI|Phóng to bằng AI|Agrandir avec l'IA|Ampliar con IA|Größer mit KI
+Lashes|Lông mi|Cils|Pestañas|Wimpern
+Learning the skin colour|Đang học màu da|Apprentissage de la couleur de peau|Aprendiendo el color de piel|Hautfarbe wird gelernt
+Light and weather|Ánh sáng và thời tiết|Lumière et météo|Luz y tiempo|Licht und Wetter
+Like the copied picture|Giống ảnh đã sao chép|Comme l'image copiée|Como la imagen copiada|Wie das kopierte Bild
+Line at the eye|Kẻ mắt|Trait d'eye-liner|Delineado|Lidstrich
+Line goes out|Kéo dài đuôi mắt|Trait allongé|Delineado alargado|Lidstrich nach außen
+Longer chin|Cằm dài hơn|Menton plus long|Mentón más largo|Längeres Kinn
+Longer legs|Chân dài hơn|Jambes plus longues|Piernas más largas|Längere Beine
+Looking for people|Đang tìm người trong ảnh|Recherche de personnes|Buscando personas|Menschen werden gesucht
+Make-up|Trang điểm|Maquillage|Maquillaje|Make-up
+Marks and lines on the body|Vết rạn và nếp trên cơ thể|Marques et lignes du corps|Marcas y líneas del cuerpo|Streifen und Linien am Körper
+No face was found. The push brush and the parts for body and clothes still work.|Không thấy khuôn mặt nào. Cọ đẩy và phần dáng người, quần áo vẫn dùng được.|Aucun visage trouvé. Le pinceau et les parties corps et vêtements fonctionnent quand même.|No se encontró ninguna cara. El pincel y las partes de cuerpo y ropa siguen funcionando.|Kein Gesicht gefunden. Der Schiebepinsel und die Teile für Körper und Kleidung gehen trotzdem.
+No presets were found there.|Không thấy preset nào ở đó.|Aucun préréglage trouvé.|No se encontraron ajustes.|Dort wurden keine Presets gefunden.
+No skin was found in that picture.|Không thấy da trong ảnh đó.|Aucune peau trouvée dans cette image.|No se encontró piel en esa imagen.|In jenem Bild wurde keine Haut gefunden.
+No skin was found in this photo.|Không thấy da trong ảnh này.|Aucune peau trouvée dans cette photo.|No se encontró piel en esta foto.|In diesem Foto wurde keine Haut gefunden.
+One face was found.|Tìm thấy một khuôn mặt.|Un visage trouvé.|Se encontró una cara.|Ein Gesicht gefunden.
+Portrait: skin, make-up, shape|Chân dung: da, trang điểm, dáng|Portrait : peau, maquillage, forme|Retrato: piel, maquillaje, forma|Porträt: Haut, Make-up, Form
+Presets in|Nhập preset|Importer des préréglages|Importar ajustes|Presets einlesen
+Presets of Lightroom and Camera Raw (.xmp and the old .lrtemplate), colour tables (.cube), or a .zip full of them. The result is similar, not exactly the same.|Preset của Lightroom và Camera Raw (.xmp và .lrtemplate cũ), bảng màu (.cube), hoặc file .zip chứa chúng. Kết quả gần giống, không giống hoàn toàn.|Préréglages de Lightroom et Camera Raw (.xmp et ancien .lrtemplate), tables de couleurs (.cube) ou un .zip. Le résultat est proche, pas identique.|Ajustes de Lightroom y Camera Raw (.xmp y el antiguo .lrtemplate), tablas de color (.cube) o un .zip. El resultado es parecido, no idéntico.|Presets von Lightroom und Camera Raw (.xmp und das alte .lrtemplate), Farbtabellen (.cube) oder eine .zip damit. Das Ergebnis ist ähnlich, nicht ganz gleich.
+Pull the round point in the photo to move the light.|Kéo chấm tròn trong ảnh để di chuyển ánh sáng.|Tirez le point rond dans la photo pour déplacer la lumière.|Arrastra el punto redondo en la foto para mover la luz.|Den runden Punkt im Foto ziehen, um das Licht zu bewegen.
+Push|Đẩy|Pousser|Empujar|Schieben
+Push by hand|Chỉnh dáng bằng tay|Déformer à la main|Deformar a mano|Von Hand schieben
+Remove all|Xóa hết|Tout enlever|Quitar todo|Alle entfernen
+Remove the last|Xóa nét cuối|Enlever le dernier|Quitar el último|Letzten entfernen
+Remove with AI|Xóa bằng AI|Effacer avec l'IA|Quitar con IA|Mit KI entfernen
+Shadows under the eyes|Quầng thâm mắt|Cernes|Ojeras|Augenringe
+Shape of the face|Dáng khuôn mặt|Forme du visage|Forma de la cara|Form des Gesichts
+Skin colour|Màu da|Couleur de peau|Color de piel|Hautfarbe
+Skin colour from another photo|Lấy màu da từ ảnh khác|Couleur de peau d'une autre photo|Color de piel de otra foto|Hautfarbe von einem anderen Foto
+Slimmer face|Mặt thon hơn|Visage plus fin|Cara más fina|Schmaleres Gesicht
+Slimmer nose|Mũi thon hơn|Nez plus fin|Nariz más fina|Schmalere Nase
+Slimmer waist|Eo thon hơn|Taille plus fine|Cintura más fina|Schmalere Taille
+Smaller head|Đầu nhỏ hơn|Tête plus petite|Cabeza más pequeña|Kleinerer Kopf
+Smile|Nụ cười|Sourire|Sonrisa|Lächeln
+Spots and red patches away|Xóa mụn và vết đỏ|Boutons et rougeurs effacés|Sin granos ni rojeces|Flecken und Rötungen weg
+Strength of all|Độ đậm chung|Intensité totale|Intensidad total|Stärke insgesamt
+Strokes|Số nét|Traits|Trazos|Striche
+Strong|Mạnh|Fort|Fuerte|Stark
+Takes light and colours from the picture in the clipboard, for example a screenshot|Lấy ánh sáng và màu từ ảnh đã sao chép, ví dụ ảnh chụp màn hình|Reprend lumière et couleurs de l'image copiée, par exemple une capture d'écran|Toma luz y colores de la imagen copiada, por ejemplo una captura|Nimmt Licht und Farben vom kopierten Bild, zum Beispiel einem Bildschirmfoto
+Takes the picture you copied, for example a screenshot|Dùng ảnh bạn đã sao chép, ví dụ ảnh chụp màn hình|Utilise l'image copiée, par exemple une capture d'écran|Usa la imagen copiada, por ejemplo una captura|Nimmt das kopierte Bild, zum Beispiel ein Bildschirmfoto
+The AI could not do this:|AI không làm được:|L'IA n'a pas pu le faire :|La IA no pudo hacerlo:|Die KI konnte das nicht:
+The AI paints what could be behind it. Best for larger things: people, posts, birds in front. Paint over all of it and its shadow. It takes a few seconds.|AI vẽ lại phần có thể ở phía sau. Hợp với vật lớn: người, cột, vật phía trước. Tô kín cả vật và bóng của nó. Mất vài giây.|L'IA peint ce qui pourrait être derrière. Idéal pour les grandes choses : personnes, poteaux. Couvrez l'objet entier et son ombre. Quelques secondes.|La IA pinta lo que podría haber detrás. Ideal para cosas grandes: personas, postes. Cubre todo el objeto y su sombra. Tarda unos segundos.|Die KI malt, was dahinter sein könnte. Gut für Größeres: Menschen, Pfosten. Alles samt Schatten übermalen. Dauert ein paar Sekunden.
+The AI paints what is behind it|AI đang vẽ phần phía sau|L'IA peint l'arrière-plan|La IA pinta lo que hay detrás|Die KI malt, was dahinter ist
+The fine texture of the skin stays. Small spots that are left go with “Take things away”.|Kết cấu da tự nhiên được giữ lại. Vết nhỏ còn sót thì xóa bằng “Xóa vật thừa”.|La texture fine de la peau reste. Les petits défauts restants partent avec l'outil d'effacement.|La textura fina de la piel se mantiene. Lo que quede se quita con la herramienta de borrar.|Die feine Struktur der Haut bleibt. Kleine Reste gehen mit dem Werkzeug zum Entfernen.
+The picture would be too large:|Ảnh sẽ quá lớn:|L'image serait trop grande :|La imagen sería demasiado grande:|Das Bild würde zu groß:
+There is no picture in the clipboard. Copy one first, or make a screenshot with Windows + Shift + S.|Chưa có ảnh nào được sao chép. Hãy sao chép ảnh trước, hoặc chụp màn hình bằng Windows + Shift + S.|Pas d'image dans le presse-papiers. Copiez-en une ou faites une capture avec Windows + Maj + S.|No hay imagen en el portapapeles. Copia una o haz una captura con Windows + Mayús + S.|Kein Bild in der Zwischenablage. Erst eins kopieren oder mit Windows + Umschalt + S ein Bildschirmfoto machen.
+This face like all others again|Khuôn mặt này lại giống các mặt khác|Ce visage comme les autres|Esta cara como las demás|Dieses Gesicht wieder wie alle
+V-shaped chin|Cằm V-line|Menton en V|Mentón en V|V-Form des Kinns
+Whole folder in|Nhập cả thư mục|Importer un dossier|Importar carpeta|Ganzen Ordner einlesen
+Wider hips|Hông rộng hơn|Hanches plus larges|Caderas más anchas|Breitere Hüften
+Wider shoulders|Vai rộng hơn|Épaules plus larges|Hombros más anchos|Breitere Schultern
+Without|Không|Sans|Sin|Ohne
+Works for all people whose shoulders and hips can be seen. Straight lines beside them bend a little, so look at the background.|Dùng cho mọi người thấy rõ vai và hông. Đường thẳng bên cạnh có thể hơi cong, nên hãy nhìn lại phông nền.|Pour toutes les personnes dont on voit épaules et hanches. Les lignes droites à côté se courbent un peu : regardez le fond.|Para personas con hombros y caderas visibles. Las líneas rectas al lado se curvan un poco: mira el fondo.|Für alle, deren Schultern und Hüften zu sehen sind. Gerade Linien daneben biegen sich etwas, also auf den Hintergrund achten.
+Wrinkles softer|Giảm nếp nhăn|Rides atténuées|Arrugas más suaves|Falten weicher
+could not be read|không đọc được|illisibles|no se pudieron leer|konnten nicht gelesen werden
+Sun through leaves|Nắng xuyên tán lá|Soleil à travers les feuilles|Sol entre las hojas|Sonne durch Blätter
+Sun through a window|Nắng qua cửa sổ|Soleil par la fenêtre|Sol por la ventana|Sonne durchs Fenster
+Sun through blinds|Nắng qua rèm|Soleil à travers les stores|Sol por la persiana|Sonne durch Jalousien
+Against the sun|Ngược nắng|À contre-jour|A contraluz|Gegenlicht
+Rays of the sun|Tia nắng|Rayons de soleil|Rayos de sol|Sonnenstrahlen
+Wind and dust|Gió bụi|Vent et poussière|Viento y polvo|Wind und Staub
+Golden evening light|Nắng chiều vàng|Lumière dorée du soir|Luz dorada de la tarde|Goldenes Abendlicht
+Lights out of focus|Đốm sáng mờ|Lumières floues|Luces desenfocadas|Unscharfe Lichter
+Mist|Sương mù|Brume|Niebla|Nebel
+Rainbow light|Ánh cầu vồng|Lumière arc-en-ciel|Luz arcoíris|Regenbogenlicht
+Snow|Tuyết|Neige|Nieve|Schnee
+Rain|Mưa|Pluie|Lluvia|Regen
+Barely there|Rất nhẹ|À peine visible|Apenas visible|Kaum sichtbar
+Fresh|Tươi tắn|Frais|Fresco|Frisch
+Office|Công sở|Bureau|Oficina|Büro
+Peach|Cam đào|Pêche|Melocotón|Pfirsich
+Pink|Hồng|Rose|Rosa|Rosa
+Coral|San hô|Corail|Coral|Koralle
+Classic red|Đỏ cổ điển|Rouge classique|Rojo clásico|Klassisches Rot
+Dark red|Đỏ đậm|Rouge foncé|Rojo oscuro|Dunkelrot
+Berry|Đỏ mận|Baie|Frutos rojos|Beere
+Brown nude|Nâu nude|Brun nude|Nude marrón|Braun-Nude
+Bride|Cô dâu|Mariée|Novia|Braut
+Evening|Dạ tiệc|Soirée|Noche|Abend
+Smoky eyes|Mắt khói|Yeux charbonneux|Ojos ahumados|Smokey Eyes
+Cat eyes|Mắt mèo|Yeux de chat|Ojos de gato|Katzenaugen
+Golden|Ánh vàng|Doré|Dorado|Golden
+Sunset|Hoàng hôn|Coucher de soleil|Atardecer|Sonnenuntergang
+Plum|Tím mận|Prune|Ciruela|Pflaume
+Blue hour|Xanh khói|Heure bleue|Hora azul|Blaue Stunde
+Soft Korean|Kiểu Hàn Quốc|Style coréen|Estilo coreano|Koreanisch sanft
+Old film|Phim xưa|Vieux film|Cine clásico|Alter Film
+Sun-kissed|Rám nắng nhẹ|Hâle doré|Besada por el sol|Sonnengeküsst
+Paint over all of it, as often as you like|Tô kín cả vật, tô bao nhiêu nét cũng được|Peignez tout l'objet, en plusieurs traits si besoin|Pinta todo el objeto, con los trazos que quieras|Alles übermalen, auch mit mehreren Strichen
+Enter: take it away. Esc: paint anew|Enter: xóa. Esc: tô lại|Entrée : effacer. Échap : recommencer|Intro: quitar. Esc: volver a pintar|Enter: entfernen. Esc: neu malen
+Take it away|Xóa vật này|Effacer|Quitar|Entfernen
+Paint anew|Tô lại|Recommencer|Pintar de nuevo|Neu malen

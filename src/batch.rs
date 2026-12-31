@@ -14,7 +14,8 @@ pub enum Size { Keep, LongSide, Width, Height, Percent }
 pub struct Job {
     pub save: SaveOpt, pub folder: Option<PathBuf>, /// name pattern, see `new_name`
     pub name: String, pub start: usize,
-    pub size: Size, pub amount: usize, pub enlarge: bool,
+    pub size: Size, pub amount: usize, pub enlarge: bool, /// larger with the AI: 0 no, 2 or 4 times; before everything about size
+    pub larger: usize,
     pub turn: u8, /// width:height, 0 = keep the shape
     pub shape: (u32, u32),
     pub adjust: edit::Adjust, pub auto: bool, pub sharpen: f32, pub effect: Option<edit::Effect>,
@@ -22,7 +23,7 @@ pub struct Job {
     pub frame: f32, pub frame_color: [u8; 3],
     pub develop: bool, pub overwrite: bool,
 }
-impl Default for Job { fn default() -> Self { Job { save: SaveOpt::default(), folder: None, name: "{name}".into(), start: 1, size: Size::Keep, amount: 2048, enlarge: false, turn: 1, shape: (0, 0), adjust: Default::default(), auto: false, sharpen: 0.0, effect: None, mark_text: String::new(), mark_picture: None, mark_pos: 8, mark_size: 4.0, mark_opacity: 0.7, mark_color: [255; 3], frame: 0.0, frame_color: [255; 3], develop: false, overwrite: false } } }
+impl Default for Job { fn default() -> Self { Job { save: SaveOpt::default(), folder: None, name: "{name}".into(), start: 1, size: Size::Keep, amount: 2048, enlarge: false, larger: 0, turn: 1, shape: (0, 0), adjust: Default::default(), auto: false, sharpen: 0.0, effect: None, mark_text: String::new(), mark_picture: None, mark_pos: 8, mark_size: 4.0, mark_opacity: 0.7, mark_color: [255; 3], frame: 0.0, frame_color: [255; 3], develop: false, overwrite: false } } }
 
 /// Fills a name pattern: {name} {n} {nnn} {date} {time} {year} {month} {day} {camera} {w} {h} {stars}
 pub fn new_name(pat: &str, p: &Path, n: usize, i: &meta::Info) -> String {
@@ -49,7 +50,7 @@ pub fn new_name(pat: &str, p: &Path, n: usize, i: &meta::Info) -> String {
     if o.is_empty() { "picture".into() } else { o }
 }
 
-fn change(mut p: Pic, j: &Job, mark: Option<&Pic>) -> Pic {
+fn change(mut p: Pic, j: &Job, mark: Option<&Pic>, go: &dyn Fn() -> bool) -> Result<Pic, String> {
     p = p.oriented(j.turn);
     if j.shape.0 > 0 && j.shape.1 > 0 { // cut to a shape around the middle, turned to suit the picture
         let (a, b) = if (p.w > p.h) == (j.shape.0 > j.shape.1) { j.shape } else { (j.shape.1, j.shape.0) };
@@ -57,6 +58,7 @@ fn change(mut p: Pic, j: &Job, mark: Option<&Pic>) -> Pic {
         let (w, h) = ((a as f64 * k) as usize, (b as f64 * k) as usize);
         p = edit::crop(&p, (p.w - w.min(p.w)) / 2, (p.h - h.min(p.h)) / 2, w, h);
     }
+    if j.larger >= 2 { p = crate::develop::nets::enlarge(&p, j.larger, &mut |_| go())?; }
     let k = match j.size { Size::Keep => 1.0, Size::LongSide => j.amount as f64 / p.w.max(p.h) as f64, Size::Width => j.amount as f64 / p.w as f64, Size::Height => j.amount as f64 / p.h as f64, Size::Percent => j.amount as f64 / 100.0 };
     let k = if j.enlarge { k } else { k.min(1.0) };
     if k != 1.0 { let f = |v: usize| ((v as f64 * k).round() as usize).clamp(1, 30000); p = p.resized(f(p.w), f(p.h)); }
@@ -68,7 +70,7 @@ fn change(mut p: Pic, j: &Job, mark: Option<&Pic>) -> Pic {
     if !j.mark_text.trim().is_empty() { let t = edit::text(&j.mark_text, long * j.mark_size / 100.0, [j.mark_color[0], j.mark_color[1], j.mark_color[2], 255], true, true); let (x, y) = edit::place(&p, &t, j.mark_pos, margin); edit::paste(&mut p, &t, x, y, j.mark_opacity); }
     if let Some(m) = mark { let w = (long * j.mark_size / 100.0 * 4.0) as usize; let m = m.resized(w.max(1), (w * m.h / m.w.max(1)).max(1)); let (x, y) = edit::place(&p, &m, j.mark_pos, margin); edit::paste(&mut p, &m, x, y, j.mark_opacity); }
     if j.frame > 0.0 { p = edit::frame(&p, (long * j.frame / 100.0) as usize, [j.frame_color[0], j.frame_color[1], j.frame_color[2], 255], false, false); }
-    p
+    Ok(p)
 }
 
 /// Converts all files. Originals stay as they are, unless `overwrite` is on and name and place are the same.
@@ -94,8 +96,8 @@ pub fn convert(files: &[PathBuf], j: &Job, pr: &Progress) -> Vec<PathBuf> {
         let (f, t) = &plan[i];
         *pr.note.lock().unwrap() = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
         // a small result does not need all pixels of the original
-        let want = if j.size == Size::LongSide && j.shape.0 == 0 { j.amount } else { 0 };
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::develop::edited::open(f, want, j.develop).and_then(|s| { if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; } save::write(&change(s.pic, j, mark.as_ref()), t, &j.save, Some(f)) }))).unwrap_or_else(|_| Err("not enough memory".into()));
+        let want = if j.larger == 0 && j.size == Size::LongSide && j.shape.0 == 0 { j.amount } else { 0 };
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::develop::edited::open(f, want, j.develop).and_then(|s| { if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; } save::write(&change(s.pic, j, mark.as_ref(), &|| !pr.stop.load(SeqCst))?, t, &j.save, Some(f)) }))).unwrap_or_else(|_| Err("not enough memory".into()));
         match r { Ok(()) => out.lock().unwrap().push((i, t.clone())), Err(e) => pr.errors.lock().unwrap().push(format!("{}: {e}", f.display())) }
         pr.done.fetch_add(1, SeqCst);
     }); });

@@ -1,6 +1,6 @@
 [package]
 name = "pure-eye-studio"
-version = "1.6.2"
+version = "1.7.0"
 edition = "2021"
 description = "Shows many photos quickly and develops RAW photos, with an AI on your own computer"
 license = "MIT"
@@ -11,6 +11,7 @@ viewer = []
 
 [dependencies]
 libm = "0.2"
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 eframe = { version = "0.32", default-features = false, features = ["glow", "default_fonts"] }
 egui-phosphor = { version = "0.10", default-features = false, features = ["regular", "fill"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "tiff", "bmp", "ico", "tga", "pnm", "hdr", "exr", "qoi", "dds"] }

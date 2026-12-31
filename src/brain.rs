@@ -152,6 +152,11 @@ pub fn ask(p: &Path, shape: &[usize], d: Vec<f32>) -> Option<Vec<f32>> {
     if !n.gpu { return good(n.run(shape, d)).map_err(|e| say(&e)).ok(); }
     match good(n.run(shape, d.clone())) { Ok(v) => Some(v), Err(e) => { say(&format!("graphics card: {e}")); k.pop(); let mut n = Net::open(p, false).map_err(|e| say(&e)).ok()?; let r = good(n.run(shape, d)).map_err(|e| say(&e)).ok(); k.push((p.into(), n)); r } }
 }
+/// The same for a network with two inputs, a picture and a mask; it is large and seldom needed, so it does not stay loaded.
+pub fn ask_two(p: &Path, a: (&[usize], Vec<f32>), b: (&[usize], Vec<f32>)) -> Option<Vec<f32>> {
+    if store::simple() { return None; } let run = |gpu: bool| -> Result<Vec<f32>, String> { let mut n = Net::open(p, gpu)?; let e = |e: ort::Error| e.to_string(); let (x, y) = (Tensor::from_array((a.0.to_vec(), a.1.clone())).map_err(e)?, Tensor::from_array((b.0.to_vec(), b.1.clone())).map_err(e)?); let o = n.s.run(ort::inputs![x, y]).map_err(e)?; let v = o[0].try_extract_tensor::<f32>().map_err(e)?.1.to_vec(); if v.iter().any(|x| !x.is_finite()) { return Err("no numbers".into()); } Ok(v) };
+    if small() { rest_nets(); } let say = |e: String| { store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy())); }; if uses_card() { match run(true) { Ok(v) => return Some(v), Err(e) => say(format!("graphics card: {e}")) } } run(false).map_err(say).ok()
+}
 /// Gives their memory back.
 pub fn rest_nets() { lock(&KEPT).clear(); }
 

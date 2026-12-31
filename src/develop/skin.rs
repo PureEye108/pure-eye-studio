@@ -12,8 +12,10 @@ pub fn even(l: &Level, skin: &[f32], face: f32) -> Vec<[f32; 3]> {
         // twice, the second time without the spots found first: they do not pull their surroundings along
         let mut n = skin.to_vec(); let mut far = vec![]; for t in 0..2 { let (a, k) = (mean(&y, &n, r), boxed(&n, w, h, r)); far = a.par_iter().zip(&k).zip(&y).map(|((a, k), y)| if *k > 0.02 { a / k } else { *y }).collect::<Vec<f32>>(); let far2 = boxed(&far, w, h, r / 2); far = far2; if t == 0 { n = skin.par_iter().zip(&y).zip(&far).map(|((s, y), f)| s * (1.0 - step(0.06, 0.3, (f - y).abs()))).collect(); } }
         let near = { let (a, k) = (mean(&y, skin, fine), boxed(skin, w, h, fine)); a.par_iter().zip(&k).zip(&y).map(|((a, k), y)| if *k > 0.02 { a / k } else { *y }).collect::<Vec<f32>>() };
-        o.par_iter_mut().enumerate().for_each(|(i, o)| { let d = far[i] - near[i]; let d = if d > 0.0 { d } else { d * 0.75 }; o[c] = d * skin[i] * (1.0 - step(0.75, 1.5, d.abs())); });
-    } o
+        o.par_iter_mut().enumerate().for_each(|(i, o)| { let d = far[i] - near[i]; let d = if d > 0.0 { d } else { d * 0.75 }; o[c] = d * skin[i]; });
+    }
+    // one limit for all colours, so that a dark mole becomes lighter without getting a colour of its own; close to hair and brows less is done
+    let deep = boxed(skin, w, h, (r / 2).max(1)); o.par_iter_mut().zip(&deep).for_each(|(o, k)| { let m = o[0].abs().max(o[1].abs()).max(o[2].abs()); let f = (1.0 - step(1.3, 2.4, m)) * step(0.45, 0.9, *k); for c in o { *c *= f; } }); o
 }
 pub struct Soft { pub w: usize, pub h: usize, pub px: Vec<[f32; 3]>, /// how much every place is blurred, 0 to 1, as large as the maps
     pub mask: Vec<f32>, /// how much of it is mixed into the photo
