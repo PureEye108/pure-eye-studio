@@ -1,11 +1,23 @@
-For Windows 10 and 11 (64 bit). There are two programs now. Take the one you need, unpack the **whole folder**, and open the program.
+Two programs: **Pure Eye Studio** is the complete one (look, choose, develop RAW, full editor, map, AI helper, three RAW photos to try). **Pure Eye Viewer** is the small one, only for looking at photos: quick, RAW too, names of birds without the internet.
 
-| Download | For whom |
-|---|---|
-| **`Pure-Eye-Studio-1.6.1-windows-x64.zip`** | The complete program: look, choose, develop RAW, full editor, map, AI helper. Three RAW photos to try are inside. |
-| **`Pure-Eye-Viewer-1.6.1-windows-x64.zip`** | The small one, only for looking at photos: quick, RAW too, names of birds without the internet. |
+| | Pure Eye Studio | Pure Eye Viewer |
+|---|---|---|
+| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-windows-x64.zip) |
+| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-apple.zip) |
+| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-intel.zip) |
+| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-arm64.tar.gz) |
 
-1.6.1 repairs one fault of 1.6.0, which was online for a few hours: the full editor of step 4 did not open on Windows.
+**Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
+
+New in 1.6.2:
+
+- The programs come for **Mac and Linux** too.
+- **Group copy** can put every bird, animal or person into a folder with its name, or everything into a folder with your own name.
+- Right click on a folder: **Mark as done** writes the word *done* and the day behind its name. You can take it back.
+- Naming the birds asks first, and you can stop it at any time, so it does not slow down your computer.
+- Language and size of the text are asked at the first start.
+- A folder can get another name also while a window shows it.
 
 New since 1.2.1:
 
@@ -23,6 +35,6 @@ The programs are not signed yet. If Windows shows a blue window, click *More inf
 
 How to use it, with videos: https://pureeye.art/software/pure-eye-studio · https://pureeye.art/software/pure-eye-viewer
 
-**Tiếng Việt:** bây giờ có hai phần mềm. *Pure-Eye-Studio* là bản đầy đủ, *Pure-Eye-Viewer* là bản nhỏ chỉ để xem ảnh. Tải tệp zip, giải nén **cả thư mục**, rồi mở phần mềm. Điểm mới: trình sửa ảnh đầy đủ như Photoshop có sẵn ở bước 4, 50 kiểu phim, bản đồ ảnh, xem video, chọn ảnh theo thư mục và chấm sao. Nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
+**Tiếng Việt:** mới trong 1.6.2: có bản cho Mac và Linux; chép cả nhóm vào thư mục theo tên chim hoặc tên bạn đặt; bấm chuột phải vào thư mục để đánh dấu đã xong kèm ngày; phần mềm hỏi trước khi gọi tên chim, để máy không bị chậm; hỏi ngôn ngữ và cỡ chữ ở lần mở đầu tiên. Có hai phần mềm. *Pure-Eye-Studio* là bản đầy đủ, *Pure-Eye-Viewer* là bản nhỏ chỉ để xem ảnh. Tải tệp zip, giải nén **cả thư mục**, rồi mở phần mềm. Điểm mới: trình sửa ảnh đầy đủ như Photoshop có sẵn ở bước 4, 50 kiểu phim, bản đồ ảnh, xem video, chọn ảnh theo thư mục và chấm sao. Nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
 
 Free. The downloads must not be used to earn money (one of the bird models is CC BY-NC 4.0). Licences: LICENCES.md and the folder licences in the zip. Sample photos © Phùng Quang Hưng, only for trying the program.

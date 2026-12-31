@@ -1,8 +1,20 @@
 <p align="center"><img src="docs/img/icon.png" width="130" alt=""></p>
 <h1 align="center">Pure Eye Studio</h1>
-<p align="center">Look at your photos, choose the best ones, develop the RAW files and finish the details. One free program, with an AI on your own computer.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Download for Windows</b></a> · <a href="#pure-eye-viewer">The small one: Pure Eye Viewer</a> · <a href="https://pureeye.art/software/pure-eye-studio">Web page and videos</a> · <a href="README.vi.md">Tiếng Việt</a></p>
+<p align="center">Look at your photos, choose the best ones, develop the RAW files and finish the details. One free program, with an AI on your own computer.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Download for Windows, Mac and Linux</b></a> · <a href="#pure-eye-viewer">The small one: Pure Eye Viewer</a> · <a href="https://pureeye.art/software/pure-eye-studio">Web page and videos</a> · <a href="README.vi.md">Tiếng Việt</a></p>
 
 ![A long-tailed shrike in the RAW editor of Pure Eye Studio](docs/img/en-raw.webp)
+
+## Download
+
+| | Pure Eye Studio | Pure Eye Viewer |
+|---|---|---|
+| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-windows-x64.zip) |
+| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-apple.zip) |
+| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-intel.zip) |
+| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-arm64.tar.gz) |
+
+**Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
 
 ## Five steps
 
@@ -54,7 +66,7 @@ The program is not signed yet. *Windows SmartScreen* may show a blue window: *Mo
 - Masks of the sky can leave a pale edge around thin branches. Lower the strength or use another mask there.
 - English and Vietnamese are written by hand. Other languages are translated by a computer, and newer parts are still in English.
 - The menus of the full editor in step 4 speak English and other languages, but not Vietnamese yet.
-- Windows only for now.
+- Tested on real Windows computers. The Mac and Linux versions passed the same automatic tests on GitHub, but nobody has worked with them for long yet. No version for phones.
 
 ## Privacy
 

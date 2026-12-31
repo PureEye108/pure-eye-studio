@@ -1,8 +1,20 @@
 <p align="center"><img src="docs/img/icon.png" width="130" alt=""></p>
 <h1 align="center">Pure Eye Studio</h1>
-<p align="center">Xem ảnh, chọn ảnh đẹp nhất, chỉnh tệp RAW và hoàn thiện chi tiết. Một phần mềm miễn phí, có AI chạy ngay trên máy của bạn.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Tải về cho Windows</b></a> · <a href="#pure-eye-viewer">Bản nhỏ: Pure Eye Viewer</a> · <a href="https://pureeye.art/software/pure-eye-studio-vi">Trang web và video</a> · <a href="README.md">English</a></p>
+<p align="center">Xem ảnh, chọn ảnh đẹp nhất, chỉnh tệp RAW và hoàn thiện chi tiết. Một phần mềm miễn phí, có AI chạy ngay trên máy của bạn.<br><a href="https://github.com/PureEye108/pure-eye-studio/releases/latest"><b>Tải về cho Windows, Mac và Linux</b></a> · <a href="#pure-eye-viewer">Bản nhỏ: Pure Eye Viewer</a> · <a href="https://pureeye.art/software/pure-eye-studio-vi">Trang web và video</a> · <a href="README.md">English</a></p>
 
 ![Bách thanh trong phần chỉnh RAW của Pure Eye Studio](docs/img/vi-raw.webp)
+
+## Tải về
+
+| | Pure Eye Studio | Pure Eye Viewer |
+|---|---|---|
+| Windows 10, 11 | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-windows-x64.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-windows-x64.zip) |
+| Mac chip Apple (M1 trở lên) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-apple.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-apple.zip) |
+| Mac chip Intel | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-intel.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-intel.zip) |
+| Linux, PC (x64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-x64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-arm64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-arm64.tar.gz) |
+
+**Windows:** giải nén cả thư mục rồi mở phần mềm. **Mac:** mở tệp zip, kéo ứng dụng vào *Applications*; lần đầu bấm chuột phải và chọn *Open* (nếu máy vẫn chặn: *System Settings → Privacy & Security → Open Anyway*). **Linux:** giải nén, chạy `pure-eye-studio`; `add-to-menu.sh` đưa phần mềm vào menu.
 
 ## Năm bước
 
@@ -54,7 +66,7 @@ Phần mềm chưa có chữ ký số. *Windows SmartScreen* có thể hiện c�
 - Vùng chọn bầu trời có thể để lại viền sáng quanh cành cây nhỏ. Khi đó hãy giảm độ mạnh hoặc dùng vùng chọn khác.
 - Tiếng Việt và tiếng Anh do người viết. Các ngôn ngữ khác do máy dịch, phần mới vẫn là tiếng Anh.
 - Menu của trình sửa ảnh đầy đủ ở bước 4 hiện là tiếng Anh, chưa có tiếng Việt.
-- Hiện chỉ có bản cho Windows.
+- Bản Windows đã thử trên máy thật. Bản Mac và Linux đã qua cùng bài kiểm tra tự động trên GitHub, nhưng chưa ai dùng lâu. Chưa có bản cho điện thoại.
 
 ## Riêng tư
 
