@@ -85,7 +85,7 @@ impl Net {
         let f = |l: GraphOptimizationLevel| -> Result<Session, Box<dyn std::error::Error>> {
             let mut b = Session::builder(env()?)?.with_optimization_level(l).map_err(|e| e.to_string())?.with_log_level(ort::logging::LogLevel::Fatal).map_err(|e| e.to_string())?.with_quant_qdq(false).map_err(|e| e.to_string())?;
             if gpu { b = b.with_memory_pattern(false).map_err(|e| e.to_string())?.with_execution_providers([ort::ep::DirectML::default().with_device_id(card().map(|c| c.0).unwrap_or(0)).build().error_on_failure()]).map_err(|e| e.to_string())?; }
-            else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads(if p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("noise")) { if n <= 4 { n } else { (n - 2).min(16) } } else { (n * 2 / 3).clamp(1, 12) }).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; }
+            else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads(if p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("noise")) { if n <= 4 { n } else { (n - 2).min(16) } } else { (n * 2 / 3).clamp(1, 12) }).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; /* the engine otherwise keeps its whole work space, about 1 GB for a large network */ if small() { b = b.with_memory_pattern(false).map_err(|e| e.to_string())?.with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()]).map_err(|e| e.to_string())?; } }
             Ok(b.commit_from_file(p)?)
         };
         let mut r = f(GraphOptimizationLevel::All); if r.is_err() { r = f(GraphOptimizationLevel::Level1); }
