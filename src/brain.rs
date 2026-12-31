@@ -193,6 +193,18 @@ pub fn look(c: &Pic, m: &Maps) -> Result<Look, String> {
 pub struct Test { pub card: Option<(String, u64)>, pub cores: usize, /// memory in GB, 0 when not known
     pub memory: f32, /// seconds for one bird with the light models on this computer
     pub light: f32, pub best: u8 }
+/// Memory that this program uses now and used at most, in MB; 0 when not known.
+pub fn used() -> (u64, u64) {
+    #[cfg(windows)] {
+        #[repr(C)] #[derive(Default)] struct Count { size: u32, faults: u32, top: usize, now: usize, rest: [usize; 6] } #[link(name = "kernel32")] extern "system" { fn K32GetProcessMemoryInfo(p: isize, c: *mut Count, n: u32) -> i32; } let mut c = Count { size: std::mem::size_of::<Count>() as u32, ..Default::default() };
+        // SAFETY: -1 is this process; the size is that of the structure
+        if unsafe { K32GetProcessMemoryInfo(-1, &mut c, c.size) } != 0 { return (c.now as u64 >> 20, c.top as u64 >> 20); }
+    }
+    #[cfg(target_os = "linux")] { if let Ok(s) = std::fs::read_to_string("/proc/self/status") { let n = |k: &str| s.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok()).unwrap_or(0) >> 10; return (n("VmRSS:"), n("VmHWM:")); } }
+    (0, 0)
+}
+/// Computers with 8 GB or less: large things are put away before the next large thing begins.
+pub fn small() -> bool { let m = memory(); m > 0.0 && m < 11.0 }
 pub fn memory() -> f32 {
     #[cfg(windows)] { use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX}; let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() }; /* SAFETY: the size is set */ if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() { return m.ullTotalPhys as f32 / 1073741824.0; } }
     #[cfg(target_os = "linux")] { if let Some(k) = std::fs::read_to_string("/proc/meminfo").ok().and_then(|s| s.lines().next()?.split_whitespace().nth(1)?.parse::<f32>().ok()) { return k / 1048576.0; } }

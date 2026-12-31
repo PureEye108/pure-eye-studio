@@ -26,6 +26,7 @@ pub fn fonts(ctx: &egui::Context) {
     let p = f.families.get_mut(&egui::FontFamily::Proportional).unwrap();
     p.insert(0, "text".into()); p.insert(1, "icon".into());
     for i in 0..more.len() { p.push(format!("more{i}")); }
+    /* arrows and signs that the font of the texts does not have; the last help on computers without such a font */ p.push("Hack".into());
     let mut b = p.clone(); b[0] = "bold".into(); f.families.insert(egui::FontFamily::Name("bold".into()), b);
     f.families.insert(egui::FontFamily::Name("full".into()), vec!["full".into()]);
     ctx.set_fonts(f);

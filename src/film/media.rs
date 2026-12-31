@@ -63,10 +63,12 @@ fn jpeg(b: &[u8], want: u32) -> Option<DynamicImage> {
     }
     image::load_from_memory_with_format(b, image::ImageFormat::Jpeg).ok()
 }
-fn by_ffmpeg(p: &Path, at: f32, want: u32) -> Option<DynamicImage> {
+fn by_ffmpeg(p: &Path, at: f32, want: u32) -> Option<DynamicImage> { by_ffmpeg_(p, at, want, false).or_else(|| if at > 0. { by_ffmpeg_(p, at, want, true) } else { None }) }
+/// slow: reads from the beginning, for videos with few whole pictures, where a jump finds nothing
+fn by_ffmpeg_(p: &Path, at: f32, want: u32, slow: bool) -> Option<DynamicImage> {
     let vf = if want > 0 { format!("scale='if(gt(iw,ih),{want},-2)':'if(gt(iw,ih),-2,{want})'") } else { "null".into() };
-    let mut c = tool("ffmpeg"); c.args(["-v", "error"]); if at > 0. { c.args(["-ss", &format!("{at:.2}")]); }
-    let o = c.arg("-i").arg(p).args(["-frames:v", "1", "-vf", &vf, "-f", "image2pipe", "-c:v", "png", "-"]).stdin(std::process::Stdio::null()).output().ok()?;
+    let mut c = tool("ffmpeg"); c.args(["-v", "error"]); let jump = format!("{at:.2}"); if at > 0. && !slow { c.args(["-ss", &jump]); }
+    c.arg("-i").arg(p); if slow { c.args(["-ss", &jump]); } let o = c.args(["-frames:v", "1", "-vf", &vf, "-f", "image2pipe", "-c:v", "png", "-"]).stdin(std::process::Stdio::null()).output().ok()?;
     image::load_from_memory(&o.stdout).ok()
 }
 /// iPhone photos are stored in tiles; ffmpeg joins them itself when no filter is asked for

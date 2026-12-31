@@ -18,19 +18,24 @@ struct Thread { a: [f64; 2], b: [f64; 2], t0: f64 }
 pub struct Scene { map: Arc<Tex>, wood: Arc<Tex>, pub proj: Proj, cards: Vec<Card>, props: Vec<Prop>, pops: Vec<Pop>, legs: Vec<Leg>, threads: Vec<Thread>, van: Pop, plane: Prop, path: Glide, gobo: Gobo, dives: Vec<[f64; 4]>, dust: Vec<[f32; 5]>, pub len: f64, pub info: Vec<(String, f64, f64)>, tick: AtomicU64, fine: usize, pub live: bool, stage: Option<styles::Stage>, pub clicks: Vec<f64> }
 
 /// frames of one clip, read in order through ffmpeg
-struct Reader { ch: std::process::Child, i: i64, cur: Vec<u8>, last: Arc<Tex>, end: bool, made: i64 }
+struct Reader { ch: std::process::Child, i: i64, cur: Vec<u8>, last: Arc<Tex>, end: bool, made: i64, slow: bool }
 impl Drop for Reader { fn drop(&mut self) { let _ = self.ch.kill(); let _ = self.ch.wait(); } }
+/// Reads on to picture n; false when nothing at all came out of the file.
+impl Reader { fn next(&mut self, n: i64) -> bool { use std::io::Read; let first = self.i; while self.i < n && !self.end { let mut b = std::mem::take(&mut self.cur); if self.ch.stdout.as_mut().unwrap().read_exact(&mut b).is_ok() { self.i += 1; self.cur = b; } else { self.end = true; self.cur = vec![]; } } self.i > first || !self.end } }
 impl ClipOn {
     pub fn path_sound(&self) -> (std::path::PathBuf, f64) { self.sound.clone() }
-    fn start(&self, at: f64) -> Option<Reader> {
+    fn start(&self, at: f64, slow: bool) -> Option<Reader> {
         let vf = format!("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{},format=rgba", self.pw, self.ph, self.pw, self.ph);
-        let ch = tool("ffmpeg").args(["-v", "error", "-ss", &format!("{:.3}", self.from + at), "-i"]).arg(&self.path).args(["-an", "-sn", "-vf", &vf, "-f", "rawvideo", "-"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).spawn().ok()?;
-        Some(Reader { ch, i: (at * 30.) as i64 - 1, cur: vec![0; self.pw * self.ph * 4], last: Arc::new(Tex::new(Img::new(8, 8, [0, 0, 0, 255]))), end: false, made: -9 })
+        let jump = format!("{:.3}", self.from + at); let mut c = tool("ffmpeg"); c.args(["-v", "error"]); if !slow { c.args(["-ss", &jump]); } c.arg("-i").arg(&self.path); if slow { c.args(["-ss", &jump]); }
+        let ch = c.args(["-an", "-sn", "-vf", &vf, "-f", "rawvideo", "-"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).spawn().ok()?;
+        Some(Reader { ch, i: (at * 30.) as i64 - 1, cur: vec![0; self.pw * self.ph * 4], last: Arc::new(Tex::new(Img::new(8, 8, [0, 0, 0, 255]))), end: false, made: -9, slow })
     }
     fn frame(&self, t: f64) -> Option<Arc<Tex>> {
-        use std::io::Read; let n = ((t - self.t0).max(0.) * 30.) as i64; let mut g = self.reader.lock().unwrap();
-        if g.as_ref().map_or(true, |r| n < r.i - 1 || n > r.i + 60) { *g = self.start(n as f64 / 30.); } let r = g.as_mut()?;
-        while r.i < n && !r.end { let mut b = std::mem::take(&mut r.cur); let ok = r.ch.stdout.as_mut().unwrap().read_exact(&mut b).is_ok(); if ok { r.i += 1; r.cur = b; } else { r.end = true; r.cur = vec![]; } }
+        let n = ((t - self.t0).max(0.) * 30.) as i64; let mut g = self.reader.lock().unwrap();
+        if g.as_ref().map_or(true, |r| n < r.i - 1 || n > r.i + 60) { *g = self.start(n as f64 / 30., false); }
+        // a jump that finds no whole picture gives nothing at all: then it is read from the beginning
+        if g.as_mut().is_some_and(|r| !r.slow && r.made < 0 && !r.next(n)) && self.from + n as f64 / 30. > 0. { *g = self.start(n as f64 / 30., true); }
+        let r = g.as_mut()?; r.next(n);
         if r.i < 0 || (r.i as f64) < (n as f64).min(0.) { return None; }
         if r.made != r.i && !r.cur.is_empty() { let i = Img { w: self.pw, h: self.ph, p: r.cur.chunks_exact(4).map(|c| [c[0], c[1], c[2], 255]).collect() }; r.last = Arc::new(Tex::down_to(i, 200)); r.made = r.i; }
         (r.made >= 0).then(|| r.last.clone())

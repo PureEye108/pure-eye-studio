@@ -5,9 +5,13 @@ use std::{io::Write, path::{Path, PathBuf}, process::Stdio, sync::atomic::Orderi
 /// a steadier copy of the short piece of a clip that is used
 pub fn steady(src: &Path, from: f64, len: f64) -> Option<PathBuf> {
     let d = data_dir("cache"); let id = format!("st{:016x}", hash(&format!("{}{from:.2}{len:.2}", src.display()))); let out = d.join(format!("{id}.mp4")); if out.exists() { return Some(out); }
-    let ok = |a: &[&str]| tool("ffmpeg").current_dir(&d).args(["-v", "error", "-y", "-ss", &format!("{from:.3}"), "-t", &format!("{len:.3}"), "-i"]).arg(src).args(a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().map_or(false, |s| s.success());
-    let r = ok(&["-an", "-vf", &format!("fps=30,vidstabdetect=shakiness=6:accuracy=12:result={id}.trf"), "-f", "null", "-"]) && ok(&["-an", "-vf", &format!("fps=30,vidstabtransform=input={id}.trf:smoothing=24:optzoom=1:interpol=bicubic"), "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p", &format!("{id}.tmp.mp4")]);
-    let _ = std::fs::remove_file(d.join(format!("{id}.trf"))); if r && std::fs::rename(d.join(format!("{id}.tmp.mp4")), &out).is_ok() { Some(out) } else { None }
+    let (from, long) = (format!("{from:.3}"), format!("{len:.3}")); let part = ["-ss", &from, "-t", &long];
+    // a jump into a video with few whole pictures finds nothing and still ends without an error: then it is read from the beginning
+    let tmp = d.join(format!("{id}.tmp.mp4")); let r = [false, true].iter().any(|slow| {
+        let ok = |a: &[&str]| { let mut c = tool("ffmpeg"); c.current_dir(&d).args(["-v", "error", "-y"]); if !slow { c.args(part); } c.arg("-i").arg(src); if *slow { c.args(part); } c.args(a).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().map_or(false, |s| s.success()) };
+        ok(&["-an", "-vf", &format!("fps=30,vidstabdetect=shakiness=6:accuracy=12:result={id}.trf"), "-f", "null", "-"]) && ok(&["-an", "-vf", &format!("fps=30,vidstabtransform=input={id}.trf:smoothing=24:optzoom=1:interpol=bicubic"), "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-pix_fmt", "yuv420p", &format!("{id}.tmp.mp4")]) && std::fs::metadata(&tmp).is_ok_and(|m| m.len() > 3000)
+    });
+    let _ = std::fs::remove_file(d.join(format!("{id}.trf"))); if r && std::fs::rename(&tmp, &out).is_ok() { Some(out) } else { let _ = std::fs::remove_file(&tmp); None }
 }
 type Args = &'static [&'static str];
 /// the fastest way this computer can write the film: graphics card first, then the processor. 8K is written as HEVC, which players expect at that size.

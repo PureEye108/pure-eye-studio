@@ -84,7 +84,7 @@ pub fn data_dir(sub: &str) -> PathBuf { let p = data_root().join(sub); let _ = s
 /// where finished films go when the project has no folder yet
 pub fn videos_dir() -> PathBuf {
     let home = ["USERPROFILE", "HOME"].iter().filter_map(std::env::var_os).map(PathBuf::from).find(|h| h.is_dir());
-    let d = home.map(|h| h.join(if cfg!(target_os = "macos") { "Movies" } else { "Videos" }).join("Pure View films")).unwrap_or_else(|| data_dir("Videos"));
+    let d = home.map(|h| h.join(if cfg!(target_os = "macos") { "Movies" } else { "Videos" }).join("Pure Eye films")).unwrap_or_else(|| data_dir("Videos"));
     if std::fs::create_dir_all(&d).is_ok() { d } else { data_dir("Videos") }
 }
 /// a file that came with the app: beside it, in the macOS bundle, or in a Linux share folder

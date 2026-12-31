@@ -72,7 +72,7 @@ impl App {
             ui.menu_button(t("Tools"), |ui| self.tools_menu(ui));
             ui.menu_button(t("Help"), |ui| {
                 if !self.simple() && !crate::store::VIEWER && item(ui, ic::ROBOT, t("Ask the AI helper"), "F8") { self.toggle_chat(); }
-                if item(ui, ic::SIGNPOST, t("Quick start"), "") { self.dlg = Some(Dialog::More(More::Quick)); }
+                if !crate::store::VIEWER && item(ui, ic::SIGNPOST, t("Quick start"), "") { self.dlg = Some(Dialog::More(More::Quick)); }
                 if item(ui, ic::KEYBOARD, t("Keys and help"), "F1") { self.dlg = Some(Dialog::Help); }
                 if item(ui, ic::BOOK_OPEN, t("Guide"), "") { match crate::store::home().map(|d| d.join("GUIDE.txt")).filter(|p| p.is_file()) { Some(p) => { let _ = sys::open(p.as_os_str()); } None => self.dlg = Some(Dialog::Help) } }
                 if let Some(d) = super::samples() { if item(ui, ic::IMAGES, t("Sample photos to try"), "") { self.set_mode(Mode::Browse); self.go(d); } }

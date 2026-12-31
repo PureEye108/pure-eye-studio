@@ -33,7 +33,7 @@ pub fn run(l: &Level, m: &M3, iso: f32, net: u8, tell: &dyn Fn(f32) -> bool) -> 
 /// Only these parts, one after the other; `got` hears each one. Everything else stays as it was. The last picture comes back.
 pub fn runs(l: &Level, m: &M3, iso: f32, net: u8, parts: &[Area], tell: &dyn Fn(f32) -> bool, got: &mut dyn FnMut(&Level, Area)) -> Result<Level, String> {
     if parts.iter().all(|a| size(a) == 0) { return Ok(l.clone()); }
-    let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); let name = NETS[net.min(2) as usize]; let mut n = brain::Cleaner::open(name, true)?; let mut old: Option<brain::Cleaner> = None; let mut last = l.clone(); let all = parts.iter().map(size).sum::<usize>().max(1) as f32; let mut before = 0.0;
+    let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner()); if brain::small() { brain::rest_nets(); } let name = NETS[net.min(2) as usize]; let mut n = brain::Cleaner::open(name, true)?; let mut old: Option<brain::Cleaner> = None; let mut last = l.clone(); let all = parts.iter().map(size).sum::<usize>().max(1) as f32; let mut before = 0.0;
     for (i, a) in parts.iter().enumerate() {
         let mut one = |d: Vec<f32>| {
             // on the processor: the graphics card, busy before, is asked again now and then, because it is much quicker when it is free
