@@ -1,6 +1,6 @@
 //! New versions of the program. Only after a yes it asks once a day whether there is one; it is fetched after a second yes, checked file by file,
 //! and put in the place of the old one when the program closes. If one step fails, the old files come back. Photos, settings and edits lie elsewhere and are not touched.
-use crate::{ai, fetch, lang, lang::t, store};
+use crate::{fetch, lang, lang::t, store};
 use serde::Deserialize;
 use std::{collections::BTreeMap, io::{Read, Write}, path::{Component, Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Mutex}, time::Duration};
 
@@ -58,7 +58,10 @@ fn need(l: &List, root: &Path) -> Vec<String> { let mut v: Vec<String> = lacking
 
 fn list() -> Result<List, String> {
     let k = kind().ok_or("no updates for this build")?; let from = std::env::var("PVAI_UPDATE").unwrap_or_else(|_| FROM.into());
-    let (c, s) = ai::quick(&format!("{from}update-{k}.json"), &[], None, 40)?; if c != 200 { return Err(format!("{c}")); }
+    // by way of a file, with the same call as the packs: GitHub answers with a new address, and that has to be followed
+    let f = store::data_dir().join("update-list.json"); let _ = std::fs::remove_file(&f); let mut c = fetch::load(&format!("{from}update-{k}.json"), &f).map_err(|e| e.to_string())?; let mut ok = None;
+    for _ in 0..450 { if let Some(s) = c.try_wait().map_err(|e| e.to_string())? { ok = Some(s); break; } std::thread::sleep(Duration::from_millis(100)); } if ok.is_none() { let _ = c.kill(); let _ = c.wait(); }
+    let s = std::fs::read_to_string(&f); let _ = std::fs::remove_file(&f); if !ok.is_some_and(|s| s.success()) { return Err("no answer".into()); } let s = s.map_err(|e| e.to_string())?;
     let l: List = serde_json::from_str(&s).map_err(|e| e.to_string())?; if !sound(&l) { return Err("the list of the update is not in order".into()); } Ok(l)
 }
 /// Is there a new version? `quiet`: nothing is said when the question cannot be asked.
