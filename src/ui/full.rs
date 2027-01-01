@@ -175,14 +175,14 @@ impl App {
         if f.label() > 0 { style::label_dot(pt, Rect::from_center_size(pos2(x + 8.0, y), vec2(18.0, 18.0)), f.label()); x += 28.0; }
         if self.tags.contains(p) { sh(pos2(x, y), Align2::LEFT_CENTER, ic::TAG, 18.0, Color32::WHITE); x += 28.0; }
         if self.cfg.show_told { if let Some((i, s, _)) = self.told_line(p) { sh(pos2(x, y), Align2::LEFT_CENTER, &format!("{i}  {s}"), 18.0, Color32::WHITE); } }
-        if self.cfg.hist && !self.cfg.facts { if let Some(h) = self.views.get(p, self.cfg.develop).and_then(|e| e.hist.as_deref()) { style::draw_histogram(pt, Rect::from_min_size(pos2(v.right() - 218.0, v.top() + 14.0), vec2(204.0, 100.0)), h); } }
+        if self.cfg.hist && !self.cfg.facts { if let Some(h) = self.views.get(p, self.cfg.develop).and_then(|e| e.hist.as_deref()) { style::draw_histogram(pt, Rect::from_min_size(pos2(v.right() - 218.0, v.top() + if self.mode == Mode::Full { 62.0 } else { 14.0 }), vec2(204.0, 100.0)), h); } }
         if self.cfg.facts {
             let i = f.info.clone().unwrap_or_default(); let dev = self.views.get(p, self.cfg.develop).and_then(|e| e.small.as_ref()).is_some_and(|s| s.developed);
             let mut s = format!("{}   {} / {}", f.name, self.cur + 1, self.shown.len()); if decode::is_raw(p) { s += if dev { "   RAW" } else { "   RAW (JPEG)" }; }
             sh(v.left_top() + vec2(18.0, 24.0), Align2::LEFT_CENTER, &s, 17.0, Color32::WHITE);
             sh(v.left_top() + vec2(18.0, 48.0), Align2::LEFT_CENTER, &[style::shot_line(&i), meta::date_text(f.when()), l.map(|l| format!("{:.0} × {:.0}   {:.0} %", l.size.x, l.size.y, l.scale * 100.0)).unwrap_or_default()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join("   ·   "), 14.0, Color32::from_gray(225));
             if !i.words.is_empty() { sh(v.left_top() + vec2(18.0, 70.0), Align2::LEFT_CENTER, &i.words.iter().map(|w| format!("#{w}")).collect::<Vec<_>>().join("  "), 14.0, Color32::from_gray(225)); }
-            if let Some(h) = self.views.get(p, self.cfg.develop).and_then(|e| e.hist.as_deref()) { style::draw_histogram(pt, Rect::from_min_size(pos2(v.right() - 218.0, v.top() + 14.0), vec2(204.0, 100.0)), h); }
+            if let Some(h) = self.views.get(p, self.cfg.develop).and_then(|e| e.hist.as_deref()) { style::draw_histogram(pt, Rect::from_min_size(pos2(v.right() - 218.0, v.top() + if self.mode == Mode::Full { 62.0 } else { 14.0 }), vec2(204.0, 100.0)), h); }
         }
     }
     /// Shows for a moment what was just set.
