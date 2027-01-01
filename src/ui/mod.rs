@@ -1,5 +1,5 @@
 //! The window: browser, full view, comparing, slide show. Editing is in `edit.rs`, other windows in `dialogs.rs`.
-pub mod raw; pub mod retouch; mod craft; mod browse; pub mod choose; pub mod helper; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
+pub mod raw; pub mod retouch; mod craft; mod update; mod browse; pub mod choose; pub mod helper; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
 pub use work::local as local_time;
 use crate::{batch, decode, extra, lang, lang::t, meta, save, store::{self, Store}, sys};
 use eframe::egui::{self, Color32, Key, Modifiers, TextureHandle};
@@ -43,11 +43,12 @@ pub struct Cfg {
     pub guided: bool, pub guide_again: bool, /// where the program lay when shortcuts to it were made
     pub link_exe: String, /// step 4: 0 and 1 the large editor, 2 the quick one
     pub big_editor: u8, pub own_names: Vec<String>, pub follow: bool, pub simple: bool, pub kind_asked: bool, pub copy_place: bool, pub cities_shut: bool, /// names are only looked for after a yes; older settings are changed once
-    pub names_ask: bool, /// language and size were chosen in this program (settings taken over from another one do not count)
+    pub names_ask: bool, /// new versions: the question was answered, look by itself, day of the last look, a version that is not wanted, the version that ran last
+    pub new_asked: bool, pub new_look: bool, pub new_day: String, pub new_skip: String, pub ran: String, /// language and size were chosen in this program (settings taken over from another one do not count)
     pub picked: bool, /// group copy: 0 no folder of its own, 1 named after the subject, 2 the name below
     pub out_order: String, pub out_trip: String,
 }
-impl Default for Cfg { fn default() -> Self { Cfg { names_ask: false, picked: false, out_order: String::new(), out_trip: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
+impl Default for Cfg { fn default() -> Self { Cfg { names_ask: false, new_asked: false, new_look: false, new_day: String::new(), new_skip: String::new(), ran: String::new(), picked: false, out_order: String::new(), out_trip: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Filter { pub text: String, pub stars: i8, pub exact: bool, pub labels: u8, pub tagged: bool, pub kind: u8, /// 0 off, 1 the subject is in focus, 2 also a little soft, 3 not in focus, 4 no subject found
@@ -79,7 +80,8 @@ pub struct App {
     /// comparing: one picture zoomed (times) and moved by itself
     alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub craft: Option<craft::Page>, pub details: craft::Details, pub craft_watch: Vec<(PathBuf, u128)>, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose, player: Option<player::Player>, /// the steps after the photos: videos are left out of the list
     photos_only: bool, pub followed: Option<follow::Undo>, pub folder_undo: Option<folder::Undo>, /// folders where the user said yes or no to looking for names, until the program is closed
-    name_yes: HashSet<PathBuf>, name_no: HashSet<PathBuf>,
+    name_yes: HashSet<PathBuf>, name_no: HashSet<PathBuf>, /// the card about a new version is put away until the next start; start again after the update
+    new_later: bool, new_again: Option<Instant>,
 }
 
 pub fn run(start: Option<PathBuf>) -> Result<(), String> {
@@ -133,7 +135,7 @@ impl App {
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
             edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: None, warned_layers: None, undo_name: vec![],
-            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), craft: None, details: Default::default(), craft_watch: vec![], retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None, folder_undo: None, name_yes: HashSet::new(), name_no: HashSet::new(),
+            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), craft: None, details: Default::default(), craft_watch: vec![], retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None, folder_undo: None, name_yes: HashSet::new(), name_no: HashSet::new(), new_later: false, new_again: None,
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
         if a.cfg.guide_again { a.cfg.guided = false; }
@@ -616,7 +618,7 @@ impl eframe::App for App {
         self.video_rest(); self.craft_look(ctx); self.steps(ctx);
         match self.mode { Mode::Choose => self.choose_view(ctx), Mode::Browse => { self.browse(ctx); self.arrange(ctx); } Mode::Full | Mode::Slides => self.full_view(ctx), Mode::Compare => self.compare_view(ctx), Mode::Edit => self.edit_view(ctx), Mode::Map => self.map_view(ctx), Mode::Develop => self.raw_view(ctx), Mode::Retouch if self.craft.is_some() => self.craft_view(ctx), Mode::Retouch => self.retouch_view(ctx), Mode::Film => {} }
         self.dialogs(ctx); /* settings are kept every few seconds, not only when the app is closed */ let id = egui::Id::new("kept"); let now = ctx.input(|i| i.time); if self.cfg.asked && now - ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(-9.0) > 2.0 { ctx.data_mut(|d| d.insert_temp(id, now)); self.save_cfg(); if self.saved.is_empty() { ctx.request_repaint(); } }
-        self.ask_card(ctx); self.fetching(ctx); self.toasts(ctx); self.undo_line(ctx); self.follow_line(ctx); self.folder_line(ctx);
+        self.ask_card(ctx); self.fetching(ctx); self.new_version(ctx); self.toasts(ctx); self.undo_line(ctx); self.follow_line(ctx); self.folder_line(ctx);
         // prepare neighbours, so that the next picture is there at once
         let (keep, full) = self.keep_list();
         self.views.finish(&keep, &full, &self.work);
@@ -644,7 +646,7 @@ impl eframe::App for App {
         }
     }
     // the drivers of the graphics card can hang when they are unloaded after the bird models were used, so the program ends at once
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.craft_tidy(); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } sys::end(); }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.keep_raw(); self.keep_retouch(true); self.craft_tidy(); self.save_cfg(); self.chat.hush(); self.chat.end_pull(); crate::own::end(); if crate::fetch::busy() { crate::fetch::stop(); std::thread::sleep(std::time::Duration::from_millis(450)); } crate::update::finish(self.new_again.is_some_and(|t| t.elapsed().as_secs() < 60)); sys::end(); }
 }
 /// Closing with work that is not saved: the window stays open and warns. Only when it is closed again soon after the warning it really closes; later the warning comes again.
 fn stays(warned: &mut Option<Instant>, now: Instant) -> bool { if warned.take().is_some_and(|w| now.duration_since(w).as_secs() < 20) { return false; } *warned = Some(now); true }

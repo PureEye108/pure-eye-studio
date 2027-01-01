@@ -158,6 +158,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.cfg.ai.web, format!("{} {}", ic::GLOBE, t("Internet"))).on_hover_text(t("The AI may search the internet. Only the words of the search are sent."));
                 #[cfg(windows)] if style::icon(ui, ic::MICROPHONE, t("Speak instead of writing (Windows + H)"), false).clicked() { e.request_focus(); sys::dictate(); }
+                if style::icon(ui, ic::LIGHTBULB, t("Send this as a wish to the maker of the program"), false).clicked() { let s = std::mem::take(&mut self.chat.text); self.dlg = Some(super::dialogs::Dialog::More(super::more::More::Wish(s, String::new()))); }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| if self.chat.busy && !photo { if ui.add(egui::Button::new(format!("{}  {}", ic::STOP, t("Stop"))).min_size(vec2(90.0, 34.0))).clicked() { self.chat.stop.store(true, SeqCst); } } else if style::primary(ui, t("Send")).clicked() { send = Some(self.chat.text.clone()); });
             });
         });

@@ -78,6 +78,8 @@ impl App {
                 if let Some(d) = super::samples() { if item(ui, ic::IMAGES, t("Sample photos to try"), "") { self.set_mode(Mode::Browse); self.go(super::samples_open(&d)); } }
                 if item(ui, ic::VIDEO, t("Videos and manual on the web"), "") { let _ = sys::open(if self.cfg.lang == 1 { "https://pureeye.art/software/pure-eye-studio-vi" } else { "https://pureeye.art/software/pure-eye-studio" }.as_ref()); }
                 ui.menu_button(format!("{}   {}", ic::TRANSLATE, t("Language")), |ui| egui::ScrollArea::vertical().max_height(520.0).show(ui, |ui| { ui.set_min_width(250.0); for i in crate::lang::there() { let l = crate::lang::LIST[i]; if ui.radio(self.cfg.lang == i, if l[1] == l[2] { l[1].to_string() } else { format!("{}  ·  {}", l[1], l[2]) }).clicked() { self.speak(ui.ctx(), i); ui.close(); } } }));
+                if item(ui, ic::LIGHTBULB, t("Send a wish"), "") { self.dlg = Some(Dialog::More(More::Wish(String::new(), String::new()))); }
+                if crate::update::kind().is_some() && item(ui, ic::ARROWS_CLOCKWISE, t("Look for a new version"), "") { self.look_new(); }
                 if item(ui, ic::BUG, t("Report a problem"), "") { self.dlg = Some(Dialog::More(More::Problem(String::new(), true, None))); }
                 
                 ui.separator(); if item(ui, ic::GLOBE, "pureeye.art", "") { let _ = sys::open(super::more::SITE.as_ref()); }

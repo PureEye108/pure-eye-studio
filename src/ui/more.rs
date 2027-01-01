@@ -10,7 +10,8 @@ pub enum More {
     Words(Vec<PathBuf>, String), Bird(Box<super::groups::Ask>), Deep(Box<super::deep::Deep>), DeepDone(Box<super::deep::Result_>), ForgetPeople, Check(Box<super::names::Check>), Life(Box<super::names::Life>), Sort(Box<super::names::Sort>), Level(Option<Result<crate::brain::Test, ()>>), AllNames(Vec<(u32, Vec<PathBuf>)>), /// simple and offline, or with AI?
     Kind, Quick, City(String, Vec<crate::place::Town>), Place(Box<super::places::Ask>), /// may names and errors be sent?
     Share, /// a message to the maker, with the last lines of the log
-    Problem(String, bool, Option<Vec<String>>),
+    Problem(String, bool, Option<Vec<String>>), /// what the user would like the program to do; his e-mail address if he wants an answer
+    Wish(String, String),
 }
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -20,8 +21,11 @@ impl Default for Paper { fn default() -> Self { Paper { size: 0, each: 1, names:
 const PAPER: [(&str, f32, f32); 7] = [("A4", 210.0, 297.0), ("A3", 297.0, 420.0), ("A5", 148.0, 210.0), ("Letter", 215.9, 279.4), ("10 × 15", 102.0, 152.0), ("13 × 18", 127.0, 178.0), ("20 × 30", 203.0, 305.0)];
 
 /// Cancel and the main button. True when the main button (or Enter) was pressed.
-pub fn buttons(ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool) -> bool {
-    ui.add_space(12.0); let enter = ui.input(|i| i.key_pressed(egui::Key::Enter)); let mut r = false;
+/// Enter belongs to the text here, so only the button sends.
+fn wish_buttons(ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool) -> bool { two(ui, ok, on, keep, false) }
+pub fn buttons(ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool) -> bool { two(ui, ok, on, keep, true) }
+fn two(ui: &mut egui::Ui, ok: &str, on: bool, keep: &mut bool, by_key: bool) -> bool {
+    ui.add_space(12.0); let enter = by_key && ui.input(|i| i.key_pressed(egui::Key::Enter)); let mut r = false;
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 38.0), egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.add_enabled_ui(on, |ui| if style::primary(ui, ok).clicked() || (enter && on) { r = true; }); if ui.add(egui::Button::new(t("Cancel")).min_size(vec2(90.0, 36.0))).clicked() { *keep = false; } });
     if r { *keep = false; } r
 }
@@ -45,7 +49,7 @@ impl App {
     pub fn speak(&mut self, c: &egui::Context, n: usize) { self.cfg.lang = n; lang::set(n); style::fonts(c); self.groups.renew(); }
     /// With AI, or only the simple viewer.
     pub fn set_kind(&mut self, ai: bool) { self.cfg.kind_asked = true; self.cfg.ai_choice = true; self.cfg.simple = !ai; crate::store::set_simple(!ai); self.choose = Default::default(); if !ai { self.chat.hush(); if self.cards() { self.toggle_groups(); } } self.groups.renew(); }
-    pub fn more_wide(m: &More) -> f32 { match m { More::Welcome => 520.0, More::Kind => 760.0, More::Quick => 760.0, More::City(..) => 520.0, More::Place(_) => 640.0, More::Share | More::Problem(..) => 600.0, More::About => 620.0, More::Import(_) => 800.0, More::Drop(..) => 620.0, More::Bird(_) | More::Deep(_) => 700.0, More::DeepDone(_) => 860.0, More::Check(_) => 1180.0, More::Life(_) => 860.0, More::Sort(_) | More::Level(_) => 640.0, _ => 500.0 } }
+    pub fn more_wide(m: &More) -> f32 { match m { More::Welcome => 520.0, More::Kind => 760.0, More::Quick => 760.0, More::City(..) => 520.0, More::Place(_) => 640.0, More::Share | More::Problem(..) | More::Wish(..) => 600.0, More::About => 620.0, More::Import(_) => 800.0, More::Drop(..) => 620.0, More::Bird(_) | More::Deep(_) => 700.0, More::DeepDone(_) => 860.0, More::Check(_) => 1180.0, More::Life(_) => 860.0, More::Sort(_) | More::Level(_) => 640.0, _ => 500.0 } }
     pub fn more(&mut self, ui: &mut egui::Ui, d: &mut More, high: f32) -> bool {
         let mut keep = true;
         match d {
@@ -110,10 +114,19 @@ impl App {
                 ui.add_space(4.0); if ui.button(format!("{}  {}", ic::FILE_TEXT, t("Save as a text file"))).on_hover_text(t("For sending it yourself, for example with WhatsApp")).clicked() { if let Some(p) = rfd::FileDialog::new().set_file_name("Pure Eye Studio report.txt").add_filter("Text", &["txt"]).save_file() { let x = crate::report::as_file(s, if *lines { l } else { &[] }); match std::fs::write(&p, x) { Ok(()) => { let q = p.display().to_string(); self.say(format!("{} {q}", t("Saved:"))); } Err(e) => self.fail(e.to_string()) } } }
                 if buttons(ui, t("Send"), !s.trim().is_empty(), &mut keep) { self.cfg.report.number(); let (id, s, b) = (self.cfg.report.id.clone(), s.clone(), if *lines { l.clone() } else { vec![] }); self.work.later(move || crate::report::message(&id, &s, &b), |a, r| match r { Ok(()) => a.say(t("Thank you, your message was sent.")), Err(e) => a.fail(format!("{} {e}", t("The message could not be sent."))) }); }
             }
+            More::Wish(s, m) => {
+                title(ui, t("What should the program do next?")); ui.add(egui::Label::new(t("A new function, a better way to do something, or a thing that bothers you. Your wishes help to decide what comes in the next version.")).wrap()); ui.add_space(6.0);
+                let e = ui.add(egui::TextEdit::multiline(s).desired_rows(6).desired_width(f32::INFINITY).hint_text(t("Your wish, in any language"))); if ui.memory(|m| m.focused().is_none()) { e.request_focus(); } ui.add_space(6.0); ui.label(t("E-mail, if you would like an answer (you can leave it empty)")); ui.add(egui::TextEdit::singleline(m).desired_width(f32::INFINITY));
+                ui.add_space(4.0); ui.label(RichText::new(t("Sent: what you write here, the version of the program and the kind of system. Nothing else.")).small().weak());
+                if s.chars().count() > 2500 { *s = s.chars().take(2500).collect(); }
+                if wish_buttons(ui, t("Send my wish"), s.trim().chars().count() >= 5, &mut keep) { self.cfg.report.number(); let (id, x) = (self.cfg.report.id.clone(), format!("WISH: {}{}", s.trim(), if m.trim().is_empty() { String::new() } else { format!("\n\nE-mail: {}", m.trim().chars().take(120).collect::<String>()) })); let (s, m) = (s.clone(), m.clone());
+                    self.work.later(move || crate::report::message(&id, &x, &[]), |a, r| match r { Ok(()) => a.say(t("Thank you. Your wish has arrived.")), Err(e) => { crate::store::log(&format!("wish: {e}")); a.fail(t("The wish could not be sent. Your text is still there; please try again later.")); if a.dlg.is_none() { a.dlg = Some(super::dialogs::Dialog::More(More::Wish(s, m))); } } }); }
+            }
             More::About => {
-                ScrollArea::vertical().max_height((high - 60.0).max(200.0)).auto_shrink([false, true]).show(ui, |ui| {
+                let mut wish = false; ScrollArea::vertical().max_height((high - 60.0).max(200.0)).auto_shrink([false, true]).show(ui, |ui| {
                     ui.horizontal(|ui| { logo(ui, 84.0); ui.add_space(8.0); ui.vertical(|ui| { ui.label(style::bold(crate::store::NAME).size(24.0)); ui.label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION"))); ui.label(t("Free, not for selling. It names birds without the internet.")); }); });
                     ui.add_space(8.0); ui.add(egui::Label::new(if crate::store::VIEWER { t("A small, quick viewer for photos, RAW files and videos. It names birds without the internet. For developing RAW files and editing details take its big sister, Pure Eye Studio.") } else { t("A quick photo viewer and RAW editor in five steps: look, choose the sharp ones, develop, edit details with layers, and see them on the map. With names of birds, noise removal and an AI helper on your own computer.") }).wrap());
+                    ui.add_space(6.0); ui.horizontal_wrapped(|ui| { if crate::update::kind().is_some() && ui.button(format!("{}  {}", ic::ARROWS_CLOCKWISE, t("Look for a new version"))).clicked() { self.look_new(); } if ui.button(format!("{}  {}", ic::LIGHTBULB, t("Send a wish"))).clicked() { wish = true; } });
                     ui.separator(); ui.label(style::bold(t("Who made it")).size(16.0));
                     ui.label(style::bold("Phùng Quang Hưng")); ui.label(t("Wildlife and documentary photographer in Da Nang, Vietnam")); ui.add_space(4.0);
                     link(ui, ic::GLOBE, "pureeye.art", SITE); link(ui, ic::WHATSAPP_LOGO, "+84 948 546 920 (WhatsApp)", "https://wa.me/84948546920"); link(ui, ic::GITHUB_LOGO, "github.com/PureEye108/pure-eye-studio", "https://github.com/PureEye108/pure-eye-studio"); link(ui, ic::MUSIC_NOTES, "pureeye.bandcamp.com", "https://pureeye.bandcamp.com/");
@@ -122,7 +135,7 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(format!("{} LibRaw, libjpeg-turbo, egui, resvg, jxl-oxide, heifer, moxcms, SQLite, tract, ONNX Runtime, DirectML, YOLOX, Be Vietnam Pro, Phosphor Icons", t("Made with:"))).small().weak()).wrap());
                     ui.horizontal_wrapped(|ui| { ui.label(RichText::new(format!("{}: {}", t("Settings and saved thumbnails"), crate::store::data_dir().display())).small().weak()); if ui.small_button(t("Open")).clicked() { let _ = sys::open(crate::store::data_dir().as_os_str()); } });
                 });
-                ui.add_space(8.0); if ui.button(t("Close")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) { keep = false; }
+                ui.add_space(8.0); if ui.button(t("Close")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Enter)) { keep = false; } if wish { *d = More::Wish(String::new(), String::new()); }
             }
             More::Import(c) => self.import_window(ui, c, high, &mut keep),
             More::Mail(v, side) => {
@@ -194,7 +207,7 @@ impl App {
             More::ForgetPeople => { title(ui, t("Forget all faces and names?")); ui.add(egui::Label::new(RichText::new(t("No photo is changed. Keywords that were written stay.")).weak()).wrap()); if buttons(ui, t("Forget"), true, &mut keep) { self.work.store.forget_people(); self.groups = Default::default(); self.say(t("Done")); } }
             More::Reset => {
                 title(ui, t("All settings as at the first start?")); ui.add(egui::Label::new(RichText::new(t("Favorites, programs and your own presets stay. No photo is changed.")).weak()).wrap());
-                if buttons(ui, t("Reset"), true, &mut keep) { let o = self.cfg.clone(); self.cfg = super::Cfg { lang: o.lang, asked: true, picked: true, names_ask: true, favs: o.favs, programs: o.programs, presets: o.presets, targets: o.targets, last: o.last, history: o.history, start: o.start, music: o.music, words: o.words, import: o.import, country: o.country, places: o.places, bird_words: o.bird_words, level: o.level, level_asked: o.level_asked, card: o.card, report: o.report, ai_shown: o.ai_shown, ..Default::default() }; style::apply(ui.ctx(), self.cfg.theme, self.cfg.scale); self.refilter(); self.scroll_to = true; }
+                if buttons(ui, t("Reset"), true, &mut keep) { let o = self.cfg.clone(); self.cfg = super::Cfg { lang: o.lang, asked: true, picked: true, names_ask: true, new_asked: o.new_asked, new_look: o.new_look, new_day: o.new_day, new_skip: o.new_skip, ran: o.ran, favs: o.favs, programs: o.programs, presets: o.presets, targets: o.targets, last: o.last, history: o.history, start: o.start, music: o.music, words: o.words, import: o.import, country: o.country, places: o.places, bird_words: o.bird_words, level: o.level, level_asked: o.level_asked, card: o.card, report: o.report, ai_shown: o.ai_shown, ..Default::default() }; style::apply(ui.ctx(), self.cfg.theme, self.cfg.scale); self.refilter(); self.scroll_to = true; }
             }
         }
         keep

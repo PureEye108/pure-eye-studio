@@ -294,5 +294,6 @@ pub fn dictate() {
 
 /// Ends the program without unloading libraries. Everything has to be saved before.
 pub fn end() {
+    while crate::update::AT_WORK.load(std::sync::atomic::Ordering::SeqCst) { std::thread::sleep(std::time::Duration::from_millis(50)); }
     #[cfg(windows)] { #[link(name = "kernel32")] extern "system" { fn GetCurrentProcess() -> isize; fn TerminateProcess(p: isize, code: u32) -> i32; } /* SAFETY: the own process */ unsafe { TerminateProcess(GetCurrentProcess(), 0); } }
 }

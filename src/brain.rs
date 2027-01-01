@@ -106,11 +106,13 @@ impl Net {
     fn open(p: &Path, gpu: bool) -> Result<Net, String> {
         let f = |l: GraphOptimizationLevel| -> Result<Session, Box<dyn std::error::Error>> {
             let mut b = Session::builder(env()?)?.with_optimization_level(l).map_err(|e| e.to_string())?.with_log_level(ort::logging::LogLevel::Fatal).map_err(|e| e.to_string())?.with_quant_qdq(false).map_err(|e| e.to_string())?;
+            /* ONNX Runtime 1.24 on Linux with an ARM processor: with its newest ARM kernels and the rearranged layout a network now and then gave no numbers at all */
+            if cfg!(all(target_os = "linux", target_arch = "aarch64")) { b = b.with_config_entry("mlas.disable_kleidiai", "1").map_err(|e| e.to_string())?; }
             if gpu { b = b.with_memory_pattern(false).map_err(|e| e.to_string())?.with_execution_providers([ort::ep::DirectML::default().with_device_id(card().map(|c| c.0).unwrap_or(0)).build().error_on_failure()]).map_err(|e| e.to_string())?; }
             else { let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4); b = b.with_intra_threads(if p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("noise")) { if n <= 4 { n } else { (n - 2).min(16) } } else { (n * 2 / 3).clamp(1, 12) }).map_err(|e| e.to_string())?.with_intra_op_spinning(false).map_err(|e| e.to_string())?; /* the engine otherwise keeps its whole work space, about 1 GB for a large network */ if small() { b = b.with_memory_pattern(false).map_err(|e| e.to_string())?.with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()]).map_err(|e| e.to_string())?; } }
             Ok(b.commit_from_file(p)?)
         };
-        let mut r = f(GraphOptimizationLevel::All); if r.is_err() { r = f(GraphOptimizationLevel::Level1); }
+        let mut r = f(if cfg!(all(target_os = "linux", target_arch = "aarch64")) { GraphOptimizationLevel::Level2 } else { GraphOptimizationLevel::All }); if r.is_err() { r = f(GraphOptimizationLevel::Level1); }
         r.map(|s| Net { s, gpu }).map_err(|e| format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy()))
     }
     fn run(&mut self, shape: &[usize], d: Vec<f32>) -> Result<Vec<Vec<f32>>, String> {

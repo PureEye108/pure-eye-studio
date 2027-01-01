@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Pure Eye Studio: looks at photos quickly, rates, compares, edits and converts them.
-mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod craft; mod link; mod sys; mod ui; mod video;
+mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod craft; mod link; mod sys; mod update; mod ui; mod video;
 use std::path::{Path, PathBuf};
 
 /// Commands without a window, also used by the tests:
@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 ///   --rate STARS FILES...
 ///   --register, --unregister                  puts the app on the system's list of programs for pictures
 fn cli(a: &[String]) -> Result<(), String> {
+    if a.iter().any(|x| x == "--version") { println!("{}", env!("CARGO_PKG_VERSION")); return Ok(()); }
+    if a.iter().any(|x| x == "--update") { println!("{}", update::by_hand()?); return Ok(()); }
     if ["--linear", "--clean", "--selftest", "--export", "--look", "--sheet", "--close", "--try", "--presets-in", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
     let opt = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
     let with = ["--size", "--format", "--convert", "--rate", "--birds", "--level", "--ask", "--lang", "--model", "--film", "--out", "--style", "--music", "--height", "--city"];
@@ -87,6 +89,7 @@ fn main() {
     std::panic::set_hook(Box::new(|i| { /* the second RAW reader gives up in this way; that is caught */ if !i.location().is_some_and(|l| l.file().contains("rawler")) { store::log(&format!("error: {i}")) } }));
     let _ = std::fs::create_dir_all(store::data_dir());
     let a: Vec<String> = std::env::args().skip(1).collect();
+    if a.iter().any(|x| x == "--version" || x == "--update") { if let Err(e) = cli(&a) { eprintln!("{e}"); std::process::exit(1); } return; }
     if a.iter().any(|x| x.starts_with("--")) { brain::join(); let r = cli(&a); own::end(); if let Err(e) = r { eprintln!("{e}"); std::process::exit(1); } return; }
     store::log(concat!("start ", env!("CARGO_PKG_VERSION"))); sys::taskbar_name(); std::thread::spawn(brain::join);
     let r = std::panic::catch_unwind(|| ui::run(a.first().map(PathBuf::from))).unwrap_or_else(|_| Err("The window failed.".into()));

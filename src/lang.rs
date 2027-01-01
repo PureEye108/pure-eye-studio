@@ -9,6 +9,8 @@ static NOW: AtomicUsize = AtomicUsize::new(0);
 static WORDS: AtomicPtr<Table> = AtomicPtr::new(std::ptr::null_mut());
 const FILE: &str = include_str!("../assets/lang.txt");
 
+/// A column of the table inside the program: 1 Vietnamese, 2 French, 3 Spanish, 4 German.
+fn inside(c: usize) -> Table { FILE.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).filter_map(|l| { let mut v = l.split('|').map(str::trim); let k = v.next()?; Some((k, v.nth(c - 1).filter(|x| !x.is_empty())?)) }).collect() }
 fn read(s: &'static str) -> Table { s.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).filter_map(|l| { let mut v = l.split('|').map(str::trim); let k = v.next()?; Some((k, v.next().filter(|x| !x.is_empty())?)) }).collect() }
 fn file(n: usize) -> Option<PathBuf> { beside(&format!("{}.txt", LIST.get(n)?[0])) }
 fn beside(name: &str) -> Option<PathBuf> { let mut v: Vec<PathBuf> = std::env::var_os("PVAI_LANGS").map(PathBuf::from).into_iter().collect(); if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) { v.push(d.join("languages")); v.push(d.join("../Resources/languages")); } v.into_iter().map(|d| d.join(name)).find(|p| p.is_file()) }
@@ -37,7 +39,7 @@ pub fn t(s: &'static str) -> &'static str { say(s) }
 pub fn set(n: usize) {
     static DONE: Mutex<Vec<(usize, usize)>> = Mutex::new(vec![]); let mut d = DONE.lock().unwrap_or_else(|e| e.into_inner());
     let n = if n < LIST.len() { n } else { 0 }; let (n, p) = if n == 0 { (0, 0) } else if let Some(x) = d.iter().find(|x| x.0 == n) { *x } else {
-        let w = if n == 1 { Some(read(FILE)) } else { file(n).and_then(|f| std::fs::read(f).ok()).map(|b| read(String::leak(String::from_utf8_lossy(&b).trim_start_matches('\u{feff}').to_string()))) };
+        let w = if n == 1 { Some(read(FILE)) } else { file(n).and_then(|f| std::fs::read(f).ok()).map(|b| { let mut w = read(String::leak(String::from_utf8_lossy(&b).trim_start_matches('\u{feff}').to_string())); /* newer texts of these three are inside the program */ if let Some(c) = ["fr", "es", "de"].iter().position(|c| *c == LIST[n][0]) { w.extend(inside(c + 2)); } w }) };
         match w { Some(w) => { let x = (n, Box::leak(Box::new(w)) as *mut Table as usize); d.push(x); x } None => (0, 0) } };
     WORDS.store(p as *mut Table, Release); NOW.store(n, Relaxed);
 }
