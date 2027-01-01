@@ -32,3 +32,12 @@ Tests: `PVAI_MODELS=<folder models> cargo test`. Names on the command line: `--b
 | `src/report.rs`, `server/` | corrections and errors that users agreed to send; the server (Cloudflare Worker and D1) |
 
 Windows: `src/quick.rs` replaces powf, expf, sinf ... of the mingw C library, which are 5 to 15 times slower. Keep it.
+
+## Updates are signed
+
+The program only takes an update whose list was signed with a secret key of the maker. The public keys are in `assets/update-keys.txt` (a main key and a spare one). While that file holds no key, the build has no automatic update.
+
+1. Once, on the maker's own computer: `python make/sign.py key`. Put the two public keys into `assets/update-keys.txt` and build. Keep a copy of the secret keys on a USB stick. If both are lost, the users have to get the next version by hand.
+2. For every release, when all `update-*.json` are in it: `python make/sign.py release v1.8.0`. It signs the lists and adds the `.sig` files. Until then the programs say nothing about the new version.
+
+The secret keys never go to GitHub, also not as a "secret" of the workflow: whoever gets into the account could use them there.

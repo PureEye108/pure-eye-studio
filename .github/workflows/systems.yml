@@ -28,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          grep -qE '^[0-9a-f]{64}$' assets/update-keys.txt || { echo 'assets/update-keys.txt is empty: this version could never update itself. See make/sign.py'; exit 1; }
           set -euo pipefail; V=${TAG#v}; mkdir -p done part; P=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 5 --json tagName -q '.[].tagName' | grep -vx "$TAG" | head -1 || true)
           for n in Studio Viewer; do gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Pure-Eye-$n-$V-windows-x64.zip" -D part; (cd part; unzip -q "Pure-Eye-$n-$V-windows-x64.zip"; rm *.zip); rm -f part/prev.json; [ -n "$P" ] && gh release download "$P" -R "$GITHUB_REPOSITORY" -p "update-$n-windows-x64.json" -O part/prev.json || true
             python3 make/update.py "part/Pure Eye $n" "$n-windows-x64" "$TAG" done part/prev.json; done

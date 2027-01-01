@@ -11,6 +11,7 @@ The source code of Pure Eye Studio is under the MIT licence. It was written new 
 | [image](https://github.com/image-rs/image), [psd](https://crates.io/crates/psd), [resvg](https://github.com/linebender/resvg), [libwebp](https://chromium.googlesource.com/webm/libwebp) | other formats | MIT, Apache-2.0, BSD |
 | [moxcms](https://crates.io/crates/moxcms) | colour profiles | BSD-3-Clause or Apache-2.0 |
 | [egui](https://github.com/emilk/egui) | the window | MIT or Apache-2.0 |
+| [ed25519-dalek](https://github.com/dalek-cryptography/curve25519-dalek) | checking the signature of an update | BSD-3-Clause |
 | [SQLite](https://sqlite.org) | saved thumbnails | public domain |
 | [rodio](https://github.com/RustAudio/rodio), [Symphonia](https://github.com/pdeljanov/Symphonia) and others | music in the slide show | MIT, Apache-2.0, MPL-2.0 |
 | [YOLOX-s](https://github.com/Megvii-BaseDetection/YOLOX) by Megvii (`assets/subjects.onnx`, stored with 16 bits), trained on the COCO pictures | finding birds, animals and people | Apache-2.0 |

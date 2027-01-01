@@ -41,6 +41,8 @@ tiff = "0.11"
 raw-window-handle = "0.6"
 base64 = "0.22"
 sha2 = "0.10"
+# checks the signature of the update list
+ed25519-dalek = { version = "2", default-features = false }
 rawler = { version = "0.8", default-features = false }
 # the film part (Memory Film Studio)
 jpeg-decoder = "0.3"

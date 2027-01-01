@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Pure Eye Studio: looks at photos quickly, rates, compares, edits and converts them.
-mod quick; mod ai; mod batch; mod brain; mod chimve; mod cloud; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod craft; mod link; mod sys; mod update; mod ui; mod video;
+mod quick; mod ai; mod batch; mod brain; mod chimve; mod cloud; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod steps; mod store; mod style; mod subject; mod craft; mod link; mod sys; mod update; mod ui; mod video;
 use std::path::{Path, PathBuf};
 
 /// Commands without a window, also used by the tests:
@@ -91,7 +91,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a.iter().any(|x| x == "--version" || x == "--update") { if let Err(e) = cli(&a) { eprintln!("{e}"); std::process::exit(1); } return; }
     if a.iter().any(|x| x.starts_with("--")) { brain::join(); let r = cli(&a); own::end(); if let Err(e) = r { eprintln!("{e}"); std::process::exit(1); } return; }
-    store::log(concat!("start ", env!("CARGO_PKG_VERSION"))); sys::taskbar_name(); std::thread::spawn(brain::join);
+    store::log(concat!("start ", env!("CARGO_PKG_VERSION"))); update::mend(); sys::taskbar_name(); std::thread::spawn(brain::join);
     let r = std::panic::catch_unwind(|| ui::run(a.first().map(PathBuf::from))).unwrap_or_else(|_| Err("The window failed.".into()));
     if let Err(e) = r {
         store::log(&e);
