@@ -108,6 +108,8 @@ pub fn samples_open(d: &std::path::Path) -> PathBuf {
     }
     d.into()
 }
+/// At the very first start the sample photos are shown, from a folder where their settings can be saved.
+fn samples_first() -> Option<PathBuf> { samples().map(|d| samples_open(&d)) }
 fn cfg_file() -> PathBuf { store::data_dir().join("settings.json") }
 
 impl App {
@@ -145,7 +147,7 @@ impl App {
             Some(p) if p.is_dir() => { let p = std::path::absolute(&p).unwrap_or(p); a.go(p); }
             Some(p) if p.is_file() => { let p = std::path::absolute(&p).unwrap_or(p); a.open_file(p); }
             // a new user sees three RAW photos to try
-            _ => { let d = a.cfg.start.clone().filter(|d| d.is_dir()).or_else(|| a.cfg.last.clone().filter(|d| d.is_dir())).or_else(samples).or_else(|| a.places.first().map(|p| p.1.clone())); if let Some(d) = d { a.go(d); } }
+            _ => { let d = a.cfg.start.clone().filter(|d| d.is_dir()).or_else(|| a.cfg.last.clone().filter(|d| d.is_dir())).or_else(samples_first).or_else(|| a.places.first().map(|p| p.1.clone())); if let Some(d) = d { a.go(d); } }
         }
         a
     }
