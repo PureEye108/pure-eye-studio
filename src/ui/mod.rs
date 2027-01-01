@@ -1,6 +1,5 @@
 //! The window: browser, full view, comparing, slide show. Editing is in `edit.rs`, other windows in `dialogs.rs`.
-pub mod raw; pub mod retouch; mod craft; mod update; mod browse; pub mod choose; pub mod helper; mod chat; pub mod cloud; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
-pub use work::local as local_time;
+pub mod raw; pub mod retouch; mod craft; mod update; mod browse; pub mod choose; pub mod helper; mod chat; pub mod cloud; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub(crate) use crate::style; mod view; mod work;
 use crate::{batch, decode, extra, lang, lang::t, meta, save, store::{self, Store}, sys};
 use eframe::egui::{self, Color32, Key, Modifiers, TextureHandle};
 use std::{collections::{BTreeSet, HashMap, HashSet}, path::{Path, PathBuf}, sync::{mpsc, Arc}, time::Instant};
@@ -70,8 +69,7 @@ impl Filter { pub fn sharp_ok(&self, s: Option<&crate::focus::Short>) -> bool {
     match (self.sharp, verdict(s.blur)) { (1, Sharp) | (2, Sharp | Soft) | (3, Soft | Blurred | Unknown) => true, _ => false }
 } }
 
-#[derive(PartialEq, Clone, Copy)]
-pub enum Mode { Browse, Full, Compare, Edit, Slides, Map, Film, Develop, Retouch, Choose }
+pub use crate::steps::Mode;
 
 pub struct App {
     pub cfg: Cfg, saved: String, pub work: Arc<Work>, rx: mpsc::Receiver<Msg>,
@@ -308,7 +306,7 @@ impl App {
             let (mut ok, mut bad) = (vec![], vec![]); let root = d; let mut seen = HashMap::new(); let mut at: HashMap<PathBuf, PathBuf> = HashMap::new(); if let Some((s, plan)) = by { for (i, s) in s.iter().enumerate() { if let Some(f) = s.files.first() { let q = plan.dir(i, &f.from, &mut seen); for f in &s.files { at.insert(f.from.clone(), q.clone()); } } } }
             for p in v {
                 if pr.stop.load(std::sync::atomic::Ordering::SeqCst) { break; }
-                let one = |p: &Path, to: &Path| -> std::io::Result<()> { if mv && std::fs::rename(p, to).is_ok() { return Ok(()); } std::fs::copy(p, to)?; if std::fs::metadata(to)?.len() != std::fs::metadata(p)?.len() { let _ = std::fs::remove_file(to); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(p).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(to).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(p)?; } crate::extra::mark_copied(p); Ok(()) };
+                let one = |p: &Path, to: &Path| if mv { crate::extra::move_file(p, to) } else { crate::extra::copy_file(p, to) };
                 let d = at.remove(&p).unwrap_or_else(|| root.clone()); if p.parent() == Some(&d) && mv { continue; } if let Err(e) = std::fs::create_dir_all(&d) { bad.push(format!("{}: {e}", d.display())); continue; }
                 let to = batch::free_with_work(&p, &d);
                 match one(&p, &to) { Ok(()) => { for (s, q) in batch::work_files(&p, &to) { if let Err(e) = one(&s, &q) { bad.push(format!("{}: {e}", s.display())); } } if mv { st.file_moved(&p, &to); } ok.push(p) } Err(e) => bad.push(format!("{}: {e}", p.display())) }

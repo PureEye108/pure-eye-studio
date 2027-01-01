@@ -58,19 +58,35 @@ pub fn was_copied(p: &Path, size: u64, date: i64) -> bool { if !on_a_card(p) { r
 pub fn mark_copied(p: &Path) { if !on_a_card(p) { return; } let Ok(m) = std::fs::metadata(p) else { return }; let d = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0); let k = copied_key(p, m.len(), d); if COPIED.write().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).insert(k.clone()) { FRESH.lock().unwrap_or_else(|e| e.into_inner()).push(k); } }
 /// What has to be written down.
 pub fn fresh_copied() -> Vec<String> { std::mem::take(&mut *FRESH.lock().unwrap_or_else(|e| e.into_inner())) }
+/// Waits until a file is really on the disk, not only in the memory of the system. A few network drives cannot be asked; then it counts as done.
+fn on_disk(p: &Path) -> std::io::Result<()> {
+    // Windows only answers for a file that is open for writing, so the protection of a protected photo is taken away for a moment (it is the copy, never the original)
+    let old = std::fs::metadata(p)?.permissions(); let closed = old.readonly(); #[allow(clippy::permissions_set_readonly_false)] if closed { let mut q = old.clone(); q.set_readonly(false); std::fs::set_permissions(p, q)?; }
+    let r = std::fs::File::options().write(true).open(p).and_then(|f| f.sync_all()); if closed { let _ = std::fs::set_permissions(p, old); }
+    match r { Err(e) if matches!(e.kind(), std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput) || cfg!(windows) && e.raw_os_error() == Some(1) => Ok(()), r => r }
+}
+/// Moves a file. On the same disk it only gets another name. On another disk it is copied, and the old one goes only when the whole copy is surely on the disk; if anything fails before that, the old one stays.
+pub fn move_file(f: &Path, t: &Path) -> Result<(), String> {
+    if std::fs::rename(f, t).is_ok() { return Ok(()); }
+    copy(f, t, true)?; std::fs::remove_file(f).map_err(|e| e.to_string())
+}
 /// Copies a file completely or not at all, and keeps its date. Makes the folder.
-pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> {
+pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> { copy(f, t, false) }
+fn copy(f: &Path, t: &Path, sure: bool) -> Result<(), String> {
     let e = |x: std::io::Error| x.to_string(); let m = std::fs::metadata(f).map_err(e)?; if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(e)?; }
     let part = t.with_file_name(format!("{}.part", t.file_name().unwrap_or_default().to_string_lossy()));
     let done = std::fs::copy(f, &part).and_then(|_| std::fs::metadata(&part)).map_err(e).and_then(|k| if k.len() == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
     if let Err(x) = done { let _ = std::fs::remove_file(&part); return Err(x); }
     if let Ok(q) = m.modified() { let _ = std::fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(q)); }
-    std::fs::rename(&part, t).map_err(e)?; mark_copied(f); Ok(())
+    let r = (if sure { on_disk(&part) } else { Ok(()) }).and_then(|_| std::fs::rename(&part, t)).map_err(e); if r.is_err() { let _ = std::fs::remove_file(&part); return r; }
+    // on Linux and Mac the new name has to reach the disk too
+    #[cfg(unix)] if sure { if let Some(d) = t.parent().and_then(|d| std::fs::File::open(d).ok()) { let _ = d.sync_all(); } }
+    mark_copied(f); Ok(())
 }
 /// Was this file copied before? A copy that got stars or keywords later has another size, but the same date of the picture.
 fn same_file(a: &Path, b: &Path, m: &std::fs::Metadata) -> bool { let Ok(x) = std::fs::metadata(b) else { return false }; x.len() == m.len() || (kind(a) == 1 && x.len().abs_diff(m.len()) < 200_000 && { let (i, j) = (meta::read(a), meta::read(b)); i.taken != 0 && i.taken == j.taken && i.model == j.model && (i.w, i.h) == (j.w, j.h) }) }
 /// What is known about a file; without a date inside, the date of the file is used.
-pub fn dated(f: &Path) -> meta::Info { let mut i = if decode::is_picture(f) { meta::read(f) } else { Default::default() }; if i.taken == 0 { i.taken = std::fs::metadata(f).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| crate::ui::local_time(d.as_secs() as i64)).unwrap_or(0); } i }
+pub fn dated(f: &Path) -> meta::Info { let mut i = if decode::is_picture(f) { meta::read(f) } else { Default::default() }; if i.taken == 0 { i.taken = std::fs::metadata(f).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| meta::local_time(d.as_secs() as i64)).unwrap_or(0); } i }
 /// Copies photos from a card. The card is never changed. Files that are already there with the same name and size are skipped. Returns old and new names and the number of skipped ones.
 pub fn import(files: &[PathBuf], o: &Import, birds: &HashMap<PathBuf, Label>, inside: bool, pr: &Progress) -> Result<(Vec<(PathBuf, PathBuf)>, usize), String> {
     if o.to.is_none() { return Err("no folder".into()); } let mut seen = HashMap::new(); pr.all.store(files.len(), SeqCst); let (mut new, mut same) = (vec![], 0);
@@ -170,6 +186,17 @@ pub fn split(f: &Path, pr: &Progress) -> Result<(PathBuf, usize), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn moving_keeps_one_whole_photo() {
+        let d = std::env::temp_dir().join(format!("pes-move-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); let (a, b) = (d.join("a.nef"), d.join("x/b.nef")); let there = |p: &Path| std::fs::read(p).ok();
+        // the way for another disk, with a photo that is protected in the camera
+        std::fs::write(&a, b"photo").unwrap(); let when = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000); std::fs::File::options().write(true).open(&a).unwrap().set_modified(when).unwrap(); let mut q = std::fs::metadata(&a).unwrap().permissions(); q.set_readonly(true); std::fs::set_permissions(&a, q).unwrap();
+        copy(&a, &b, true).unwrap(); let m = std::fs::metadata(&b).unwrap(); assert!(m.permissions().readonly()); assert_eq!(m.modified().unwrap(), when); assert_eq!((there(&a), there(&b)), (Some(b"photo".to_vec()), Some(b"photo".to_vec()))); assert!(!d.join("x/b.nef.part").exists());
+        // it cannot arrive: the photo stays where it is and nothing half is left
+        std::fs::create_dir_all(d.join("full/c.nef/in")).unwrap(); assert!(move_file(&a, &d.join("full/c.nef")).is_err()); assert_eq!(there(&a), Some(b"photo".to_vec())); assert!(!d.join("full/c.nef.part").exists());
+        move_file(&a, &d.join("c.nef")).unwrap(); assert_eq!((there(&a), there(&d.join("c.nef"))), (None, Some(b"photo".to_vec())));
+        #[cfg(target_os = "linux")] { let far = PathBuf::from(format!("/dev/shm/pes-move-{}.nef", std::process::id())); if Path::new("/dev/shm").is_dir() { assert!(std::fs::rename(d.join("c.nef"), &far).is_err(), "this should be another disk"); move_file(&d.join("c.nef"), &far).unwrap(); assert_eq!((there(&d.join("c.nef")), there(&far)), (None, Some(b"photo".to_vec()))); let _ = std::fs::remove_file(far); } }
+        let _ = std::fs::remove_dir_all(&d);
+    }
     fn dir(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("pvai-{n}-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); d }
     fn pic(p: &Path, c: u8) { std::fs::write(p, save::jpeg(&Pic::new(64, 48, [c, 90, 30, 255]), 90).unwrap()).unwrap(); }
     #[test] fn copied_photos_are_known() {

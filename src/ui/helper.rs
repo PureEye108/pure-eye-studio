@@ -1,14 +1,11 @@
 //! The AI panel in every step: what can be done here (one click does it), which model answers, and the talk about the photo in the RAW editor.
 use super::{chat::Chat, retouch, style::{self, ic}, App, Mode};
-use crate::{ai::{self, Ready, SERVICES}, lang::t, own};
+use crate::{ai::{self, Ready, SERVICES}, lang::t, own, steps::DEEDS};
 use eframe::egui::{self, vec2, Color32, RichText};
 use std::sync::atomic::Ordering::SeqCst;
 
 /// Something one click does. `Ask` is a question for the AI, `Wish` a wish for the RAW editor, `Run` is done by the program itself.
 #[derive(Clone, PartialEq, Debug)] pub enum Can { Ask(String), Wish(&'static str), Run(&'static str) }
-/// What the AI may do by itself in the step that is open: (name, step it belongs to, what it does).
-pub const DEEDS: [(&str, Mode, &str); 23] = [("bird_names", Mode::Browse, "check bird names"), ("best_of_series", Mode::Choose, "mark the best photo of every series"), ("only_birds", Mode::Choose, "show photos with a bird"), ("only_sharp", Mode::Choose, "show sharp photos"), ("people", Mode::Choose, "look at the people: close-ups of faces, eyes, smile"), ("same_person", Mode::Choose, "group the photos by person"), ("eyes_open", Mode::Choose, "show photos of people with open eyes"), ("develop_chosen", Mode::Choose, "open the marked photos in the RAW editor"), ("auto_light", Mode::Develop, "automatic light and colour"), ("portrait_looks", Mode::Develop, "show the looks for portraits"), ("bird_looks", Mode::Develop, "show the looks for birds"), ("clean_noise", Mode::Develop, "strong AI noise removal in the whole photo"), ("clean_background", Mode::Develop, "AI noise removal only in the background"), ("clean_subject", Mode::Develop, "AI noise removal only on the subject"), ("select_bird", Mode::Retouch, "select the bird"), ("select_background", Mode::Retouch, "select the background"), ("select_sky", Mode::Retouch, "select the sky"), ("brighter_bird", Mode::Retouch, "make the bird brighter"), ("sharper_bird", Mode::Retouch, "make the bird sharper"), ("quiet_background", Mode::Retouch, "darker, quieter background"), ("undo", Mode::Retouch, "one step back"), ("save_layers", Mode::Retouch, "save the layers"), ("photoshop_file", Mode::Retouch, "write a PSD file")];
-
 impl App {
     pub fn show_chat(&mut self, on: bool) { if self.chat.open != on { self.toggle_chat(); } }
     fn ai_ok(&self) -> bool { !self.cfg.ai.off && matches!(self.chat.ready.get(&self.cfg.ai.who.min(3)), Some(Ready::Yes(_))) }

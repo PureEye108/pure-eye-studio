@@ -196,8 +196,8 @@ pub(super) fn star_note(ui: &mut egui::Ui) { if lang::auto() { return; } ui.labe
 /// Copies or moves one picture with its star files into a folder. Nothing is replaced.
 fn put(p: &Path, dir: &Path, mv: bool) -> Result<PathBuf, String> {
     if p.parent() == Some(dir) { return Ok(p.into()); } std::fs::create_dir_all(dir).map_err(|e| e.to_string())?; let to = save::free_name(&dir.join(p.file_name().unwrap_or_default()));
-    let one = |a: &Path, b: &Path| -> std::io::Result<()> { if mv && std::fs::rename(a, b).is_ok() { return Ok(()); } std::fs::copy(a, b)?; if std::fs::metadata(b)?.len() != std::fs::metadata(a)?.len() { let _ = std::fs::remove_file(b); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(a).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(b).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(a)?; } Ok(()) };
-    let side: Vec<(PathBuf, PathBuf)> = meta::sidecars(p).into_iter().zip(meta::sidecars(&to)).enumerate().filter(|(i, (s, q))| s.exists() && !q.exists() && (decode::is_raw(p) || *i != 0)).map(|x| x.1).collect(); one(p, &to).map_err(|e| e.to_string())?; for (s, q) in side { one(&s, &q).map_err(|e| e.to_string())?; } Ok(to)
+    let one = |a: &Path, b: &Path| if mv { crate::extra::move_file(a, b) } else { crate::extra::copy_file(a, b) };
+    let side: Vec<(PathBuf, PathBuf)> = meta::sidecars(p).into_iter().zip(meta::sidecars(&to)).enumerate().filter(|(i, (s, q))| s.exists() && !q.exists() && (decode::is_raw(p) || *i != 0)).map(|x| x.1).collect(); one(p, &to)?; for (s, q) in side { one(&s, &q)?; } Ok(to)
 }
 fn csv(b: &Birds, l: &[(u32, Vec<Found>)]) -> Vec<u8> {
     let q = |s: &str| format!("\"{}\"", s.replace('"', "\"\"")); let d8 = |x: i64| if x == 0 { String::new() } else { let d = meta::date_parts(x); format!("{:04}-{:02}-{:02}", d[0], d[1], d[2]) };

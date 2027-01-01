@@ -78,6 +78,9 @@ pub fn edit_jpeg(d: &[u8], e: &JpegEdit) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// The time of this computer, for a time in seconds since 1970.
+pub fn local_time(t: i64) -> i64 { use chrono::{Offset, TimeZone}; t + chrono::Local.timestamp_opt(t, 0).single().map(|d| d.offset().fix().local_minus_utc() as i64).unwrap_or(0) }
+
 /// Replaces a file safely: writes a new one beside it first, then swaps. Keeps the file's date if asked.
 pub fn replace_file(p: &Path, d: &[u8], keep_date: bool) -> Result<(), String> {
     let e = |x: std::io::Error| x.to_string();

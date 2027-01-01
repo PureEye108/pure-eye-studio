@@ -8,11 +8,10 @@ impl File {
     pub fn key(&self) -> String { store::key(&self.path, self.size, self.date) }
     pub fn read(p: &Path) -> Option<File> { let m = std::fs::metadata(p).ok()?; Some(File { name: p.file_name()?.to_string_lossy().into_owned(), ext: decode::ext(p), size: m.len(), date: m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0), path: p.to_path_buf(), info: None }) }
     /// The date the picture was taken, or the file's date when the camera wrote none.
-    pub fn when(&self) -> i64 { self.info.as_ref().map(|i| i.taken).filter(|t| *t != 0).unwrap_or_else(|| local(self.date)) }
+    pub fn when(&self) -> i64 { self.info.as_ref().map(|i| i.taken).filter(|t| *t != 0).unwrap_or_else(|| crate::meta::local_time(self.date)) }
     pub fn stars(&self) -> i8 { self.info.as_ref().map(|i| i.rating).unwrap_or(0) }
     pub fn label(&self) -> u8 { self.info.as_ref().map(|i| i.label).unwrap_or(0) }
 }
-pub fn local(t: i64) -> i64 { use chrono::{Offset, TimeZone}; t + chrono::Local.timestamp_opt(t, 0).single().map(|d| d.offset().fix().local_minus_utc() as i64).unwrap_or(0) }
 
 pub enum Msg {
     List(u64, Result<Vec<File>, String>),

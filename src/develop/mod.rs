@@ -1,4 +1,4 @@
-//! The RAW editor. This folder needs only the shared parts of Pure Photo Viewer (decode, meta, raw, save, store, subject, know, focus, edit, lang, ui::style), so it can be put into the viewer as it is.
+//! The RAW editor. This folder needs only the shared parts of Pure Photo Viewer (decode, meta, raw, save, store, subject, know, focus, edit, lang, style), so it can be put into the viewer as it is.
 pub mod ai; pub mod auto; pub mod clean; pub mod colour; pub mod edited; pub mod export; pub mod fetch; pub mod geo; pub mod id; pub mod light; pub mod lut; pub mod maps; pub mod mask; pub mod nets; pub mod old; pub mod pipe; pub mod portrait; pub mod films; pub mod presets; pub mod repair; pub mod same; pub mod scene; pub mod sensor; pub mod settings; pub mod skin; pub mod words; pub mod xmp; pub mod ui;
 use colour::Space; use pipe::{Job, Out, View}; use sensor::{Level, Photo}; use settings::{Mask, Settings, Spot};
 use std::{path::Path, sync::Arc};

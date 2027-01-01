@@ -1,6 +1,6 @@
 //! The window part of the editor: `Editor::show` draws tools, picture and settings. The program around it (list of files, menus) stays outside, so it also fits into the photo viewer.
 use super::{clean, ai, colour, geo::{self, Geo}, mask, pipe::View, presets, settings::{self, *}, words, Doc};
-use crate::{decode::Pic, lang::{self, t}, ui::style::{self, ic}};
+use crate::{decode::Pic, lang::{self, t}, style::{self, ic}};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke as Line, TextureHandle, Ui};
 use std::{path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering::SeqCst}, mpsc, Arc}, time::{Duration, Instant}};
 #[path = "ui_panels.rs"] mod panels; #[path = "ui_canvas.rs"] mod canvas; #[path = "ui_work.rs"] mod work; #[path = "ui_people.rs"] mod people; #[path = "ui_scene.rs"] mod scene;
