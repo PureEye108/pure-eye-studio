@@ -133,7 +133,7 @@ impl Settings {
 }
 
 /// The file beside the photo that keeps the work: several versions of the same photo, one of them shown.
-#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct Saved { pub app: String, pub now: usize, pub versions: Vec<(String, Settings)> }
 pub fn sidecar(p: &std::path::Path) -> std::path::PathBuf { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".develop"); p.with_file_name(n) }
 /// Where the work is kept when the folder of the photo cannot be written (a card, a read-only disk).
@@ -142,8 +142,24 @@ fn second(p: &std::path::Path) -> std::path::PathBuf { use sha2::Digest; let h =
 pub enum Work { None, Here(Saved), Unreadable(String) }
 fn read_one(f: &std::path::Path) -> Work {
     let d = match std::fs::read(f) { Ok(d) => d, Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Work::None, Err(e) => return Work::Unreadable(e.to_string()) };
-    match serde_json::from_slice::<Saved>(&d) { Ok(s) if !s.versions.is_empty() && s.now < s.versions.len() => Work::Here(s), Ok(_) => Work::Unreadable("empty".into()), Err(e) => Work::Unreadable(e.to_string()) }
+    match from_bytes(&d) { Ok(s) if !s.versions.is_empty() && s.now < s.versions.len() => Work::Here(s), Ok(_) => Work::Unreadable("empty".into()), Err(e) => Work::Unreadable(e) }
 }
+/// Tools that came with 1.8.0. Version 1.7.0 and older do not know them and would throw them away without a word when they save.
+fn since_180(s: &Settings) -> bool { let n = Settings::default(); s.backdrop != n.backdrop || s.things != n.things || s.old != n.old || s.lights.iter().any(|l| l.kind > 12) }
+/// What is written into the file. `by` is the version that wrote it. Work with tools of 1.8.0 has "at" instead of "now": an older version then says that it cannot read the file, and keeps it, instead of losing a part of it.
+fn to_bytes(s: &Saved) -> Result<Vec<u8>, String> {
+    let mut v = serde_json::json!({ "app": s.app, "by": env!("CARGO_PKG_VERSION"), "versions": s.versions });
+    v[if s.versions.iter().any(|x| since_180(&x.1)) { "at" } else { "now" }] = s.now.into(); serde_json::to_vec_pretty(&v).map_err(|e| e.to_string())
+}
+/// A file that a newer version wrote, with something in it that this one does not know, counts as not readable: saving it here would lose that part.
+fn from_bytes(d: &[u8]) -> Result<Saved, String> {
+    let v: serde_json::Value = serde_json::from_slice(d).map_err(|e| e.to_string())?; let now = v["now"].as_u64().or(v["at"].as_u64()).ok_or("no version is chosen")? as usize;
+    let versions: Vec<(String, Settings)> = serde_json::from_value(v["versions"].clone()).map_err(|e| e.to_string())?;
+    if crate::update::newer(v["by"].as_str().unwrap_or(""), env!("CARGO_PKG_VERSION")) && loses(&v["versions"], &serde_json::to_value(&versions).map_err(|e| e.to_string())?) { return Err("made by a newer version, with something that this one does not know".into()); }
+    Ok(Saved { app: v["app"].as_str().ok_or("no name of the program")?.into(), now, versions })
+}
+/// Is there a name in `a` that is missing in `b`?
+fn loses(a: &serde_json::Value, b: &serde_json::Value) -> bool { use serde_json::Value::*; match (a, b) { (Object(a), Object(b)) => a.iter().any(|(k, x)| b.get(k).is_none_or(|y| loses(x, y))), (Array(a), Array(b)) => a.len() != b.len() || a.iter().zip(b).any(|(x, y)| loses(x, y)), _ => false } }
 pub fn work(p: &std::path::Path) -> Work { match read_one(&sidecar(p)) { Work::None => read_one(&second(p)), w => w } }
 pub fn load(p: &std::path::Path) -> Option<Saved> { match work(p) { Work::Here(s) => Some(s), _ => None } }
 /// For everything that writes a finished photo or new settings: no work is fine, work that cannot be read is an error.
@@ -151,7 +167,7 @@ pub fn load_sure(p: &std::path::Path) -> Result<Option<Saved>, String> { match w
 /// Work that cannot be read is put aside under another name before something new is written there.
 fn put_aside(f: &std::path::Path) -> Result<(), String> { if !matches!(read_one(f), Work::Unreadable(_)) { return Ok(()); } let mut n = f.file_name().unwrap_or_default().to_os_string(); n.push(".old"); let to = crate::save::free_name(&f.with_file_name(n)); std::fs::rename(f, &to).map_err(|e| e.to_string())?; crate::store::log(&format!("kept as {}", to.display())); Ok(()) }
 pub fn save(p: &std::path::Path, s: &Saved) -> Result<(), String> {
-    let plain = s.versions.len() == 1 && s.versions[0].1 == Settings::default(); let d = serde_json::to_vec_pretty(s).map_err(|e| e.to_string())?; let (a, b) = (sidecar(p), second(p)); put_aside(&a)?; put_aside(&b)?;
+    let plain = s.versions.len() == 1 && s.versions[0].1 == Settings::default(); let d = to_bytes(s)?; let (a, b) = (sidecar(p), second(p)); put_aside(&a)?; put_aside(&b)?;
     if plain { for f in [a, b] { if f.exists() { let _ = std::fs::remove_file(f); } } return Ok(()); }
     if crate::meta::replace_file(&a, &d, false).is_ok() { let _ = std::fs::remove_file(&b); return Ok(()); }
     // the folder cannot be written: an older file there would hide the new one
@@ -211,6 +227,19 @@ pub fn tidy_steps() { let Ok(l) = std::fs::read_dir(steps_dir()) else { return }
     }
     #[test] fn strength() { let mut s = Settings::default(); s.adj.exposure = 1.0; s.hsl[2][1] = 40.0; assert_eq!(s.at_strength(0.0).adj.exposure, 0.0); assert_eq!(s.at_strength(2.0).hsl[2][1], 80.0); assert_eq!(s.at_strength(1.0), s); }
     #[test] fn only_chosen_groups() { let mut a = Settings::default(); let mut b = Settings::default(); b.adj.exposure = 1.0; b.adj.temp = 9.0; b.angle = 3.0; a.take(&b, &[true, false, false, false, false, false, false, false, false]); assert_eq!((a.adj.exposure, a.adj.temp, a.angle), (1.0, 0.0, 0.0)); a.take(&b, &[true; 9]); assert_eq!(a, b); }
+    /// The same form of the file as in version 1.7.0: "now" must be there, unknown names are left out without a word.
+    #[derive(Deserialize)] #[allow(dead_code)] struct Of170 { app: String, now: usize, versions: Vec<(String, serde_json::Value)> }
+    #[test] fn versions_do_not_lose_the_work_of_each_other() {
+        let one = |s: Settings| Saved { app: "t".into(), now: 0, versions: vec![(String::new(), s)] }; let mut plain = Settings::default(); plain.adj.exposure = 1.0;
+        // ordinary work can still be opened by 1.7.0
+        let d = to_bytes(&one(plain.clone())).unwrap(); assert!(serde_json::from_slice::<Of170>(&d).is_ok()); assert_eq!(from_bytes(&d).unwrap(), one(plain.clone()));
+        // work with the new tools is refused there, and comes back whole here
+        let mut a = plain.clone(); a.things.push(Default::default()); let mut b = plain.clone(); b.lights.push(super::super::light::Light::new(13)); let mut c = plain.clone(); c.lights.push(super::super::light::Light::new(12));
+        for (s, old) in [(a, false), (b, false), (c, true)] { let d = to_bytes(&one(s.clone())).unwrap(); assert_eq!(serde_json::from_slice::<Of170>(&d).is_ok(), old); assert_eq!(from_bytes(&d).unwrap(), one(s)); }
+        // a later version: refused only when it holds something unknown, at any depth
+        let file = |by: &str, more: &str| format!(r#"{{"app":"x","by":"{by}","now":0,"versions":[["",{{"adj":{{"exposure":1.0{more}}}}}]]}}"#); let ok = |by: &str, more: &str| from_bytes(file(by, more).as_bytes()).is_ok();
+        assert!(ok("99.0.0", "") && !ok("99.0.0", r#","magic":3"#)); assert!(ok("1.0.0", r#","gone":3"#) && ok("", r#","gone":3"#), "names that were given up long ago do no harm");
+    }
     #[test] fn work_that_cannot_be_read_is_never_lost() {
         let d = std::env::temp_dir().join(format!("pes-safe-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); let p = d.join("a.nef"); let f = sidecar(&p);
         let new = r#"{"app":"Pure Eye Studio 9","now":0,"versions":[["",{"masks":[{"name":"x","on":true,"invert":false,"amount":100.0,"edges":true,"parts":[{"kind":"FromTheFuture","join":"Add","invert":false}],"adj":{}}]}]]}"#;
