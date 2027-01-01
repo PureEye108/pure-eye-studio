@@ -8,11 +8,11 @@
 
 | | Pure Eye Studio | Pure Eye Viewer |
 |---|---|---|
-| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-windows-x64.zip) |
-| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-apple.zip) |
-| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-intel.zip) |
-| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-x64.tar.gz) |
-| Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-arm64.tar.gz) |
+| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-windows-x64.zip) |
+| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-apple.zip) |
+| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-intel.zip) |
+| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-arm64.tar.gz) |
 
 **Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
 
@@ -20,7 +20,7 @@
 
 1. **Photos.** Quick viewer for whole folders. It names the birds in your photos and says *sure* or *perhaps*. Stars, colours, keywords, search. Videos play too, also RAW videos.
 2. **Choose.** Every bird close up, with one word: *sharp*, *a little soft* or *blurred*. Photos of one burst lie in one folder, and a star means *chosen*. Tools for people too: eyes, faces, similar poses.
-3. **Develop RAW.** Light, colour, curve, single colours, lens, crop, straighten, looks, and 50 film styles. Masks that find the subject, the background or the sky. AI noise removal for the whole photo, only the background or only the subject.
+3. **Develop RAW.** Light, colour, curve, single colours, lens, crop, straighten, looks, and 50 film styles. Masks that find the subject, the background or the sky. AI noise removal for the whole photo, only the background or only the subject. Portraits: skin, wrinkles, 22 make-up looks, shape, for one face or all. Remove things with AI, twelve kinds of light and weather, presets from Lightroom (.xmp, .lrtemplate) and colour tables (.cube). Export up to 4 times larger with AI.
 4. **Detail editing.** A full editor is built in, with menus, tools, layers and masks as you know them from Photoshop. It is made from the open code of [PhotoCraft](https://github.com/storytold/photocraft). Your photo opens with 16 bit, the layers stay in a `.psd` file, and the result shows in every step. For small jobs there are *Quick repairs*.
 5. **Map.** All photos that have a place, on a map that also works without the internet.
 

@@ -8,11 +8,11 @@
 
 | | Pure Eye Studio | Pure Eye Viewer |
 |---|---|---|
-| Windows 10, 11 | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-windows-x64.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-windows-x64.zip) |
-| Mac chip Apple (M1 trở lên) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-apple.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-apple.zip) |
-| Mac chip Intel | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-mac-intel.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-mac-intel.zip) |
-| Linux, PC (x64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-x64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-x64.tar.gz) |
-| Linux, ARM (arm64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Studio-1.6.2-linux-arm64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.6.2/Pure-Eye-Viewer-1.6.2-linux-arm64.tar.gz) |
+| Windows 10, 11 | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-windows-x64.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-windows-x64.zip) |
+| Mac chip Apple (M1 trở lên) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-apple.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-apple.zip) |
+| Mac chip Intel | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-intel.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-intel.zip) |
+| Linux, PC (x64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-x64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-arm64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-arm64.tar.gz) |
 
 **Windows:** giải nén cả thư mục rồi mở phần mềm. **Mac:** mở tệp zip, kéo ứng dụng vào *Applications*; lần đầu bấm chuột phải và chọn *Open* (nếu máy vẫn chặn: *System Settings → Privacy & Security → Open Anyway*). **Linux:** giải nén, chạy `pure-eye-studio`; `add-to-menu.sh` đưa phần mềm vào menu.
 
@@ -20,7 +20,7 @@
 
 1. **Ảnh.** Xem nhanh cả thư mục. Phần mềm gọi tên chim trong ảnh và cho biết *chắc chắn* hay *có lẽ*. Có chấm sao, nhãn màu, từ khóa, tìm kiếm. Xem được cả video, kể cả video RAW.
 2. **Chọn.** Từng con chim được phóng to, kèm một từ: *nét*, *hơi mềm* hoặc *mờ*. Ảnh chụp liên tiếp nằm chung một thư mục, có sao nghĩa là *đã chọn*. Có cả công cụ cho ảnh người: mắt, khuôn mặt, dáng giống nhau.
-3. **Chỉnh ảnh RAW.** Ánh sáng, màu sắc, đường cong, từng màu, ống kính, cắt, xoay thẳng, kiểu màu và 50 kiểu phim. Vùng chọn tự tìm chủ thể, nền hoặc bầu trời. Khử nhiễu bằng AI cho cả ảnh, chỉ phần nền hoặc chỉ chủ thể.
+3. **Chỉnh ảnh RAW.** Ánh sáng, màu sắc, đường cong, từng màu, ống kính, cắt, xoay thẳng, kiểu màu và 50 kiểu phim. Vùng chọn tự tìm chủ thể, nền hoặc bầu trời. Khử nhiễu bằng AI cho cả ảnh, chỉ phần nền hoặc chỉ chủ thể. Chân dung: da, nếp nhăn, 22 kiểu trang điểm, dáng mặt và người, cho một khuôn mặt hoặc tất cả. Xóa vật thể bằng AI, mười hai kiểu ánh sáng và thời tiết, preset của Lightroom (.xmp, .lrtemplate) và bảng màu (.cube). Xuất ảnh lớn hơn đến 4 lần bằng AI.
 4. **Chỉnh chi tiết.** Có sẵn một trình sửa ảnh đầy đủ, với menu, công cụ, lớp và mặt nạ quen thuộc như Photoshop. Phần này được làm từ mã nguồn mở của [PhotoCraft](https://github.com/storytold/photocraft). Ảnh mở ở 16 bit, các lớp được giữ trong tệp `.psd`, và kết quả hiện ở mọi bước. Việc nhỏ thì có *Sửa nhanh*.
 5. **Bản đồ.** Mọi ảnh có địa điểm đều hiện trên bản đồ, không cần mạng cũng xem được.
 
