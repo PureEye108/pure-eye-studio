@@ -386,7 +386,7 @@ index 0000000..6082fb9
 +        Ok(Self { app, ctx, frame, rs, clock, target: None, px: vec![], answer: vec![], first: true, mods: Modifiers::default() })
 +    }
 +    fn step(&mut self, i: In) -> Out {
-+        let held = |m: u8| Modifiers { alt: m & 1 != 0, ctrl: m & 2 != 0, shift: m & 4 != 0, mac_cmd: false, command: m & 2 != 0 };
++        let held = |m: u8| Modifiers { alt: m & 1 != 0, ctrl: m & 2 != 0 && !cfg!(target_os = "macos"), shift: m & 4 != 0, mac_cmd: m & 2 != 0 && cfg!(target_os = "macos"), command: m & 2 != 0 };
 +        if !i.open.is_empty() { self.app.open_paths(&i.open); }
 +        let now = self.clock.t.elapsed().as_millis() as u64; let size = [i.w.max(16), i.h.max(16)];
 +        let due = self.first || !i.events.is_empty() || !i.open.is_empty() || self.clock.next.load(Ordering::Relaxed) <= now || self.target.as_ref().is_none_or(|t| t.size != size);

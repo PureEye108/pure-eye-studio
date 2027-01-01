@@ -92,4 +92,4 @@ jobs:
           ls -la done; for f in done/*; do gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY"; done; gh release edit "$TAG" --notes-file RELEASE_NOTES.md -R "$GITHUB_REPOSITORY"
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "test-${{ matrix.s.name }}", path: "shots/*", if-no-files-found: ignore }
+        with: { name: "test-${{ matrix.s.name }}", path: "shots/*.png\nshots/*.txt\nshots/*.log", if-no-files-found: ignore }

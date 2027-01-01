@@ -50,7 +50,7 @@ fn work(l: &Level, m: &M3, tell: &dyn Fn(f32) -> bool, net: &mut dyn FnMut(Vec<f
     for (j, y0) in ys.iter().enumerate() {
         for x0 in &xs {
             if !tell(done / all) { return Err("stopped".into()); } let mut d = vec![0f32; 3 * T * T]; { let (a, r) = d.split_at_mut(T * T); let (b, c) = r.split_at_mut(T * T); a.par_chunks_mut(T).zip(b.par_chunks_mut(T)).zip(c.par_chunks_mut(T)).enumerate().for_each(|(y, ((a, b), c))| { let r = mir(y0 + y, h) * w; for x in 0..T { let p = l.px[r + mir(x0 + x, w)]; let q = app(m, p.map(|v| v as f32 / ONE)); a[x] = q[0]; b[x] = q[1]; c[x] = q[2]; } }); }
-            let mean = d.iter().sum::<f32>() / d.len() as f32; let o = net(d)?; if o.len() != 3 * T * T || o.iter().any(|v| !v.is_finite()) { return Err("the network gave no picture".into()); }
+            let mean = d.iter().sum::<f32>() / d.len() as f32; let wrong = |o: &[f32]| o.len() != 3 * T * T || o.iter().any(|v| !v.is_finite()); let mut o = net(d.clone())?; for k in 1..4 { if !wrong(&o) { break; } store::log(&format!("noise: a piece came back without numbers, try {}", k + 1)); o = net(d.clone())?; } if wrong(&o) { return Err("the network gave no picture".into()); }
             // one of the networks answers in a scale of its own: the brightness is brought back
             let k = o.iter().sum::<f32>() / o.len() as f32; if k.abs() > 1e-12 && mean > 2e-5 { let g = mean / k; if g.is_finite() { gain = g; } }
             sum.par_chunks_mut(w).zip(wt.par_chunks_mut(w)).enumerate().for_each(|(y, (s, q))| for x in 0..T.min(w) { let k = win[x] * win[y]; let i = y * T + x; for c in 0..3 { s[x0 + x][c] += o[c * T * T + i] * gain * k; } q[x0 + x] += k; }); done += 1.0;

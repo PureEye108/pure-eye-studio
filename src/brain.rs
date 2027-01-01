@@ -149,13 +149,13 @@ pub fn ask(p: &Path, shape: &[usize], d: Vec<f32>) -> Option<Vec<f32>> {
     let mut k = lock(&KEPT); let say = |e: &str| store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy()));
     if let Some(i) = k.iter().position(|x| x.0 == p) { let x = k.remove(i); k.push(x); } else { let card = if uses_card() { Net::open(p, true).map_err(|e| say(&e)).ok() } else { None }; let n = match card { Some(n) => n, None => match Net::open(p, false) { Ok(n) => n, Err(e) => { say(&e); return None; } } }; if k.len() > 1 { k.remove(0); } k.push((p.into(), n)); }
     let n = &mut k.last_mut()?.1; let good = |r: Result<Vec<Vec<f32>>, String>| r.and_then(|mut v| if v.is_empty() || v[0].iter().any(|x| !x.is_finite()) { Err("no numbers".into()) } else { Ok(v.swap_remove(0)) });
-    if !n.gpu { return good(n.run(shape, d)).map_err(|e| say(&e)).ok(); }
+    if !n.gpu { /* on ARM processors the answer was once not a number; the second try was right */ return good(n.run(shape, d.clone())).or_else(|e| { say(&format!("{e}, once more")); good(n.run(shape, d)) }).map_err(|e| say(&e)).ok(); }
     match good(n.run(shape, d.clone())) { Ok(v) => Some(v), Err(e) => { say(&format!("graphics card: {e}")); k.pop(); let mut n = Net::open(p, false).map_err(|e| say(&e)).ok()?; let r = good(n.run(shape, d)).map_err(|e| say(&e)).ok(); k.push((p.into(), n)); r } }
 }
 /// The same for a network with two inputs, a picture and a mask; it is large and seldom needed, so it does not stay loaded.
 pub fn ask_two(p: &Path, a: (&[usize], Vec<f32>), b: (&[usize], Vec<f32>)) -> Option<Vec<f32>> {
     if store::simple() { return None; } let run = |gpu: bool| -> Result<Vec<f32>, String> { let mut n = Net::open(p, gpu)?; let e = |e: ort::Error| e.to_string(); let (x, y) = (Tensor::from_array((a.0.to_vec(), a.1.clone())).map_err(e)?, Tensor::from_array((b.0.to_vec(), b.1.clone())).map_err(e)?); let o = n.s.run(ort::inputs![x, y]).map_err(e)?; let v = o[0].try_extract_tensor::<f32>().map_err(e)?.1.to_vec(); if v.iter().any(|x| !x.is_finite()) { return Err("no numbers".into()); } Ok(v) };
-    if small() { rest_nets(); } let say = |e: String| { store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy())); }; if uses_card() { match run(true) { Ok(v) => return Some(v), Err(e) => say(format!("graphics card: {e}")) } } run(false).map_err(say).ok()
+    if small() { rest_nets(); } let say = |e: String| { store::log(&format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy())); }; if uses_card() { match run(true) { Ok(v) => return Some(v), Err(e) => say(format!("graphics card: {e}")) } } run(false).or_else(|_| run(false)).map_err(say).ok()
 }
 /// Gives their memory back.
 pub fn rest_nets() { lock(&KEPT).clear(); }
@@ -235,7 +235,8 @@ pub fn small() -> bool { let m = memory(); m > 0.0 && m < 11.0 }
 pub fn memory() -> f32 {
     #[cfg(windows)] { use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX}; let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() }; /* SAFETY: the size is set */ if unsafe { GlobalMemoryStatusEx(&mut m) }.is_ok() { return m.ullTotalPhys as f32 / 1073741824.0; } }
     #[cfg(target_os = "linux")] { if let Some(k) = std::fs::read_to_string("/proc/meminfo").ok().and_then(|s| s.lines().next()?.split_whitespace().nth(1)?.parse::<f32>().ok()) { return k / 1048576.0; } }
-    0.0
+    #[cfg(target_os = "macos")] { static M: std::sync::OnceLock<f32> = std::sync::OnceLock::new(); return *M.get_or_init(|| std::process::Command::new("/usr/sbin/sysctl").args(["-n", "hw.memsize"]).output().ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse::<f64>().ok()).map_or(0.0, |b| (b / 1073741824.0) as f32)); }
+    #[cfg(not(target_os = "macos"))] 0.0
 }
 pub fn advise(card_mb: u64, cores: usize, memory: f32, light: f32) -> u8 { if card_mb >= 3800 && memory >= 7.0 { 3 } else if light > 1.2 || cores < 4 || (memory > 0.0 && memory < 3.8) { 1 } else { 2 } }
 pub fn test(m: &Maps) -> Test {
