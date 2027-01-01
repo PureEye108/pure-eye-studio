@@ -20,6 +20,7 @@ pub enum Space { #[default] Srgb, P3, Adobe }
 impl Space {
     pub fn from_work(self) -> M3 { mul(&inv(match self { Space::Srgb => &SRGB_XYZ, Space::P3 => &P3_XYZ, Space::Adobe => &ADOBE_XYZ }), &R2020_XYZ) }
     #[inline(always)] pub fn encode(self, x: f32) -> f32 { if self == Space::Adobe { x.max(0.0).powf(256.0 / 563.0) } else { oetf(x) } }
+    #[inline(always)] pub fn decode(self, x: f32) -> f32 { if self == Space::Adobe { x.max(0.0).powf(563.0 / 256.0) } else { eotf(x) } }
     pub fn icc(self) -> Option<Vec<u8>> { match self { Space::Srgb => moxcms::ColorProfile::new_srgb(), Space::P3 => moxcms::ColorProfile::new_display_p3(), Space::Adobe => moxcms::ColorProfile::new_adobe_rgb() }.encode().ok() }
 }
 #[inline(always)] pub fn oetf(x: f32) -> f32 { if x <= 0.0031308 { x.max(0.0) * 12.92 } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 } }

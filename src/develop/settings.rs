@@ -1,6 +1,6 @@
 //! Everything that can be set for one photo. Only these numbers are saved; the photo itself is never changed.
 use serde::{Deserialize, Serialize};
-use super::{light::Light, portrait::Portrait};
+use super::{light::Light, old::Old, portrait::Portrait, scene::{Backdrop, Thing}};
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize, Default)]
 pub enum Profile { #[default] Camera, Natural, Vivid, Portrait, Landscape, Flat, Mono }
@@ -92,19 +92,22 @@ pub struct Settings {
     pub calib: [f32; 7],
     pub lut: String, pub lut_amount: f32,
     pub masks: Vec<Mask>, pub spots: Vec<Spot>, /// people: skin, make-up, clothes, shape; light and weather that were not there
-    pub portrait: Portrait, pub lights: Vec<Light>,
+    pub portrait: Portrait, pub lights: Vec<Light>, /// another background; pictures put in; old photographs
+    pub backdrop: Backdrop, pub things: Vec<Thing>, pub old: Old,
 }
 impl Default for Settings {
     fn default() -> Self {
         Settings { profile: Profile::Camera, profile_amount: 100.0, wb: None, adj: Adj::default(), curve: Default::default(), zones: [0.0; 4], splits: [0.25, 0.5, 0.75], hsl: [[0.0; 3]; 8], mono: false, mix: [0.0; 8], grade: [[0.0; 3]; 4], grade_blend: 50.0, grade_balance: 0.0,
             sharp: 40.0, sharp_radius: 1.0, sharp_edges: 20.0, noise: 0.0, noise_colour: 25.0, noise_detail: 50.0, noise_contrast: 0.0, noise_colour_detail: 50.0, noise_colour_smooth: 50.0, clean: [0.0; 2], clean_net: 0, crisp: 0.0, crisp_radius: 0.8, vignette: 0.0, vignette_mid: 50.0, vignette_soft: 50.0, vignette_round: 0.0, vignette_style: 0, vignette_high: 0.0, grain: 0.0, grain_size: 25.0, grain_rough: 50.0, glow: 0.0, bokeh: 0.0,
-            lens_bend: 0.0, lens_corner: 0.0, ca_auto: true, ca_red: 0.0, ca_blue: 0.0, defringe: 0.0, crop: [0.0, 0.0, 1.0, 1.0], angle: 0.0, turns: 0, flip: false, flop: false, tall: 0.0, wide: 0.0, calib: [0.0; 7], lut: String::new(), lut_amount: 100.0, masks: vec![], spots: vec![], portrait: Portrait::default(), lights: vec![] }
+            lens_bend: 0.0, lens_corner: 0.0, ca_auto: true, ca_red: 0.0, ca_blue: 0.0, defringe: 0.0, crop: [0.0, 0.0, 1.0, 1.0], angle: 0.0, turns: 0, flip: false, flop: false, tall: 0.0, wide: 0.0, calib: [0.0; 7], lut: String::new(), lut_amount: 100.0, masks: vec![], spots: vec![], portrait: Portrait::default(), lights: vec![], backdrop: Backdrop::default(), things: vec![], old: Old::default() }
     }
 }
 /// Is this a part that is found in every photo again, so that it can belong to a look?
 impl Kind { pub fn found(&self) -> bool { !matches!(self, Kind::Object(_) | Kind::Rect(..) | Kind::Circle(..) | Kind::Linear(..) | Kind::Brush(_) | Kind::Color(..)) } }
 /// Groups for copying only a part of the settings to other photos.
 impl Settings {
+    /// Another background or a thing in the picture.
+    pub fn composes(&self) -> bool { self.backdrop.kind > 0 || self.things.iter().any(|t| t.k > 0.0) }
     pub fn cleans(&self) -> bool { self.clean[0] > 0.0 || self.clean[1] > 0.0 }
     /// Takes the chosen groups from `o`.
     pub fn take(&mut self, o: &Settings, g: &[bool; 9]) {
@@ -113,10 +116,10 @@ impl Settings {
         if g[2] { self.curve = o.curve.clone(); self.zones = o.zones; self.splits = o.splits; }
         if g[3] { self.hsl = o.hsl; self.mono = o.mono; self.mix = o.mix; self.grade = o.grade; self.grade_blend = o.grade_blend; self.grade_balance = o.grade_balance; self.lut = o.lut.clone(); self.lut_amount = o.lut_amount; self.calib = o.calib; }
         if g[4] { self.crisp = o.crisp; self.crisp_radius = o.crisp_radius; self.sharp = o.sharp; self.sharp_radius = o.sharp_radius; self.sharp_edges = o.sharp_edges; self.noise = o.noise; self.noise_colour = o.noise_colour; self.noise_detail = o.noise_detail; self.noise_contrast = o.noise_contrast; self.noise_colour_detail = o.noise_colour_detail; self.noise_colour_smooth = o.noise_colour_smooth; self.clean = o.clean; self.clean_net = o.clean_net; }
-        if g[5] { self.vignette = o.vignette; self.vignette_mid = o.vignette_mid; self.vignette_soft = o.vignette_soft; self.vignette_round = o.vignette_round; self.grain = o.grain; self.grain_size = o.grain_size; self.grain_rough = o.grain_rough; self.vignette_style = o.vignette_style; self.vignette_high = o.vignette_high; self.glow = o.glow; self.bokeh = o.bokeh; self.lights = o.lights.clone(); }
+        if g[5] { self.vignette = o.vignette; self.vignette_mid = o.vignette_mid; self.vignette_soft = o.vignette_soft; self.vignette_round = o.vignette_round; self.grain = o.grain; self.grain_size = o.grain_size; self.grain_rough = o.grain_rough; self.vignette_style = o.vignette_style; self.vignette_high = o.vignette_high; self.glow = o.glow; self.bokeh = o.bokeh; self.lights = o.lights.clone(); self.backdrop = o.backdrop.clone(); self.things = o.things.clone(); self.old.colour = o.old.colour; }
         if g[6] { self.crop = o.crop; self.angle = o.angle; self.turns = o.turns; self.flip = o.flip; self.flop = o.flop; self.tall = o.tall; self.wide = o.wide; self.lens_bend = o.lens_bend; self.lens_corner = o.lens_corner; self.ca_auto = o.ca_auto; self.ca_red = o.ca_red; self.ca_blue = o.ca_blue; self.defringe = o.defringe; }
         if g[7] { self.masks = o.masks.clone(); if self.portrait != o.portrait { let mut p = o.portrait.general(); p.each = std::mem::take(&mut self.portrait.each); p.push = std::mem::take(&mut self.portrait.push); self.portrait = p; } }
-        if g[8] { self.spots = o.spots.clone(); }
+        if g[8] { self.spots = o.spots.clone(); self.old.scratches = o.old.scratches; }
     }
     /// The same look at another strength: 0 = nothing, 1 = as saved, 2 = double.
     pub fn at_strength(&self, k: f32) -> Settings {
