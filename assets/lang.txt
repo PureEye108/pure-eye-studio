@@ -2065,3 +2065,4 @@ close|gần giống|proche|parecido|nah dran
 only roughly: something was done that settings cannot do|chỉ tương đối: có chỗ đã sửa mà thông số không làm được|seulement à peu près : quelque chose a été fait que les réglages ne peuvent pas faire|solo aproximado: se hizo algo que los ajustes no pueden hacer|nur ungefähr: Es wurde etwas gemacht, was Einstellungen nicht können
 photos on the sheet:|ảnh trên tờ:|photos sur la planche :|fotos en la hoja:|Fotos auf dem Blatt:
 very close|rất giống|très proche|muy parecido|sehr nah dran
+One moment ...|Chờ một chút ...|Un instant ...|Un momento ...|Einen Moment ...

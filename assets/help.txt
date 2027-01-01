@@ -134,3 +134,19 @@ The main things, in step 4 (F4): layers with masks and 16 ways of mixing, healin
 noise grain iso denoise clean background subject nhieu hat khu nhieu nen chu the
 How do I remove the noise?|Khử nhiễu thế nào?
 In step 3 open “Detail” and look at “AI noise removal”: Whole photo, Only background or Only subject, each with its strength. “Strongest” is the smoothest, “Natural” keeps the finest feathers. The first time takes a while for each photo, longer without a good graphics card; then the result is kept. In the AI panel one click does the same.|Ở bước 3, mở “Chi tiết” rồi xem “Khử nhiễu bằng AI”: Cả ảnh, Chỉ phần nền hoặc Chỉ chủ thể, mỗi phần có độ mạnh riêng. “Mạnh nhất” mịn nhất, “Tự nhiên” giữ lông chim rõ nhất. Lần đầu mỗi ảnh phải chờ một lúc, lâu hơn nếu không có card đồ họa tốt; sau đó kết quả được giữ lại. Trong bảng AI cũng chỉ cần một lần bấm.
+
+background backdrop replace new studio white product shop id passport photo nen thay nen phong nen san pham anh the ho chieu in anh
+How do I change the background, or make a photo for a passport?|Thay nền hoặc làm ảnh thẻ thế nào?
+In step 3 open “Another background”: one colour, a picture of your own, a studio, sky, city lights, a table for goods and more. For a passport photo open the tool for cutting, choose the size under “Photo for papers”, then white or blue. “Sheet to print” puts several on one paper with lines for cutting.|Ở bước 3, mở “Thay nền”: một màu, ảnh của bạn, phòng chụp, bầu trời, đèn thành phố, mặt bàn cho sản phẩm và nhiều nền khác. Muốn làm ảnh thẻ, mở công cụ cắt ảnh, chọn khổ ở mục “Ảnh thẻ”, rồi chọn nền trắng hoặc xanh. “Tờ để in” xếp nhiều ảnh lên một tờ giấy, có đường để cắt.
+
+old photo scratch scratches crease dust black white colour colourise restore anh cu vet xuoc nep gap bui den trang to mau phuc hoi
+Can it repair an old photo?|Có sửa được ảnh cũ không?
+Yes. Scan it, open it in step 3 and open “Old photo”. “Repair and colour in one step” takes away scratches and creases and gives black and white colours. The colours are a guess. The first time two small files are downloaded after you click; then it works without the internet.|Có. Quét ảnh, mở ở bước 3 rồi mở “Ảnh cũ”. “Sửa và tô màu trong một bước” sẽ xóa vết xước, nếp gấp và tô màu cho ảnh đen trắng. Màu là do máy đoán. Lần đầu cần tải hai file nhỏ sau khi bạn bấm; sau đó dùng không cần internet.
+
+match same edit finished friend lightroom copy style learn settings giong anh ban be da chinh bat chuoc mau
+I have a finished picture of this photo. Can the program make the same?|Tôi có ảnh đã chỉnh của tấm này. Chương trình làm giống được không?
+In step 3, left side: “Match my finished picture”. Choose the finished picture of the same photo. The program finds cut and settings in about a minute and keeps them as a look of your own. Painted or retouched places cannot be found this way.|Ở bước 3, bên trái: “Giống ảnh tôi đã chỉnh”. Chọn ảnh đã chỉnh của đúng tấm đó. Chương trình tìm cách cắt và thông số trong khoảng một phút, rồi giữ thành màu riêng của bạn. Chỗ vẽ thêm hoặc sửa tay thì không tìm được.
+
+petals leaves bubbles confetti rim light effect falling house room wall window object put logo moon canh hoa la roi bong bong vien sang nha phong tuong dung thang ghep vat
+Petals, bubbles, an object, a house: where are these?|Cánh hoa, bong bóng, ghép vật, ảnh nhà: ở đâu?
+All in step 3. “Light and weather”: petals, leaves, bubbles, confetti, light from behind. “Put a picture in”: a picture of your own, cut out by itself. In the tool for cutting, “Houses and rooms” sets walls upright and balances windows and dark corners.|Tất cả ở bước 3. “Ánh sáng và thời tiết”: cánh hoa, lá rơi, bong bóng, giấy màu, ánh sáng viền. “Ghép vật vào ảnh”: hình của bạn, tự tách nền. Trong công cụ cắt ảnh, “Nhà và phòng” dựng thẳng tường, cân bằng cửa sổ và góc tối.

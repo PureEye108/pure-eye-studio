@@ -10,6 +10,19 @@ Two programs: **Pure Eye Studio** is the complete one (look, choose, develop RAW
 
 **Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
 
+New in 1.8.0:
+
+- **Match my finished picture**: give the program a photo and the finished picture that you or a friend made of it. It finds cut and settings and keeps them as a look of your own.
+- **Another background**: one colour, your own picture, studios, sky, city lights, garden, blossoms, tables for goods with a soft shadow, stars.
+- **Photo for papers**: nine sizes, level eyes, white or blue, and a sheet to print with lines for cutting.
+- **Put a picture in**: your own picture is cut out and gets light, colour and shadow of the photo; also behind the person.
+- **Old photos**: scratches, creases and dust go, black and white gets colours. Two small downloads, only when you ask.
+- **Falling petals, autumn leaves, bubbles, confetti**, and a **light from behind**; gentle, medium or strong, small, medium or large.
+- **Houses and rooms**: walls upright, windows and dark corners balanced, in one step.
+- **To Photoshop** as a file with two layers: the photo and your result.
+- **My prompts**: keep the sentences you often tell the AI. **Try again** for photos whose export did not work.
+- **Updates by themselves**, when you allow it, and a place to send a wish.
+
 New in 1.7.0:
 
 - **Portrait** in step 3: spots and red patches, wrinkles, shadows under the eyes, marks on the body and creases in clothes become softer, the pores stay. All faces together or one face alone.
