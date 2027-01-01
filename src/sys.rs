@@ -143,6 +143,7 @@ pub fn taskbar_name() {
 pub fn associate(on: bool) -> Result<(), String> {
     #[cfg(windows)] {
         #[link(name = "shell32")] extern "system" { fn SHChangeNotify(e: i32, f: u32, a: *const u8, b: *const u8); }
+        if crate::link::in_store() { return if on { open("ms-settings:defaultapps".as_ref()) } else { Ok(()) }; } // the Store has told Windows about our file types already
         use crate::store::{ID as APP, NAME}; let (kind, id, cap) = (format!("{APP}.Picture"), format!("Software\\Classes\\{APP}.Picture"), format!("Software\\{APP}\\Capabilities"));
         let types: Vec<&str> = crate::decode::PLAIN.iter().chain(crate::decode::RAW).copied().collect();
         if on {

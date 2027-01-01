@@ -4,6 +4,15 @@ use std::path::PathBuf;
 #[cfg(windows)] const NAME: &str = if crate::store::VIEWER { "Pure Eye Viewer.lnk" } else { "Pure Eye Studio.lnk" };
 /// Shortcuts make sense: Windows, and not the version of the Store, which has its own.
 pub fn able() -> bool { cfg!(windows) && !std::env::current_exe().map(|p| p.to_string_lossy().contains("WindowsApps")).unwrap_or(true) }
+/// The version of the Microsoft Store: Windows keeps its folder closed for writing and knows its file types already.
+pub fn in_store() -> bool { cfg!(windows) && std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("WindowsApps")) }
+/// The folder with pictures of this user.
+#[cfg(windows)] pub fn pictures() -> Option<PathBuf> {
+    use windows::Win32::{System::Com::CoTaskMemFree, UI::Shell::{FOLDERID_Pictures, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG}};
+    // SAFETY: the text is copied before its memory is given back
+    unsafe { let p = SHGetKnownFolderPath(&FOLDERID_Pictures, KNOWN_FOLDER_FLAG(0), None).ok()?; let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as *const _)); Some(PathBuf::from(s?)) }
+}
+#[cfg(not(windows))] pub fn pictures() -> Option<PathBuf> { std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Pictures")).filter(|d| d.is_dir()) }
 #[cfg(windows)] pub fn place(desktop: bool) -> Option<PathBuf> {
     use windows::Win32::{System::Com::CoTaskMemFree, UI::Shell::{FOLDERID_Desktop, FOLDERID_Programs, SHGetKnownFolderPath, KNOWN_FOLDER_FLAG}};
     // SAFETY: the text is copied before its memory is given back

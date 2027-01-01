@@ -98,6 +98,16 @@ pub fn run(start: Option<PathBuf>) -> Result<(), String> {
 fn mixed(n: &str, seed: u64) -> u64 { n.bytes().fold(seed ^ 0xcbf29ce484222325, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)).wrapping_mul(0x9e3779b97f4a7c15) }
 /// The three RAW photos that come with the download.
 pub fn samples() -> Option<PathBuf> { std::env::var_os("PVAI_SAMPLES").map(PathBuf::from).or_else(|| Some(crate::store::home()?.join("Sample photos"))).filter(|d| d.is_dir()) }
+/// A folder with the sample photos where the user can also save: settings and layers lie beside a photo. In the Store version the folder of the program is
+/// closed for writing, so the photos are copied to the user's pictures once. Photos that are there already stay as they are.
+pub fn samples_open(d: &std::path::Path) -> PathBuf {
+    let p = d.join(format!("try-{}.tmp", std::process::id())); let ok = !crate::link::in_store() && std::fs::write(&p, b"x").is_ok(); let _ = std::fs::remove_file(&p); if ok { return d.into(); }
+    for to in [crate::link::pictures(), Some(store::data_dir())].into_iter().flatten().map(|r| r.join(format!("{} - Sample photos", store::NAME))) {
+        let r = (|| -> std::io::Result<()> { std::fs::create_dir_all(&to)?; for f in std::fs::read_dir(d)?.flatten() { let t = to.join(f.file_name()); if t.exists() || !f.path().is_file() { continue; } let half = to.join(format!("{}.part", f.file_name().to_string_lossy())); std::fs::write(&half, std::fs::read(f.path())?)?; std::fs::rename(&half, &t)?; } Ok(()) })();
+        match r { Ok(()) => return to, Err(e) => store::log(&format!("sample photos: {}: {e}", to.display())) }
+    }
+    d.into()
+}
 fn cfg_file() -> PathBuf { store::data_dir().join("settings.json") }
 
 impl App {
