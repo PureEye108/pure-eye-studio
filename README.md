@@ -10,7 +10,7 @@
 |---|---|---|
 | Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-windows-x64.zip) |
 | Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-apple.zip) |
-| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-intel.zip) |
+| Mac, Intel | in preparation | in preparation |
 | Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-x64.tar.gz) |
 | Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-arm64.tar.gz) |
 

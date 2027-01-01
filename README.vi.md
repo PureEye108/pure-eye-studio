@@ -10,7 +10,7 @@
 |---|---|---|
 | Windows 10, 11 | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-windows-x64.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-windows-x64.zip) |
 | Mac chip Apple (M1 trở lên) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-apple.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-apple.zip) |
-| Mac chip Intel | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-intel.zip) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-intel.zip) |
+| Mac chip Intel | đang chuẩn bị | đang chuẩn bị |
 | Linux, PC (x64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-x64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-x64.tar.gz) |
 | Linux, ARM (arm64) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-arm64.tar.gz) | [Tải về](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-arm64.tar.gz) |
 
