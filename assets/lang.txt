@@ -1956,3 +1956,112 @@ Your wish, in any language|Điều bạn mong muốn, viết bằng tiếng nào
 is checked and ready|đã kiểm tra xong và sẵn sàng|est vérifiée et prête|está comprobada y lista|ist geprüft und bereit
 is here. Your photos and settings are as they were.|đã có. Ảnh và cài đặt của bạn vẫn như cũ.|est là. Vos photos et réglages sont inchangés.|ya está aquí. Tus fotos y ajustes siguen igual.|ist da. Ihre Fotos und Einstellungen sind wie vorher.
 is ready for you|đã sẵn sàng|est prête pour vous|está lista para ti|ist für Sie bereit
+2 x 2 inch (USA, India)|5 x 5 cm (2 x 2 inch: Mỹ, Ấn Độ)|2 x 2 pouces (USA, Inde)|2 x 2 pulgadas (EE. UU., India)|2 x 2 Zoll (USA, Indien)
+2 x 3 cm|2 x 3 cm|2 x 3 cm|2 x 3 cm|2 x 3 cm
+2.5 x 3.5 cm|2,5 x 3,5 cm|2,5 x 3,5 cm|2,5 x 3,5 cm|2,5 x 3,5 cm
+3 x 4 cm|3 x 4 cm|3 x 4 cm|3 x 4 cm|3 x 4 cm
+3.3 x 4.8 cm (China)|3,3 x 4,8 cm (Trung Quốc)|3,3 x 4,8 cm (Chine)|3,3 x 4,8 cm (China)|3,3 x 4,8 cm (China)
+3.5 x 4.5 cm (Europe, Japan, UK)|3,5 x 4,5 cm (châu Âu, Nhật, Anh)|3,5 x 4,5 cm (Europe, Japon, Royaume-Uni)|3,5 x 4,5 cm (Europa, Japón, Reino Unido)|3,5 x 4,5 cm (Europa, Japan, Großbritannien)
+4 x 6 cm|4 x 6 cm|4 x 6 cm|4 x 6 cm|4 x 6 cm
+5 x 5 cm|5 x 5 cm|5 x 5 cm|5 x 5 cm|5 x 5 cm
+5 x 7 cm (Canada)|5 x 7 cm (Canada)|5 x 7 cm (Canada)|5 x 7 cm (Canadá)|5 x 7 cm (Kanada)
+A small network finds the scratches.|Một mạng AI nhỏ tìm các vết xước.|Un petit réseau trouve les rayures.|Una red pequeña encuentra los rasguños.|Ein kleines Netz findet die Kratzer.
+Also faint ones|Cả vết mờ|Aussi les faibles|También los débiles|Auch schwache
+Another background|Thay nền|Un autre fond|Otro fondo|Anderer Hintergrund
+Another network gives black and white photos colours.|Một mạng AI khác tô màu cho ảnh đen trắng.|Un autre réseau colore les photos en noir et blanc.|Otra red da color a las fotos en blanco y negro.|Ein anderes Netz gibt Schwarzweißfotos Farben.
+As in the photo|Như trong ảnh|Comme sur la photo|Como en la foto|Wie im Foto
+Autumn leaves|Lá thu rơi|Feuilles d’automne|Hojas de otoño|Herbstblätter
+Autumn out of focus|Mùa thu xóa phông|Automne flou|Otoño desenfocado|Herbst, unscharf
+Blossoms out of focus|Hoa xóa phông|Fleurs floues|Flores desenfocadas|Blüten, unscharf
+Blue sky|Trời xanh|Ciel bleu|Cielo azul|Blauer Himmel
+Bubbles|Bong bóng|Bulles de savon|Burbujas|Seifenblasen
+Choose a picture|Chọn ảnh|Choisir une image|Elegir una imagen|Bild wählen
+Choose the finished picture that you or a friend made of this same photo, in any program. The settings that lead to it are found and kept as a look of your own.|Chọn ảnh đã chỉnh xong của chính tấm này, do bạn hoặc bạn bè làm bằng phần mềm nào cũng được. Chương trình tìm ra các thông số và giữ lại thành một màu của riêng bạn.|Choisissez l’image finie que vous ou un ami avez faite de cette même photo, avec n’importe quel programme. Les réglages sont trouvés et gardés comme votre propre style.|Elija la imagen terminada que usted o un amigo hizo de esta misma foto, con cualquier programa. Se encuentran los ajustes y se guardan como un estilo propio.|Wählen Sie das fertige Bild, das Sie oder ein Freund aus demselben Foto gemacht haben, mit irgendeinem Programm. Die Einstellungen werden gefunden und als eigener Look behalten.
+City lights at night|Đèn thành phố ban đêm|Lumières de la ville, la nuit|Luces de la ciudad de noche|Lichter der Stadt bei Nacht
+Colour from top to bottom|Màu chuyển từ trên xuống|Couleur de haut en bas|Color de arriba abajo|Farbe von oben nach unten
+Colours for black and white|Tô màu ảnh đen trắng|Couleurs pour le noir et blanc|Colores para blanco y negro|Farben für Schwarzweiß
+Confetti|Giấy màu (confetti)|Confettis|Confeti|Konfetti
+Corner|Góc ảnh|Coin|Esquina|Ecke
+Cut it for this size|Cắt theo khổ này|Recadrer à ce format|Recortar a este tamaño|Für diese Größe zuschneiden
+Cut it out of its own background|Tách khỏi nền cũ của nó|Le détourer de son fond|Recortarla de su propio fondo|Aus dem eigenen Hintergrund ausschneiden
+Cut the photo for this size first.|Hãy cắt ảnh theo khổ này trước.|Recadrez d’abord la photo à ce format.|Primero recorte la foto a este tamaño.|Schneiden Sie das Foto zuerst für diese Größe zu.
+Cut: inside or outside|Viền cắt: vào trong hoặc ra ngoài|Découpe : dedans ou dehors|Corte: más adentro o afuera|Schnitt: weiter innen oder außen
+Dark studio|Phòng chụp tối|Studio sombre|Estudio oscuro|Dunkles Studio
+Edit of|Bản chỉnh|Retouche de|Edición de|Bearbeitung von
+Evening sky|Trời chiều|Ciel du soir|Cielo del atardecer|Abendhimmel
+Everything in one step|Làm hết trong một bước|Tout en une étape|Todo en un paso|Alles in einem Schritt
+Falling petals|Cánh hoa rơi|Pétales qui tombent|Pétalos que caen|Fallende Blütenblätter
+Finding the settings of your finished picture|Đang tìm thông số của ảnh đã chỉnh|Recherche des réglages de votre image finie|Buscando los ajustes de su imagen terminada|Die Einstellungen Ihres fertigen Bildes werden gesucht
+For hair, the most careful cut-out in “Masks” works best.|Với tóc, kiểu tách kỹ nhất trong “Vùng chọn” cho kết quả tốt nhất.|Pour les cheveux, la découpe la plus soignée dans « Masques » convient le mieux.|Para el pelo, el recorte más cuidadoso en «Máscaras» funciona mejor.|Für Haare eignet sich das sorgfältigste Ausschneiden unter „Masken“ am besten.
+For scanned old photos: scratches, creases and dust go away, black and white gets colours. Everything happens on this computer.|Cho ảnh cũ đã quét: xóa vết xước, nếp gấp, bụi; ảnh đen trắng có màu. Tất cả làm ngay trên máy này.|Pour les vieilles photos numérisées : rayures, plis et poussière disparaissent, le noir et blanc prend des couleurs. Tout se passe sur cet ordinateur.|Para fotos antiguas escaneadas: desaparecen rasguños, pliegues y polvo, y el blanco y negro recibe color. Todo ocurre en este ordenador.|Für eingescannte alte Fotos: Kratzer, Knicke und Staub gehen weg, Schwarzweiß bekommt Farben. Alles geschieht auf diesem Computer.
+Garden out of focus|Vườn xóa phông|Jardin flou|Jardín desenfocado|Garten, unscharf
+Gentle|Nhẹ|Doux|Suave|Sanft
+Get it once from the internet|Tải về một lần từ internet|Le télécharger une fois|Descargarlo una vez de internet|Einmal aus dem Internet holen
+Grey studio|Phòng chụp xám|Studio gris|Estudio gris|Graues Studio
+Height of the floor or table|Chiều cao sàn hoặc bàn|Hauteur du sol ou de la table|Altura del suelo o de la mesa|Höhe von Boden oder Tisch
+Houses and rooms|Nhà và phòng|Maisons et pièces|Casas y habitaciones|Häuser und Räume
+In front of the next one|Lên trước ảnh kế tiếp|Devant la suivante|Delante de la siguiente|Vor das nächste
+It is ready now.|Đã sẵn sàng.|C’est prêt.|Ya está listo.|Es ist jetzt bereit.
+It takes about half a minute, more for a badly damaged photo. What is left goes with “Take things away”.|Mất khoảng nửa phút, ảnh hỏng nặng thì lâu hơn. Chỗ còn sót thì xóa bằng “Xóa vật thừa”.|Cela prend environ une demi-minute, plus pour une photo très abîmée. Le reste part avec « Enlever des choses ».|Tarda medio minuto, más si la foto está muy dañada. Lo que quede se quita con «Quitar cosas».|Es dauert etwa eine halbe Minute, bei stark beschädigten Fotos länger. Was bleibt, geht mit „Dinge entfernen“ weg.
+Keep what is written below|Giữ câu đang viết bên dưới|Garder ce qui est écrit ci-dessous|Guardar lo escrito abajo|Behalten, was unten steht
+Kept as a look of your own:|Đã giữ thành màu riêng của bạn:|Gardé comme votre propre style :|Guardado como estilo propio:|Als eigener Look behalten:
+Leave them|Để nguyên|Les laisser|Dejarlos|So lassen
+Left and right|Trái phải|Gauche et droite|Izquierda y derecha|Links und rechts
+Light and colour like the background|Ánh sáng và màu theo nền mới|Lumière et couleur comme le fond|Luz y color como el fondo|Licht und Farbe wie der Hintergrund
+Light and colour like the photo|Ánh sáng và màu theo ảnh|Lumière et couleur comme la photo|Luz y color como la foto|Licht und Farbe wie das Foto
+Light from behind (rim light)|Ánh sáng viền từ phía sau|Lumière de derrière (contour)|Luz desde atrás (contorno)|Licht von hinten (Lichtkante)
+Light grey|Xám nhạt|Gris clair|Gris claro|Hellgrau
+Like the finished picture|Giống ảnh đã chỉnh|Comme l’image finie|Como la imagen terminada|Wie das fertige Bild
+Making the file for Photoshop|Đang tạo file cho Photoshop|Création du fichier pour Photoshop|Creando el archivo para Photoshop|Die Datei für Photoshop wird gemacht
+Making the sheet|Đang tạo tờ in|Création de la planche|Creando la hoja|Das Blatt wird gemacht
+Marble table|Bàn đá|Table en marbre|Mesa de mármol|Marmortisch
+Match my finished picture|Giống ảnh tôi đã chỉnh|Retrouver ma retouche|Igualar mi imagen terminada|Wie mein fertiges Bild
+Measuring the face|Đang đo khuôn mặt|Mesure du visage|Midiendo la cara|Das Gesicht wird gemessen
+Most|Hầu hết|La plupart|La mayoría|Die meisten
+My prompts: sentences kept for the next time|Câu lệnh của tôi: giữ lại cho lần sau|Mes phrases, gardées pour la prochaine fois|Mis frases, guardadas para la próxima vez|Meine Sätze, für das nächste Mal behalten
+No face was found in this photo.|Không thấy khuôn mặt nào trong ảnh này.|Aucun visage trouvé sur cette photo.|No se encontró ninguna cara en esta foto.|In diesem Foto wurde kein Gesicht gefunden.
+No leaning walls were found.|Không thấy tường nào bị nghiêng.|Aucun mur penché n’a été trouvé.|No se encontraron paredes inclinadas.|Es wurden keine schiefen Wände gefunden.
+Old colour out of hair and edges|Khử màu nền cũ ở tóc và viền|Enlever l’ancienne couleur des cheveux et des bords|Quitar el color antiguo del pelo y los bordes|Alte Farbe aus Haaren und Rändern
+One colour|Một màu|Une couleur|Un color|Eine Farbe
+Out of focus|Xóa phông|Flou|Desenfoque|Unschärfe
+Own picture|Ảnh của tôi|Image à moi|Imagen propia|Eigenes Bild
+Painted canvas|Phông vải vẽ|Toile peinte|Lienzo pintado|Gemalte Leinwand
+Photo for papers|Ảnh thẻ|Photo d’identité|Foto de carné|Passfoto
+Photoshop was not found here. The file is ready:|Không thấy Photoshop trên máy này. File đã xong:|Photoshop n’a pas été trouvé ici. Le fichier est prêt :|No se encontró Photoshop aquí. El archivo está listo:|Photoshop wurde hier nicht gefunden. Die Datei ist fertig:
+Print the sheet at 100 %, not “fit to page”. Rules differ and change: look at the page of the office that gets the photo.|In tờ này ở mức 100 %, không chọn “vừa trang giấy”. Quy định mỗi nơi khác nhau và có thay đổi: hãy xem trang của cơ quan nhận ảnh.|Imprimez la planche à 100 %, sans « ajuster à la page ». Les règles varient et changent : voyez la page du service qui reçoit la photo.|Imprima la hoja al 100 %, sin «ajustar a la página». Las normas varían y cambian: mire la página de la oficina que recibe la foto.|Drucken Sie das Blatt mit 100 %, nicht „an Seite anpassen“. Die Regeln sind verschieden und ändern sich: Sehen Sie auf der Seite des Amtes nach, das das Foto bekommt.
+Pull the round point in the photo to move the picture.|Kéo chấm tròn trong ảnh để di chuyển hình.|Tirez le point rond dans la photo pour déplacer l’image.|Arrastre el punto redondo de la foto para mover la imagen.|Ziehen Sie den runden Punkt im Foto, um das Bild zu bewegen.
+Put a picture in|Ghép vật vào ảnh|Ajouter une image|Poner una imagen|Ein Bild einsetzen
+Put a picture of your own into the photo: a bag, a flower, a moon, a logo. It is cut out by itself and gets light and colour like the photo.|Đưa hình của bạn vào ảnh: cái túi, bông hoa, mặt trăng, logo. Hình được tự tách nền và chỉnh ánh sáng, màu theo ảnh.|Mettez une image à vous dans la photo : un sac, une fleur, une lune, un logo. Elle est détourée toute seule et prend la lumière et la couleur de la photo.|Ponga una imagen propia en la foto: un bolso, una flor, una luna, un logo. Se recorta sola y toma la luz y el color de la foto.|Setzen Sie ein eigenes Bild in das Foto: eine Tasche, eine Blume, einen Mond, ein Logo. Es wird von selbst ausgeschnitten und bekommt Licht und Farbe des Fotos.
+Repair and colour in one step|Sửa và tô màu trong một bước|Réparer et colorer en une étape|Reparar y colorear en un paso|Reparieren und färben in einem Schritt
+Repairing the old photo|Đang sửa ảnh cũ|Réparation de la vieille photo|Reparando la foto antigua|Das alte Foto wird repariert
+Result|Kết quả|Résultat|Resultado|Ergebnis
+Scratches, creases and dust|Vết xước, nếp gấp và bụi|Rayures, plis et poussière|Rasguños, pliegues y polvo|Kratzer, Knicke und Staub
+Settings found,|Đã tìm ra thông số,|Réglages trouvés,|Ajustes encontrados,|Einstellungen gefunden,
+Shadow on the ground|Bóng trên mặt đất|Ombre au sol|Sombra en el suelo|Schatten auf dem Boden
+Sheet to print|Tờ để in|Planche à imprimer|Hoja para imprimir|Blatt zum Drucken
+Soft colour|Màu dịu|Couleur douce|Color suave|Weiche Farbe
+Starry night|Đêm sao|Nuit étoilée|Noche estrellada|Sternennacht
+Taking the scratches away|Đang xóa vết xước|Suppression des rayures|Quitando los rasguños|Die Kratzer werden entfernt
+The clear ones|Vết rõ|Les plus visibles|Los claros|Die deutlichen
+The colours are a guess of the network, not the real ones of that day. With less strength they look like a hand-coloured photo.|Màu là do AI đoán, không phải màu thật ngày ấy. Để nhẹ thì giống ảnh tô màu tay.|Les couleurs sont une supposition du réseau, pas celles de ce jour-là. Avec moins de force, on dirait une photo colorée à la main.|Los colores son una suposición de la red, no los reales de aquel día. Con menos fuerza parece una foto coloreada a mano.|Die Farben rät das Netz, es sind nicht die echten von damals. Mit weniger Stärke sieht es aus wie ein handkoloriertes Foto.
+The old photo could not be repaired:|Không sửa được ảnh cũ:|La vieille photo n’a pas pu être réparée :|No se pudo reparar la foto antigua:|Das alte Foto konnte nicht repariert werden:
+The person, animal or thing is cut out and gets another background. Works for portraits, photos for papers and goods for a shop.|Người, con vật hoặc đồ vật được tách ra và có nền khác. Dùng cho chân dung, ảnh thẻ và hàng bán.|La personne, l’animal ou l’objet est détouré et reçoit un autre fond. Pour portraits, photos d’identité et articles de boutique.|La persona, el animal o la cosa se recorta y recibe otro fondo. Sirve para retratos, fotos de carné y artículos de tienda.|Person, Tier oder Ding wird ausgeschnitten und bekommt einen anderen Hintergrund. Für Porträts, Passfotos und Waren für einen Laden.
+The photo is larger than the paper.|Ảnh lớn hơn giấy.|La photo est plus grande que le papier.|La foto es más grande que el papel.|Das Foto ist größer als das Papier.
+There is too little space around the head in this photo, so the head is larger or not in the middle.|Ảnh này có quá ít chỗ quanh đầu, nên đầu to hơn hoặc không nằm giữa.|Il y a trop peu de place autour de la tête, elle est donc plus grande ou pas au milieu.|Hay muy poco espacio alrededor de la cabeza, por eso queda más grande o no en el centro.|Um den Kopf ist in diesem Foto zu wenig Platz, deshalb ist er größer oder nicht in der Mitte.
+These two do not seem to be the same photo.|Hai ảnh này có vẻ không phải cùng một tấm.|Ces deux images ne semblent pas être la même photo.|Estas dos no parecen ser la misma foto.|Diese beiden scheinen nicht dasselbe Foto zu sein.
+This needs the file for removing things with AI, which is not in this copy of the program.|Việc này cần file xóa vật bằng AI, bản này của chương trình không có.|Il faut le fichier pour enlever des choses avec l’IA, absent de cette copie du programme.|Hace falta el archivo para quitar cosas con IA, que no está en esta copia del programa.|Dafür wird die Datei zum Entfernen mit KI gebraucht, die in dieser Kopie des Programms fehlt.
+This picture cannot be opened:|Không mở được hình này:|Cette image ne peut pas être ouverte :|No se puede abrir esta imagen:|Dieses Bild kann nicht geöffnet werden:
+To Photoshop, as a file with two layers: the photo and your result|Sang Photoshop, một file hai lớp: ảnh gốc và kết quả của bạn|Vers Photoshop, un fichier à deux calques : la photo et votre résultat|A Photoshop, un archivo con dos capas: la foto y su resultado|Zu Photoshop, als Datei mit zwei Ebenen: das Foto und Ihr Ergebnis
+Try these again|Thử lại các ảnh này|Réessayer celles-ci|Intentar estas de nuevo|Diese noch einmal versuchen
+Turn the photo upright first.|Hãy xoay ảnh cho đứng thẳng trước.|Redressez d’abord la photo.|Primero ponga la foto derecha.|Drehen Sie das Foto zuerst aufrecht.
+Up and down|Lên xuống|Haut et bas|Arriba y abajo|Hoch und runter
+Walls upright|Dựng thẳng tường|Murs droits|Paredes rectas|Wände gerade
+Walls upright, light from the windows held back, dark corners brighter, natural white|Tường thẳng đứng, cửa sổ bớt chói, góc tối sáng hơn, màu trắng tự nhiên|Murs droits, lumière des fenêtres retenue, coins sombres éclaircis, blanc naturel|Paredes rectas, luz de las ventanas contenida, rincones oscuros más claros, blanco natural|Wände gerade, Licht der Fenster gedämpft, dunkle Ecken heller, natürliches Weiß
+White|Trắng|Blanc|Blanco|Weiß
+White room with floor|Phòng trắng có sàn|Pièce blanche avec sol|Sala blanca con suelo|Weißer Raum mit Boden
+Wooden table|Bàn gỗ|Table en bois|Mesa de madera|Holztisch
+Write a sentence that you use often and keep it here.|Viết câu bạn hay dùng rồi giữ lại ở đây.|Écrivez une phrase que vous utilisez souvent et gardez-la ici.|Escriba una frase que use a menudo y guárdela aquí.|Schreiben Sie einen Satz, den Sie oft brauchen, und behalten Sie ihn hier.
+close|gần giống|proche|parecido|nah dran
+only roughly: something was done that settings cannot do|chỉ tương đối: có chỗ đã sửa mà thông số không làm được|seulement à peu près : quelque chose a été fait que les réglages ne peuvent pas faire|solo aproximado: se hizo algo que los ajustes no pueden hacer|nur ungefähr: Es wurde etwas gemacht, was Einstellungen nicht können
+photos on the sheet:|ảnh trên tờ:|photos sur la planche :|fotos en la hoja:|Fotos auf dem Blatt:
+very close|rất giống|très proche|muy parecido|sehr nah dran
