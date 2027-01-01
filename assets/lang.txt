@@ -2066,3 +2066,20 @@ only roughly: something was done that settings cannot do|chỉ tương đối: c
 photos on the sheet:|ảnh trên tờ:|photos sur la planche :|fotos en la hoja:|Fotos auf dem Blatt:
 very close|rất giống|très proche|muy parecido|sehr nah dran
 One moment ...|Chờ một chút ...|Un instant ...|Un momento ...|Einen Moment ...
+All RAW changes are taken away, the crop too. The photo itself is never changed. You can take this step back with Ctrl+Z.|Mọi chỉnh sửa RAW sẽ được bỏ, cả phần cắt ảnh. Ảnh gốc không bao giờ bị thay đổi. Bạn có thể hoàn lại bước này bằng Ctrl+Z.|Tous les réglages RAW sont retirés, le recadrage aussi. La photo elle-même n'est jamais modifiée. Ctrl+Z annule cette étape.|Se quitan todos los cambios RAW, también el recorte. La foto misma nunca se cambia. Ctrl+Z deshace este paso.|Alle RAW-Änderungen werden entfernt, auch der Zuschnitt. Das Foto selbst wird nie verändert. Mit Strg+Z geht dieser Schritt zurück.
+Back to original|Về ảnh gốc|Retour à l'original|Volver al original|Zurück zum Original
+Back to original?|Về ảnh gốc?|Retour à l'original ?|¿Volver al original?|Zurück zum Original?
+Changed elsewhere|Đã đổi ở nơi khác|Modifié ailleurs|Cambiado en otro lugar|An anderer Stelle geändert
+Half size, 50% (H)|Một nửa kích thước, 50% (H)|Demi-taille, 50 % (H)|Mitad de tamaño, 50 % (H)|Halbe Größe, 50 % (H)
+Info|Thông tin|Infos|Info|Info
+Not sure:|Chưa chắc:|Pas sûr :|No es seguro:|Nicht sicher:
+or|hay|ou|o|oder
+Takes all RAW changes of this photo away, the crop too. The photo itself is never changed.|Bỏ mọi chỉnh sửa RAW của ảnh này, cả phần cắt ảnh. Ảnh gốc không bao giờ bị thay đổi.|Retire tous les réglages RAW de cette photo, le recadrage aussi. La photo elle-même n'est jamais modifiée.|Quita todos los cambios RAW de esta foto, también el recorte. La foto misma nunca se cambia.|Entfernt alle RAW-Änderungen dieses Fotos, auch den Zuschnitt. Das Foto selbst wird nie verändert.
+The layers from Detail editing stay:|Các lớp từ bước Sửa chi tiết vẫn còn:|Les calques de la retouche détaillée restent :|Las capas de la edición detallada se quedan:|Die Ebenen aus der Detailbearbeitung bleiben:
+This is the original photo again. Ctrl+Z takes this step back.|Ảnh đã trở về ảnh gốc. Ctrl+Z để hoàn lại bước này.|C'est de nouveau la photo originale. Ctrl+Z annule cette étape.|Vuelve a ser la foto original. Ctrl+Z deshace este paso.|Das ist wieder das Originalfoto. Strg+Z macht diesen Schritt rückgängig.
+This photo has no changes.|Ảnh này chưa có chỉnh sửa nào.|Cette photo n'a pas de modifications.|Esta foto no tiene cambios.|Dieses Foto hat keine Änderungen.
+Which one is it? One click is enough.|Là loài nào? Chỉ cần bấm một lần.|Lequel est-ce ? Un clic suffit.|¿Cuál es? Basta un clic.|Welches ist es? Ein Klick genügt.
+Your other versions of this photo stay.|Các phiên bản khác của ảnh này vẫn còn.|Vos autres versions de cette photo restent.|Tus otras versiones de esta foto se quedan.|Ihre anderen Versionen dieses Fotos bleiben.
+back to original. Ctrl+Z takes this back.|đã về ảnh gốc. Ctrl+Z để hoàn lại.|retour à l'original. Ctrl+Z annule.|volvió al original. Ctrl+Z lo deshace.|wieder im Original. Strg+Z macht es rückgängig.
+Undo the last renaming, or the last change of many photos|Hoàn lại lần đổi tên cuối, hoặc lần đổi nhiều ảnh cuối|Annuler le dernier renommage, ou la dernière modification de plusieurs photos|Deshacer el último cambio de nombre o el último cambio de varias fotos|Letztes Umbenennen oder letzte Änderung vieler Fotos rückgängig
+Undo and redo, step by step|Hoàn lại và làm lại, từng bước một|Annuler et rétablir, pas à pas|Deshacer y rehacer, paso a paso|Rückgängig und wiederholen, Schritt für Schritt

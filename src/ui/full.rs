@@ -5,11 +5,12 @@ use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, PointerButton, Pos
 use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering::Relaxed}, Arc}, time::{Duration, Instant}};
 
 pub struct State {
-    pub entered: Instant, pub dir: isize, pub keep_zoom: bool, pub zoom_by: f32, pub toggle_zoom: bool, pub flash: Option<(Instant, Option<i8>, Option<u8>)>,
+    pub entered: Instant, pub dir: isize, pub keep_zoom: bool, pub zoom_by: f32, /// a wish of the keys: 1.0 all pixels (A), 0.5 half of them (H), 0.0 nothing
+    pub toggle_zoom: f32, pub flash: Option<(Instant, Option<i8>, Option<u8>)>,
     pub next_at: Option<Instant>, pub pause: bool, pub fading: Option<(PathBuf, Instant, usize)>, last: Option<PathBuf>, fx: usize, seed: u64,
     fly: [f32; 4], hold: Option<Cam>, lens: Option<Pos2>, wheel: f32, moved: Instant, music: Option<Arc<AtomicBool>>,
 }
-impl Default for State { fn default() -> Self { let n = Instant::now(); State { entered: n, dir: 1, keep_zoom: false, zoom_by: 1.0, toggle_zoom: false, flash: None, next_at: None, pause: false, fading: None, last: None, fx: 0, seed: 1, fly: [0.0; 4], hold: None, lens: None, wheel: 0.0, moved: n, music: None } } }
+impl Default for State { fn default() -> Self { let n = Instant::now(); State { entered: n, dir: 1, keep_zoom: false, zoom_by: 1.0, toggle_zoom: 0.0, flash: None, next_at: None, pause: false, fading: None, last: None, fx: 0, seed: 1, fly: [0.0; 4], hold: None, lens: None, wheel: 0.0, moved: n, music: None } } }
 impl State {
     fn rnd(&mut self) -> usize { self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (self.seed >> 33) as usize }
     pub fn start_slides(&mut self, files: Vec<PathBuf>) {
@@ -59,7 +60,8 @@ impl App {
         if a.hovered() && pinch != 1.0 { to = Some((now * pinch, at)); }
         else if a.hovered() && scroll != 0.0 && !wheel_steps && !ctrl { to = Some((now * (scroll / 200.0).exp(), at)); }
         if self.full.zoom_by != 1.0 { to = Some((now * self.full.zoom_by, v.center())); self.full.zoom_by = 1.0; }
-        if self.full.toggle_zoom || a.middle_clicked() { self.full.toggle_zoom = false; if self.cam.zoom.is_some() { self.cam = Cam::default(); } else if let Some(s) = self.spot_now().filter(|_| fit < 1.0) { self.cam = Cam { zoom: Some(1.0), mid: pos2(s.x, s.y) }; } else { to = Some((if fit > 0.97 && fit < 1.03 { 2.0 } else { 1.0 }, a.hover_pos().unwrap_or(v.center()))); } }
+        let half = self.full.toggle_zoom == 0.5; if half { self.full.toggle_zoom = 0.0; let there = self.cam.zoom.is_some_and(|z| (z - 0.5).abs() < 0.005); if there { self.cam = Cam::default(); } else if let Some(s) = self.spot_now().filter(|_| fit < 0.5 && self.cam.zoom.is_none()) { self.cam = Cam { zoom: Some(0.5), mid: pos2(s.x, s.y) }; } else { self.cam.zoom_at(v, size, ppp, grow, if self.cam.zoom.is_some() { v.center() } else { a.hover_pos().unwrap_or(v.center()) }, 0.5); } }
+        else if self.full.toggle_zoom > 0.0 || a.middle_clicked() { self.full.toggle_zoom = 0.0; let from_half = self.cam.zoom.is_some_and(|z| (z - 0.5).abs() < 0.005); if from_half { to = Some((1.0, a.hover_pos().unwrap_or(v.center()))); } else if self.cam.zoom.is_some() { self.cam = Cam::default(); } else if let Some(s) = self.spot_now().filter(|_| fit < 1.0) { self.cam = Cam { zoom: Some(1.0), mid: pos2(s.x, s.y) }; } else { to = Some((if fit > 0.97 && fit < 1.03 { 2.0 } else { 1.0 }, a.hover_pos().unwrap_or(v.center()))); } }
         if let Some((z, p)) = to { let z = z.clamp(fit.min(1.0) * 0.5, 32.0); if z <= fit * 1.005 && z < now { self.cam = Cam::default(); } else { self.cam.zoom_at(v, size, ppp, grow, p, z); } }
         // press and hold: all pixels at this place; let go: back
         if let Some(c) = self.full.hold { if !ui.input(|i| i.pointer.primary_down()) { self.cam = c; self.full.hold = None; } else if let Some(p) = ui.input(|i| i.pointer.interact_pos()) { let mut c = Cam::default(); let r = c.rect(v, size, ppp, grow); self.cam.mid = pos2(((p.x - r.left()) / r.width()).clamp(0.0, 1.0), ((p.y - r.top()) / r.height()).clamp(0.0, 1.0)); let z = self.cam.zoom.unwrap_or(1.0); let q = size * z / ppp; self.cam.mid = pos2(self.cam.mid.x - (p.x - v.center().x) / q.x, self.cam.mid.y - (p.y - v.center().y) / q.y); } }
@@ -82,14 +84,25 @@ impl App {
             if ui.input(|i| i.pointer.delta() != Vec2::ZERO) { self.full.moved = Instant::now(); }
             if (a.hovered() || a.contains_pointer()) && self.full.moved.elapsed().as_millis() > 1500 && !ui.input(|i| i.pointer.any_down()) { ui.ctx().set_cursor_icon(egui::CursorIcon::None); } else { ui.ctx().request_repaint_after(Duration::from_millis(1550)); }
         });
-        self.flys(ctx, slides);
+        if !slides { self.corner(ctx); } self.flys(ctx, slides);
         self.flash(ctx);
+    }
+    /// Three buttons with words in the corner, seen while the mouse moves: half size, all pixels, and the information.
+    fn corner(&mut self, ctx: &egui::Context) {
+        let s = ctx.screen_rect(); let id = egui::Id::new("corner"); let over = ctx.input(|i| i.pointer.hover_pos()).is_some_and(|q| ctx.data(|d| d.get_temp::<Rect>(id)).is_some_and(|r| r.expand(6.0).contains(q)));
+        if self.dlg.is_some() || self.at_video() || self.current().is_none() || self.full.fly[2] > 0.0 || self.full.fly[0] > 0.0 || self.full.entered.elapsed().as_millis() < 700 || !over && self.full.moved.elapsed().as_millis() > 2500 { ctx.data_mut(|d| d.remove::<Rect>(id)); return; }
+        let zoom = self.cam.zoom; let info = self.cfg.facts; let on = |x: bool, s: String| if x { format!("{} {s}", ic::CHECK) } else { s };
+        let a = egui::Area::new(id).anchor(Align2::RIGHT_TOP, vec2(-16.0, 14.0)).order(egui::Order::Middle).constrain_to(s).show(ctx, |ui| egui::Frame::new().fill(Color32::from_black_alpha(165)).corner_radius(9).inner_margin(5).show(ui, |ui| ui.horizontal(|ui| {
+            let mut b = |x: bool, s: &str, h: &str| ui.add(egui::Button::new(RichText::new(on(x, s.into())).size(14.5).color(Color32::WHITE)).fill(if x { Color32::from_white_alpha(60) } else { Color32::from_white_alpha(22) }).min_size(vec2(0.0, 30.0))).on_hover_text(h).clicked();
+            if b(zoom.is_some_and(|z| (z - 0.5).abs() < 0.005), "50% (H)", t("Half size, 50% (H)")) { self.full.toggle_zoom = 0.5; } if b(zoom.is_some_and(|z| (z - 1.0).abs() < 0.005), "100% (A)", t("All pixels or whole picture (A)")) { self.full.toggle_zoom = 1.0; } if b(info, &format!("{} (I)", t("Info")), t("Information on the picture (I)")) { self.cfg.facts = !info; }
+        })));
+        ctx.data_mut(|d| d.insert_temp(id, a.response.rect)); ctx.request_repaint_after(Duration::from_millis(400));
     }
     fn wheel_step(&mut self, s: f32) { self.full.wheel += s; if self.full.wheel.abs() >= 30.0 { let d = if self.full.wheel < 0.0 { 1 } else { -1 }; self.full.wheel = 0.0; self.step(d); self.full.next_at = None; } }
     /// The current picture with zoom, focus marks and information. Used for the whole screen and inside the window.
     pub fn one_picture(&mut self, ui: &mut egui::Ui, v: Rect, p: &std::path::Path, inside: bool) -> egui::Response {
         if crate::video::is_video(p) { return self.video_view(ui, v, p, inside); } let a = ui.interact(v, ui.id().with("one"), Sense::click_and_drag()); let dev = self.cfg.develop;
-        if let Some(s) = self.views.get(p, dev).and_then(|e| e.size()) { let w = !self.cfg.wheel_zoom; self.pan_zoom(ui, &a, v, s, w); } else { self.full.toggle_zoom = false; self.full.zoom_by = 1.0; }
+        if let Some(s) = self.views.get(p, dev).and_then(|e| e.size()) { let w = !self.cfg.wheel_zoom; self.pan_zoom(ui, &a, v, s, w); } else { self.full.toggle_zoom = 0.0; self.full.zoom_by = 1.0; }
         let th = self.thumb(p).map(|t| t.id()); let mut cam = self.cam; let grow = self.cfg.grow;
         let l = self.views.draw(ui, ui.painter(), v, p, dev, &mut cam, grow, true, th, Color32::WHITE); self.cam = cam;
         if let Some(l) = &l { if self.cam.zoom.is_some() { self.overview(ui, v, l); } self.draw_sharpness(ui, v, p, l, !inside); self.magnifier(ui, v, p, l); }
@@ -223,7 +236,7 @@ impl App {
     /// Information about the current picture.
     fn facts(&mut self, ui: &mut egui::Ui) {
         let Some(f) = self.at(self.cur).cloned() else { return }; let i = f.info.clone().unwrap_or_default();
-        if let Some((i, s, _)) = self.told_line(&f.path) { ui.label(style::bold(format!("{i}  {s}")).size(18.0)); } ui.label(style::bold(&f.name).size(16.0)); ui.label(RichText::new(f.path.parent().map(|p| p.display().to_string()).unwrap_or_default()).small().weak()); ui.add_space(6.0);
+        if let Some((i, s, _)) = self.told_line(&f.path) { ui.label(style::bold(format!("{i}  {s}")).size(18.0)); self.two_names(ui, &f.path); } ui.label(style::bold(&f.name).size(16.0)); ui.label(RichText::new(f.path.parent().map(|p| p.display().to_string()).unwrap_or_default()).small().weak()); ui.add_space(6.0);
         if let Some(s) = style::stars(ui, i.rating, 24.0) { self.rate(Some(s), None); }
         ui.horizontal(|ui| for l in 0..=5u8 { let (r, a) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click()); let q = r.shrink(3.0); if l == 0 { ui.painter().text(q.center(), Align2::CENTER_CENTER, ic::X, FontId::proportional(14.0), style::soft(ui)); } else { style::label_dot(ui.painter(), q, l); } if i.label == l && l > 0 { ui.painter().rect_stroke(r, 7.0, Stroke::new(2.0_f32, ui.visuals().text_color()), StrokeKind::Inside); } if a.clicked() { self.rate(None, Some(l)); } a.on_hover_text(style::label_name(l)); });
         ui.add_space(8.0);
@@ -253,7 +266,7 @@ impl App {
             let tg = self.current().is_some_and(|p| self.tags.contains(&p)); if b(ui, ic::TAG, format!("{} (T)", t("Tag or untag")), tg) { self.toggle_tag(); }
             ui.separator();
             if !slides {
-                if b(ui, ic::MAGNIFYING_GLASS_MINUS, t("Smaller").into(), false) { self.full.zoom_by = 0.8; } if b(ui, ic::MAGNIFYING_GLASS_PLUS, t("Larger").into(), false) { self.full.zoom_by = 1.25; } if b(ui, ic::FRAME_CORNERS, t("All pixels or whole picture (A)").into(), self.cam.zoom.is_some()) { self.full.toggle_zoom = true; }
+                if b(ui, ic::MAGNIFYING_GLASS_MINUS, t("Smaller").into(), false) { self.full.zoom_by = 0.8; } if b(ui, ic::MAGNIFYING_GLASS_PLUS, t("Larger").into(), false) { self.full.zoom_by = 1.25; } if b(ui, ic::FRAME_CORNERS, t("All pixels or whole picture (A)").into(), self.cam.zoom.is_some()) { self.full.toggle_zoom = 1.0; } if ui.add(egui::Button::new(style::bold("50%")).min_size(vec2(n, n))).on_hover_text(t("Half size, 50% (H)")).clicked() { self.full.toggle_zoom = 0.5; }
                 ui.separator();
                 if b(ui, ic::ARROW_COUNTER_CLOCKWISE, format!("{} (L)", t("Turn left without loss")), false) { self.turn(8); } if b(ui, ic::ARROW_CLOCKWISE, format!("{} (R)", t("Turn right without loss")), false) { self.turn(6); }
                 if !crate::store::VIEWER { if b(ui, ic::SLIDERS_HORIZONTAL, format!("{} (E)", t("Develop RAW")), false) { self.start_raw(); } if b(ui, ic::STACK, format!("{} (F4)", t("Detail editing")), false) { self.start_retouch(); } } if b(ui, ic::ARROW_SQUARE_OUT, self.outside_hint(), false) { self.open_outside(); } if b(ui, ic::COLUMNS, format!("{} (C)", t("Compare")), false) { self.start_compare(); } if b(ui, ic::PLAY, format!("{} (S)", t("Slide show")), false) { self.start_slides(); }
@@ -309,7 +322,7 @@ impl App {
     pub fn compare_view(&mut self, ctx: &egui::Context) {
         egui::TopBottomPanel::top("cmp").frame(egui::Frame::side_top_panel(&ctx.style()).inner_margin(egui::Margin::symmetric(12, 6))).show(ctx, |ui| ui.horizontal(|ui| {
             ui.label(style::bold(t("Compare")).size(17.0)); if self.solo { for i in 0..self.compare.len() { if ui.selectable_label(self.focus == i, style::bold(format!("  {}  ", i + 1)).size(17.0)).clicked() { self.focus = i; } } ui.label(RichText::new(t("The arrow keys go from picture to picture. F or Esc: side by side again.")).weak()); } else { ui.add(egui::Label::new(RichText::new(t("All pictures zoom and move together; with Ctrl or the right mouse button only one. F shows one on the whole screen. Rate with 0 to 5.")).weak()).truncate()); }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { if style::icon(ui, ic::X, t("Back to the folder (Esc)"), false).clicked() { self.set_mode(Mode::Browse); } if style::icon(ui, ic::ARROWS_OUT, t("One picture on the whole screen (F)"), self.solo).clicked() { self.solo = !self.solo; } if style::icon(ui, ic::MAGNIFYING_GLASS_PLUS, t("Larger"), false).clicked() { self.full.zoom_by = 1.25; } if style::icon(ui, ic::MAGNIFYING_GLASS_MINUS, t("Smaller"), false).clicked() { self.full.zoom_by = 0.8; } if style::icon(ui, ic::FRAME_CORNERS, t("All pixels or whole picture (A)"), self.cam.zoom.is_some()).clicked() { self.full.toggle_zoom = true; } if style::icon(ui, ic::ARROW_SQUARE_OUT, &self.outside_hint(), false).clicked() { self.open_outside(); } { let c = style::icon(ui, ic::CROSSHAIR, t("Focus check: is it sharp, and where? (O)"), self.sharp_mode > 0); if c.clicked() { self.next_sharp_mode(); } c.context_menu(|ui| self.focus_menu(ui)); } if style::icon(ui, ic::CHART_BAR, t("Histogram"), self.cfg.facts).clicked() { self.cfg.facts = !self.cfg.facts; } });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { if style::icon(ui, ic::X, t("Back to the folder (Esc)"), false).clicked() { self.set_mode(Mode::Browse); } if style::icon(ui, ic::ARROWS_OUT, t("One picture on the whole screen (F)"), self.solo).clicked() { self.solo = !self.solo; } if style::icon(ui, ic::MAGNIFYING_GLASS_PLUS, t("Larger"), false).clicked() { self.full.zoom_by = 1.25; } if style::icon(ui, ic::MAGNIFYING_GLASS_MINUS, t("Smaller"), false).clicked() { self.full.zoom_by = 0.8; } if style::icon(ui, ic::FRAME_CORNERS, t("All pixels or whole picture (A)"), self.cam.zoom.is_some()).clicked() { self.full.toggle_zoom = 1.0; } if ui.button("50%").on_hover_text(t("Half size, 50% (H)")).clicked() { self.full.toggle_zoom = 0.5; } if style::icon(ui, ic::ARROW_SQUARE_OUT, &self.outside_hint(), false).clicked() { self.open_outside(); } { let c = style::icon(ui, ic::CROSSHAIR, t("Focus check: is it sharp, and where? (O)"), self.sharp_mode > 0); if c.clicked() { self.next_sharp_mode(); } c.context_menu(|ui| self.focus_menu(ui)); } if style::icon(ui, ic::CHART_BAR, t("Histogram"), self.cfg.facts).clicked() { self.cfg.facts = !self.cfg.facts; } });
         }));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(ctx.style().visuals.extreme_bg_color)).show(ctx, |ui| {
             let r = ui.max_rect(); let n = self.compare.len(); if n == 0 { self.set_mode(Mode::Browse); return; }
@@ -322,7 +335,7 @@ impl App {
                 ui.painter().rect_filled(q, 8.0, ui.visuals().panel_fill);
                 let a = ui.interact(v, ui.id().with(("cmp", i)), Sense::click_and_drag());
                 if a.clicked() || a.is_pointer_button_down_on() { self.focus = i; }
-                if let Some(s) = self.views.get(&p, dev).and_then(|e| e.size()) { let mine = a.hovered() || a.dragged() || (!ui.rect_contains_pointer(r) && i == self.focus) || (i == self.focus && (self.full.toggle_zoom || self.full.zoom_by != 1.0)); let (ctrl, wheel) = ui.input(|i| (i.modifiers.command, i.raw_scroll_delta.y + i.raw_scroll_delta.x)); let one = a.dragged_by(PointerButton::Secondary) || (ctrl && a.dragged_by(PointerButton::Primary));
+                if let Some(s) = self.views.get(&p, dev).and_then(|e| e.size()) { let mine = a.hovered() || a.dragged() || (!ui.rect_contains_pointer(r) && i == self.focus) || (i == self.focus && (self.full.toggle_zoom > 0.0 || self.full.zoom_by != 1.0)); let (ctrl, wheel) = ui.input(|i| (i.modifiers.command, i.raw_scroll_delta.y + i.raw_scroll_delta.x)); let one = a.dragged_by(PointerButton::Secondary) || (ctrl && a.dragged_by(PointerButton::Primary));
                     if (a.hovered() && ctrl && wheel != 0.0) || one { let grow = self.cfg.grow; let ppp = ui.ctx().pixels_per_point(); let now = self.cam_of(&p, v, s, ppp, grow).scale(v, s, ppp, grow); let e = self.alone.entry(p.clone()).or_insert((1.0, Vec2::ZERO)); if one { let d = a.drag_delta(); e.1 -= vec2(d.x / (s.x * now / ppp), d.y / (s.y * now / ppp)); } else { let k = (wheel / 200.0).exp(); if now * k < 32.0 && now * k > 0.01 { e.0 *= k; } } }
                     else if mine && !ctrl { self.pan_zoom(ui, &a, v, s, false); } }
                 let th = self.thumb(&p).map(|t| t.id()); let grow = self.cfg.grow; let mut cam = match self.views.get(&p, dev).and_then(|e| e.size()) { Some(s) => self.cam_of(&p, v, s, ui.ctx().pixels_per_point(), grow), None => self.cam }; let own = self.alone.contains_key(&p);
@@ -336,7 +349,7 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(format!("{}{}", style::shot_line(&info), l.map(|l| format!("  ·  {:.0} %", l.scale * 100.0)).unwrap_or_default())).small().weak()).truncate());
                 });
             }
-            self.full.toggle_zoom = false; self.full.zoom_by = 1.0;
+            self.full.toggle_zoom = 0.0; self.full.zoom_by = 1.0;
             if let Some(i) = drop { self.compare.remove(i); self.focus = 0; }
         });
         self.flash(ctx);

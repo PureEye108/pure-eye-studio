@@ -181,7 +181,7 @@ impl App {
     pub fn refilter(&mut self) {
         let keep = self.focus_on.clone().or_else(|| self.current()).or_else(|| self.last_seen.take()); let seen = keep.clone();
         let old = self.cur;
-        let f = &self.filter; let q = f.text.to_lowercase(); let told = |p: &Path, w: &str| self.groups.told.get(p).zip(self.groups.book.as_ref()).is_some_and(|(r, b)| { if r.id == names::NO_BIRD || !matches!(r.v, crate::know::Verdict::Sure | crate::know::Verdict::Probably) { return false; } let n = b.birds().name(r.id); let w = crate::know::plain(w); [n.en, n.vi, n.sci, n.own].iter().any(|s| crate::know::plain(s).contains(&w)) });
+        let f = &self.filter; let q = f.text.to_lowercase(); let told = |p: &Path, w: &str| self.groups.told.get(p).zip(self.groups.book.as_ref()).is_some_and(|(r, b)| { if r.id == names::NO_BIRD || !matches!(r.v, crate::know::Verdict::Sure | crate::know::Verdict::Probably | crate::know::Verdict::Two) { return false; } let w = crate::know::plain(w); let has = |i: u32| { let n = b.birds().name(i); [n.en, n.vi, n.sci, n.own].iter().any(|s| crate::know::plain(s).contains(&w)) }; has(r.id) || r.v == crate::know::Verdict::Two && r.list.get(1).is_some_and(|x| has(x.0)) });
         let ok = |x: &File| (q.is_empty() || q.split_whitespace().all(|w| x.name.to_lowercase().contains(w) || x.info.as_ref().is_some_and(|i| i.model.to_lowercase().contains(w) || i.lens.to_lowercase().contains(w) || i.words.iter().any(|k| k.to_lowercase().contains(w))) || told(&x.path, w)))
             && f.group.as_ref().is_none_or(|g| g.contains(&x.path)) && f.words.iter().all(|w| x.info.as_ref().is_some_and(|i| i.words.contains(w)))
             && (match f.stars { 0 => true, -1 => x.stars() == -1, 9 => x.stars() == 0, n if f.exact => x.stars() == n, n => x.stars() >= n })
@@ -394,7 +394,7 @@ impl App {
             if self.mode == Mode::Browse { let up = c(Key::Plus) || c(Key::Equals) || ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Plus) || i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Equals)); let down = c(Key::Minus); if up || down { let l = style::sizes(); let x = if up { l.iter().find(|x| x.1 > self.cfg.scale + 0.02) } else { l.iter().rev().find(|x| x.1 < self.cfg.scale - 0.02) }; if let Some(x) = x { self.set_size(ctx, x.1); } } }
             if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::K)) { self.copy_deep(); }
             if c(Key::M) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), true, Default::default())); } if c(Key::K) { self.dlg = Some(dialogs::Dialog::Send(self.targets(), false, Default::default())); }
-            if c(Key::Z) { self.undo_rename(); }
+            if c(Key::Z) { self.take_back(); } if c(Key::R) { self.ask_original(); }
         }
         if k(Key::F1) { self.dlg = Some(dialogs::Dialog::Help); }
         match self.mode {
@@ -446,7 +446,7 @@ impl App {
         if k(Key::Plus) || k(Key::Equals) { self.full.zoom_by = 1.25; } if k(Key::Minus) { self.full.zoom_by = 0.8; }
         if self.work.ctx.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::O)) { self.cfg.mark_spot = (self.cfg.mark_spot + 1) % 3; if self.sharp_mode == 0 { self.sharp_mode = 1; } self.say([t("Area (the camera's frame)"), t("Point (a small cross)"), t("Area and point")][self.cfg.mark_spot as usize]); }
         if k(Key::O) { self.next_sharp_mode(); }
-        if k(Key::A) || k(Key::Z) { self.full.toggle_zoom = true; } if k(Key::B) { self.cam = Default::default(); self.alone.clear(); }
+        if k(Key::A) || k(Key::Z) { self.full.toggle_zoom = 1.0; } if k(Key::H) { self.full.toggle_zoom = 0.5; } if k(Key::B) { self.cam = Default::default(); self.alone.clear(); }
     }
     pub fn pick_folder(&mut self) { let d = self.dir.clone(); self.work.later(move || { let mut f = rfd::FileDialog::new(); if let Some(d) = d { f = f.set_directory(d); } f.pick_folder() }, |a, r| if let Some(d) = r { a.go(d) }); }
     /// Copies the files; a single picture also as an image. On Windows they can be pasted in Explorer, a chat or an e-mail.
@@ -556,7 +556,7 @@ impl App {
     pub fn start_rename(&mut self) { let v = self.targets(); if v.len() == 1 { let n = v[0].file_name().unwrap_or_default().to_string_lossy().into_owned(); self.dlg = Some(dialogs::Dialog::Name(v[0].clone(), n, true)); } else if v.len() > 1 { self.dlg = Some(dialogs::Dialog::rename(v)); } }
     pub fn do_rename(&mut self, plan: Vec<(PathBuf, PathBuf)>) {
         match batch::rename(&plan) {
-            Ok(n) => { self.say(format!("{}: {n}", t("Renamed"))); for (a, b) in &plan { if self.tags.remove(a) { self.tags.insert(b.clone()); self.work.store.set_tag(a, false); self.work.store.set_tag(b, true); } self.work.store.file_moved(a, b); } self.focus_on = plan.first().map(|x| x.1.clone()); self.undo_name.push(plan.into_iter().map(|(a, b)| (b, a)).collect()); }
+            Ok(n) => { self.say(format!("{}: {n}", t("Renamed"))); for (a, b) in &plan { if self.tags.remove(a) { self.tags.insert(b.clone()); self.work.store.set_tag(a, false); self.work.store.set_tag(b, true); } self.work.store.file_moved(a, b); } self.focus_on = plan.first().map(|x| x.1.clone()); self.raw.many_last = false; self.undo_name.push(plan.into_iter().map(|(a, b)| (b, a)).collect()); }
             Err(e) => self.fail(e),
         }
         self.refresh();

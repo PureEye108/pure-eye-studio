@@ -24,8 +24,13 @@ pub fn data_dir() -> PathBuf {
 static SIMPLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The user wants only the simple viewer: no AI, no bird names, no internet.
 pub fn simple() -> bool { SIMPLE.load(std::sync::atomic::Ordering::Relaxed) }
+/// A test version in the folder `test/next` of the program uses the large files of the program above it, so they are not copied. Such a version does not update itself and changes no links.
+pub fn lent() -> Option<PathBuf> {
+    static L: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    L.get_or_init(|| { let d = std::env::current_exe().ok()?.parent()?.to_path_buf(); if !d.ends_with("test/next") || d.join("models").is_dir() { return None; } let up = d.parent()?.parent()?.to_path_buf(); up.join("models").join("birds.dat").is_file().then_some(up) }).clone()
+}
 /// Where the parts of the program lie: beside it, or in the folder Resources of a Mac app.
-pub fn home() -> Option<PathBuf> { let d = { let e = std::env::current_exe().ok()?; /* a link to the program counts as the program itself */ let e = if cfg!(windows) { e } else { e.canonicalize().unwrap_or(e) }; e.parent()?.to_path_buf() }; let r = d.join("../Resources"); Some(if cfg!(target_os = "macos") && r.join("languages").is_dir() { r.canonicalize().unwrap_or(r) } else { d }) }
+pub fn home() -> Option<PathBuf> { if let Some(d) = lent() { return Some(d); } let d = { let e = std::env::current_exe().ok()?; /* a link to the program counts as the program itself */ let e = if cfg!(windows) { e } else { e.canonicalize().unwrap_or(e) }; e.parent()?.to_path_buf() }; let r = d.join("../Resources"); Some(if cfg!(target_os = "macos") && r.join("languages").is_dir() { r.canonicalize().unwrap_or(r) } else { d }) }
 pub fn set_simple(on: bool) { SIMPLE.store(on, std::sync::atomic::Ordering::Relaxed); }
 pub fn log(t: &str) {
     use std::io::Write;

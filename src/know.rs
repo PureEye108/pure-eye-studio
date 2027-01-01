@@ -62,7 +62,7 @@ impl Seen { pub fn bytes(&self) -> Vec<u8> { use base64::Engine; base64::engine:
     pub fn numbers(&self) -> Option<Vec<f32>> { use base64::Engine; let b = base64::engine::general_purpose::STANDARD_NO_PAD.decode(&self.print).ok()?; if b.is_empty() { return None; } Some(unit(b.into_iter().map(|x| x as i8 as f32).collect())) } }
 pub const BIRD_FILE: &str = "birds.dat";
 pub const ANIMAL_FILE: &str = "animal-names.ppv";
-fn places(name: &str) -> Vec<PathBuf> { let mut v = vec![]; if let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())) { v.push(d.join(name)); v.push(d.join("models").join(name)); v.push(d.join("data").join(name)); v.push(d.join("../Resources").join(name)); v.push(d.join("../Resources/models").join(name)); } v.push(crate::store::data_dir().join(name)); v.push(crate::store::data_dir().join("models").join(name)); if let Some(d) = std::env::var_os("PVAI_MODELS") { v.push(PathBuf::from(d).join(name)); } v }
+fn places(name: &str) -> Vec<PathBuf> { let mut v = vec![]; if let Some(d) = crate::store::lent() { v.push(d.join("models").join(name)); } if let Some(d) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())) { v.push(d.join(name)); v.push(d.join("models").join(name)); v.push(d.join("data").join(name)); v.push(d.join("../Resources").join(name)); v.push(d.join("../Resources/models").join(name)); } v.push(crate::store::data_dir().join(name)); v.push(crate::store::data_dir().join("models").join(name)); if let Some(d) = std::env::var_os("PVAI_MODELS") { v.push(PathBuf::from(d).join(name)); } v }
 /// The bird names, loaded at the first use. Nothing when the file is missing; a file that is added later is found.
 fn birds() -> Option<Arc<Birds>> {
     static B: Mutex<Option<Arc<Birds>>> = Mutex::new(None);
@@ -74,8 +74,14 @@ pub fn have_animals() -> bool { !crate::store::simple() && places(ANIMAL_FILE).i
 const NEVER: f32 = -19.6; const RARE: f32 = -15.0;
 /// The honest answer.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Verdict { Sure, Probably, /// only the type is certain, like "a warbler"
+pub enum Verdict { Sure, Probably, /// one of the first two names, and the program cannot say which
+    Two, /// only the type is certain, like "a warbler"
     Kind(u8), Unknown }
+/// Is it one of the first two names, but not clear which? `a` and `b` are their shares.
+fn torn(a: f32, b: f32) -> bool { a + b >= 0.55 && b >= 0.35 * a }
+/// Animals that are often taken for each other. The network is too sure of itself with them, so a much smaller share of the other one is enough to ask.
+const ALIKE: [&[&str]; 14] = [&["Castor canadensis", "Castor fiber", "Ondatra zibethicus", "Myocastor coypus"], &["Lontra canadensis", "Lutra lutra", "Neogale vison", "Neovison vison", "Mustela vison"], &["Mustela erminea", "Mustela nivalis", "Neogale frenata", "Mustela frenata", "Mustela richardsonii"], &["Martes americana", "Martes caurina", "Pekania pennanti", "Martes pennanti"], &["Martes martes", "Martes foina"], &["Canis lupus", "Canis latrans", "Canis aureus"], &["Ursus americanus", "Ursus arctos"], &["Odocoileus virginianus", "Odocoileus hemionus"], &["Lepus europaeus", "Lepus timidus", "Oryctolagus cuniculus"], &["Lepus americanus", "Lepus californicus", "Sylvilagus floridanus"], &["Phoca vitulina", "Halichoerus grypus"], &["Lynx rufus", "Lynx canadensis"], &["Bos gaurus", "Bubalus bubalis", "Bubalus arnee"], &["Pygathrix nemaeus", "Pygathrix cinerea", "Pygathrix nigripes"]];
+fn twins(a: &str, b: &str) -> bool { ALIKE.iter().any(|g| g.contains(&a) && g.contains(&b)) }
 /// The names that the user has confirmed, with the numbers of those pictures: similar pictures get the same name more easily.
 static LEARNED: RwLock<Vec<(u32, Vec<f32>)>> = RwLock::new(Vec::new());
 pub fn learn(v: Vec<(u32, Vec<i8>)>) { let v = v.into_iter().filter(|x| !x.1.is_empty()).map(|(i, x)| (i, wide(&x))).collect(); *LEARNED.write().unwrap_or_else(|e| e.into_inner()) = v; }
@@ -124,7 +130,7 @@ impl Birds {
     }
     /// How certain a list is.
     pub fn verdict(&self, level: u8, l: &[(u32, f32)]) -> Verdict {
-        let Some(top) = l.first() else { return Verdict::Unknown }; if top.1 >= brain::mix(level).sure { return Verdict::Sure; } if top.1 >= 0.35 { return Verdict::Probably; }
+        let Some(top) = l.first() else { return Verdict::Unknown }; if top.1 >= brain::mix(level).sure { return Verdict::Sure; } if l.get(1).is_some_and(|b| torn(top.1, b.1)) { return Verdict::Two; } if top.1 >= 0.35 { return Verdict::Probably; }
         let mut m = [0f32; 256]; for (i, p) in l { m[*self.h.kind.get(*i as usize).unwrap_or(&0) as usize] += p; } m[0] = 0.0; let k = (0..256).max_by(|a, b| m[*a].total_cmp(&m[*b])).unwrap(); if m[k] >= 0.8 { Verdict::Kind(k as u8) } else { Verdict::Unknown }
     }
     pub fn kind(&self, k: u8) -> (String, String) { self.h.kinds.get(k as usize).cloned().unwrap_or_default() }
@@ -184,7 +190,9 @@ fn animals() -> Option<Arc<Animals>> {
 }
 
 /// From here on a bird is believed that the finder did not see; below the other one a "bird" of the finder is not believed.
-const HIDDEN: f32 = 1.0; const NO_BIRD: f32 = -3.0;
+const HIDDEN: f32 = 1.0; const NO_BIRD: f32 = -2.5;
+/// Below this it is more likely no bird. It only keeps its name when one bird fits well.
+const DOUBT: f32 = -0.4;
 fn p_name(p: &Path) -> String { p.file_name().unwrap_or_default().to_string_lossy().into_owned() }
 /// Birds and other animals together. The animals are loaded only when they are needed, because they are large.
 pub struct Names { b: Arc<Birds> }
@@ -193,7 +201,7 @@ impl Names {
     /// Code and English name of all countries.
     pub fn countries(&self) -> impl Iterator<Item = (&str, &str)> { self.b.h.countries.iter().filter(|c| c.0.len() == 2).map(|c| (c.0.as_str(), c.1.as_str())) }
     pub fn birds(&self) -> &Birds { &self.b }
-    pub fn verdict(&self, s: &Seen, l: &[(u32, f32)]) -> Verdict { if s.animal { return if l.first().is_some_and(|x| x.1 >= 0.55) { Verdict::Probably } else { Verdict::Unknown }; } if !s.bird { return Verdict::Unknown; } match self.b.verdict(s.level, l) { Verdict::Sure if s.faint => Verdict::Probably, v => v } }
+    pub fn verdict(&self, s: &Seen, l: &[(u32, f32)]) -> Verdict { if s.animal { let Some(a) = l.first() else { return Verdict::Unknown }; return if l.get(1).is_some_and(|b| torn(a.1, b.1) || b.1 >= 0.04 && a.1 + b.1 >= 0.55 && twins(&self.b.name(a.0).sci, &self.b.name(b.0).sci)) { Verdict::Two } else if a.1 >= 0.55 { Verdict::Probably } else { Verdict::Unknown }; } if !s.bird { return Verdict::Unknown; } match self.b.verdict(s.level, l) { Verdict::Sure if s.faint => Verdict::Probably, v => v } }
     pub fn name(&self, id: u32, _country: &str) -> Name { self.b.name(id) }
     pub fn rank(&self, s: &Seen, country: &str, month: usize) -> Vec<(u32, f32)> { if s.best.first().is_some_and(|x| x.0 >= ZOO) { animals().map(|a| a.rank(s, country)).unwrap_or_default() } else { self.b.rank(s, country, month) } }
     pub fn agree(&self, v: &[&Seen]) -> Seen { Birds::agree(v) }
@@ -233,7 +241,7 @@ impl Names {
         let p = { let mut q = best.clone(); share_out(&mut q); q.first().map(|x| x.1).unwrap_or(0.0) }; let mut bird = bird;
         if bird && want == 0 && zoo && (weak || p < 0.5) { match animals().and_then(|a| a.classify(&c)) { Some((l, 0)) => return Ok((Seen { bird: false, animal: true, at, best: l, full: true, ..Default::default() }, tiny)), Some((_, 2)) => bird = false, _ => if weak && p < 0.25 { bird = false; } } }
         // the finder saw nothing, but the models know this bird well: a hidden bird. Such a name is never called sure
-        let mut faint = false; if let (Some(q), 0) = (self.b.real(&print), want) { if !bird && s.is_none() && q >= HIDDEN { bird = true; faint = true; } if bird && q < NO_BIRD { bird = false; } else if bird && q < 0.0 { faint = true; } if std::env::var_os("PVAI_SHOW").is_some() { eprintln!("{}|{bird}|{faint}|{p:.3}|{q:.2}", p_name(path)); } }
+        let mut faint = false; if let (Some(q), 0) = (self.b.real(&print), want) { if !bird && s.is_none() && q >= HIDDEN { bird = true; faint = true; } if bird && (q < NO_BIRD || q < DOUBT && p < 0.5) { bird = false; } else if bird && q < 0.0 { faint = true; } if std::env::var_os("PVAI_SHOW").is_some() { eprintln!("{}|{bird}|{faint}|{p:.3}|{q:.2}", p_name(path)); } }
         Ok((Seen { bird, faint, animal: false, at, best, full: zoo, level, print }, if tiny.is_empty() { small(&pic, at, 1.3, 320) } else { tiny }))
     }
 }
@@ -352,6 +360,8 @@ pub fn count<K: std::hash::Hash + Eq>(i: impl Iterator<Item = K>) -> HashMap<K, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Two names that are close are both shown; a clear first name stays alone. Animals that are often mixed up are asked much earlier.
+    #[test] fn not_sure_between_two() { assert!(torn(0.4, 0.3) && torn(0.57, 0.29) && torn(0.38, 0.31)); assert!(!torn(0.85, 0.09) && !torn(0.3, 0.1) && !torn(0.2, 0.2) && !torn(0.97, 0.02)); assert!(twins("Castor canadensis", "Ondatra zibethicus") && twins("Ondatra zibethicus", "Castor fiber")); assert!(!twins("Castor canadensis", "Canis lupus") && !twins("Ursus arctos", "Canis lupus")); }
     fn v(k: usize, n: f32) -> Vec<f32> { let mut x = vec![0.02; V]; x[k] = 1.0; x[k + 40] = n; unit(x) }
     #[test] fn networks_load() { assert!(load(include_bytes!("../assets/faces.onnx"), [1, 3, SIDE, SIDE]).is_some()); assert!(load(include_bytes!("../assets/people.onnx"), [2, 3, 112, 112]).is_some()); }
     #[test] fn faces_are_grouped() { let l = vec![v(1, 0.1), v(2, 0.1), v(1, 0.3), v(2, 0.4), v(1, 0.0), v(3, 0.0)]; let g = together(&l); assert_eq!(g[0], [0, 2, 4]); assert_eq!(g[1], [1, 3]); assert_eq!(g.len(), 3); assert!(fits(&l[0], &[l[2].clone(), l[4].clone()]) > KNOWN && fits(&l[0], &[l[1].clone()]) < KNOWN); }

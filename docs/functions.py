@@ -91,7 +91,11 @@ rows=[('Choose photos (step 2)',[
 ('Histogram, waveform, parade, colour circle',P,Y,Y,'?',Y,''),
 ('Marks for too bright and too dark',Y,Y,Y,'?',Y,'Stripes in two directions, so also without seeing the colours'),
 ('Read colours at four places',N,Y,Y,'?',Y,'New, after PhotoCraft'),
-('Undo, redo, list of steps',Y,Y,Y,'?',Y,'')]),
+('Undo, redo, list of steps',Y,Y,Y,'?',Y,'Up to 200 steps, still there when the photo is opened again'),
+('Back to original: one click, with a question, can be undone','?','?','?','?',Y,'Ctrl+R; for one photo or many; the photo file is never changed'),
+('Half size (50%) and all pixels (100%) in full screen','?','?','?','?',Y,'Keys H and A, or the buttons at the top right'),
+('Information on the photo in full screen','?','?','?','?',Y,'Button Info (I)'),
+('"Not sure: A or B?" for birds and animals, one click','?','?','?','?',Y,'When two names are close')]),
 ('Special',[
 ('Panorama, HDR and focus stacking',N,Y,P,'?',N,''),
 ('Background blur by depth',N,Y,N,'?',Y,'The branch at the bird stays sharp'),

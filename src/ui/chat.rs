@@ -20,7 +20,7 @@ pub struct Chat {
 }
 
 /// The program's own words for a result, for the AI.
-fn how_sure(v: Verdict) -> &'static str { match v { Verdict::Sure => "sure", Verdict::Probably => "probably", Verdict::Kind(_) => "only the type of bird is certain", Verdict::Unknown => "not known" } }
+fn how_sure(v: Verdict) -> &'static str { match v { Verdict::Sure => "sure", Verdict::Probably => "probably", Verdict::Two => "one of the first two names, not clear which", Verdict::Kind(_) => "only the type of bird is certain", Verdict::Unknown => "not known" } }
 fn both(b: &know::Birds, id: u32) -> String { let n = b.name(id); if !n.own.is_empty() { return format!("{} ({}: {}; Latin: {})", n.en, lang::english_name(), n.own, n.sci); } format!("{} ({}{}; Latin: {})", n.en, if n.vi.is_empty() { "no Vietnamese name" } else { &n.vi }, if n.auto { ", translated automatically, can be wrong" } else { "" }, n.sci) }
 fn day(x: i64) -> String { let d = meta::date_parts(x); format!("{:04}-{:02}-{:02}", d[0], d[1], d[2]) }
 

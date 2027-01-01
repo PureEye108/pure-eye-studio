@@ -159,8 +159,50 @@ pub fn save(p: &std::path::Path, s: &Saved) -> Result<(), String> {
     std::fs::create_dir_all(b.parent().unwrap()).map_err(|e| e.to_string())?; crate::meta::replace_file(&b, &d, false)
 }
 
+/// Is there work on this photo?
+pub fn edited(p: &std::path::Path) -> bool { sidecar(p).is_file() || second(p).is_file() }
+/// The names in the second place, to look at a whole folder at once.
+pub fn second_names() -> std::collections::HashSet<std::ffi::OsString> { std::fs::read_dir(crate::store::data_dir().join("develop")).map(|l| l.flatten().map(|e| e.file_name()).collect()).unwrap_or_default() }
+pub fn second_name(p: &std::path::Path) -> std::ffi::OsString { second(p).file_name().unwrap_or_default().to_os_string() }
+/// The steps of a photo for undo, so that they are still there when it is opened again. They lie in the folder of the program, never beside the photo.
+#[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Steps { /// size and time of the photo: another photo with the same name does not get them
+    pub size: u64, pub time: u64, pub now: usize, pub at: usize, pub past: Vec<(String, Settings)> }
+fn steps_dir() -> std::path::PathBuf { crate::store::data_dir().join("steps") }
+fn steps_file(p: &std::path::Path) -> std::path::PathBuf { steps_dir().join(second_name(p)).with_extension("steps") }
+fn stamp(p: &std::path::Path) -> (u64, u64) { std::fs::metadata(p).map(|m| (m.len(), m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0))).unwrap_or_default() }
+pub fn keep_steps(p: &std::path::Path, now: usize, at: usize, past: &[(String, Settings)]) -> usize {
+    let f = steps_file(p); if past.len() < 2 { let _ = std::fs::remove_file(f); return 0; } let (size, time) = stamp(p); let mut from = past.len().saturating_sub(200).min(at);
+    loop { let s = Steps { size, time, now, at: at - from, past: past[from..].to_vec() }; let Ok(d) = serde_json::to_vec(&s) else { return 0 }; let all = d.len(); if d.len() > 12_000_000 && at > from + 1 { from += (at - from).div_ceil(2); continue; }
+        let mut z = flate2::write::GzEncoder::new(vec![], flate2::Compression::fast()); if std::io::Write::write_all(&mut z, &d).is_err() { return 0; } let Ok(d) = z.finish() else { return 0 }; let _ = std::fs::create_dir_all(steps_dir()); let t = f.with_extension("new"); if std::fs::write(&t, d).is_ok() { let _ = std::fs::rename(&t, &f); } return all; }
+}
+/// The steps of a photo whose settings are `set` now. When they were changed somewhere else, for many photos at once, this is one more step with the name `else_`.
+pub fn read_steps(p: &std::path::Path, now: usize, set: &Settings, else_: &str) -> Option<(Vec<(String, Settings)>, usize)> {
+    let f = std::fs::File::open(steps_file(p)).ok()?; let mut d = vec![]; std::io::Read::read_to_end(&mut std::io::Read::take(flate2::read::GzDecoder::new(f), 64_000_000), &mut d).ok()?; let s: Steps = serde_json::from_slice(&d).ok()?; let same = (s.size, s.time) == stamp(p); let (mut past, mut at) = (s.past, s.at); let last = &past.get(at)?.1;
+    if s.now != now { return None; } if last == set { return (same || *set != Settings::default()).then_some((past, at)); } if !same { return None; } past.truncate(at + 1); past.push((else_.into(), set.clone())); at += 1; Some((past, at))
+}
+/// Takes all RAW changes of a photo away, in every version. Only the file with the settings goes, never the photo. What was there is returned, and it is also one step back in the editor.
+pub fn to_original(p: &std::path::Path, what: &str, first: &str) -> Result<Option<(Saved, Saved)>, String> {
+    let Some(old) = load_sure(p)? else { return Ok(None) }; let new = Saved { app: old.app.clone(), now: 0, versions: vec![(String::new(), Settings::default())] }; let was = &old.versions[old.now].1;
+    let (mut past, at) = read_steps(p, old.now, was, first).unwrap_or((vec![(first.into(), was.clone())], 0)); save(p, &new)?; if *was != Settings::default() { past.truncate(at + 1); past.push((what.into(), Settings::default())); } keep_steps(p, 0, past.len() - 1, &past); Ok(Some((old, new)))
+}
+/// Steps of photos that were not touched for a long time go, so that the folder stays small.
+pub fn tidy_steps() { let Ok(l) = std::fs::read_dir(steps_dir()) else { return }; let mut v: Vec<(std::time::SystemTime, std::path::PathBuf)> = l.flatten().filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect(); if v.len() <= 3000 { return; } v.sort(); for (_, p) in v.iter().take(v.len() - 2000) { let _ = std::fs::remove_file(p); } }
+
 #[cfg(test)] mod tests {
     use super::*;
+    /// The steps come back, "Back to original" removes only the settings, and it can be undone also after the photo was closed.
+    #[test] fn steps_and_back_to_original() {
+        let p = std::env::temp_dir().join(format!("pes-steps-{}.nef", std::process::id())); std::fs::write(&p, b"the photo").unwrap(); let v = |e: f32| { let mut s = Settings::default(); s.adj.exposure = e; s }; let mut c = v(2.0); c.crop = [0.1, 0.1, 0.9, 0.9];
+        let past = vec![("Opened".to_string(), v(0.0)), ("Exposure".into(), v(1.0)), ("Exposure".into(), v(2.0)), ("Crop".into(), c.clone())]; let one = |s: &Settings| Saved { app: "t".into(), now: 0, versions: vec![(String::new(), s.clone())] };
+        save(&p, &one(&c)).unwrap(); keep_steps(&p, 0, 3, &past); assert_eq!(read_steps(&p, 0, &c, "x").unwrap(), (past.clone(), 3)); assert!(edited(&p));
+        let (old, _) = to_original(&p, "Back", "Opened").unwrap().unwrap(); assert_eq!(old, one(&c)); assert!(!edited(&p) && load(&p).is_none()); assert_eq!(std::fs::read(&p).unwrap(), b"the photo");
+        let (l, at) = read_steps(&p, 0, &Settings::default(), "x").unwrap(); assert_eq!((l.len(), at), (5, 4)); assert_eq!(l[3].1, c); assert!(to_original(&p, "Back", "Opened").unwrap().is_none());
+        // changed somewhere else: one more step. Another photo with the same name: no steps
+        save(&p, &one(&v(3.0))).unwrap(); let (l, at) = read_steps(&p, 0, &v(3.0), "elsewhere").unwrap(); assert_eq!((l.len(), at, l[5].0.as_str()), (6, 5, "elsewhere")); std::fs::write(&p, b"another photo").unwrap(); assert!(read_steps(&p, 0, &Settings::default(), "x").is_none());
+        // work from before there were steps
+        keep_steps(&p, 0, 0, &past[..1]); to_original(&p, "Back", "Opened").unwrap().unwrap(); let (l, at) = read_steps(&p, 0, &Settings::default(), "x").unwrap(); assert_eq!((l[0].1.clone(), at), (v(3.0), 1)); keep_steps(&p, 0, 0, &[]); let _ = std::fs::remove_file(&p);
+    }
     #[test] fn old_files_can_be_read() { let s: Settings = serde_json::from_str(r#"{"adj":{"exposure":1.5},"unknown":3}"#).unwrap(); assert_eq!(s.adj.exposure, 1.5); assert_eq!(s.sharp, 40.0); }
     #[test] fn saving_and_loading() {
         let p = std::env::temp_dir().join(format!("pd-{}.nef", std::process::id())); let mut s = Settings::default(); s.adj.exposure = 0.7; s.masks.push(Mask::new("a", Kind::Circle([0.5, 0.5], [0.1, 0.2], 3.0, 0.5)));

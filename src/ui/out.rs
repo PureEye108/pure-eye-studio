@@ -49,7 +49,7 @@ impl App {
         if let Some(b) = &b {
             let l: Vec<Shot> = open.iter().map(|(_, o)| Shot { path: &o.p, time: o.time, gps: o.gps, seen: o.seen.as_ref(), mine: None }).collect(); let told = judge(b, &l, &c);
             for (i, o) in &open {
-                let r = match told.get(&o.p) { Some(r) => match r.v { Verdict::Sure => Some((r.id, true)), Verdict::Probably => Some((r.id, false)), _ => None }, None => o.seen.as_ref().filter(|s| s.animal).and_then(|s| b.rank(s, &c, month(o.time)).first().copied()).filter(|x| x.1 >= 0.3).map(|x| (x.0, x.1 >= SURE)) };
+                let r = match told.get(&o.p) { Some(r) => match r.v { Verdict::Sure => Some((r.id, true)), Verdict::Probably | Verdict::Two => Some((r.id, false)), _ => None }, None => o.seen.as_ref().filter(|s| s.animal).and_then(|s| b.rank(s, &c, month(o.time)).first().copied()).filter(|x| x.1 >= 0.3).map(|x| (x.0, x.1 >= SURE)) };
                 if let Some((id, sure)) = r { known[*i] = Some((self.label(&b.name(id, &c)), sure)); }
             }
         }

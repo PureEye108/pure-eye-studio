@@ -11,7 +11,8 @@ pub enum More {
     Kind, Quick, City(String, Vec<crate::place::Town>), Place(Box<super::places::Ask>), /// may names and errors be sent?
     Share, /// a message to the maker, with the last lines of the log
     Problem(String, bool, Option<Vec<String>>), /// what the user would like the program to do; his e-mail address if he wants an answer
-    Wish(String, String),
+    Wish(String, String), /// these photos back to the original: the photos, and the files with layers that stay
+    Original(Vec<PathBuf>, Vec<String>),
 }
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -172,6 +173,7 @@ impl App {
                 let ok = !n.trim().is_empty() && !n.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|']);
                 if buttons(ui, t("Rename"), ok, &mut keep) { let to = p.with_file_name(n.trim()); if to != *p { if to.exists() && to.to_string_lossy().to_lowercase() != p.to_string_lossy().to_lowercase() { self.fail(t("Marked names are used twice or exist already.")); } else { self.folder_to(p.clone(), to, None); } } }
             }
+            More::Original(v, kept) => { ui.set_max_width(480.0); crate::develop::ui::back_text(ui, kept); ui.add_space(4.0); ui.label(style::bold(super::dialogs::count(v))); if buttons(ui, t("Back to original"), true, &mut keep) { self.raw_original(std::mem::take(v)); } }
             More::FolderDelete(p) => {
                 title(ui, t("Delete the folder?")); ui.add(egui::Label::new(style::bold(p.display().to_string())).wrap()); ui.label(RichText::new(t("The folder goes to the recycle bin with everything in it.")).weak());
                 if buttons(ui, t("Delete"), true, &mut keep) { let (p, q) = (p.clone(), p.clone()); self.work.later(move || trash::delete(&p).map_err(|e| e.to_string()), move |a, r| match r { Ok(()) => { a.say(format!("{}: {}", t("Moved to the recycle bin"), q.file_name().unwrap_or_default().to_string_lossy())); a.cfg.favs.retain(|x| !x.starts_with(&q)); a.cfg.history.retain(|x| !x.starts_with(&q)); a.covers.remove(&q); if let Some(u) = q.parent().map(|u| u.to_path_buf()) { a.tree.remove(&u); a.need_tree(&u); if a.dir.as_ref().is_some_and(|d| d.starts_with(&q)) { a.go(u); } } } Err(e) => a.fail(format!("{} {e}", t("Could not delete."))) }); }

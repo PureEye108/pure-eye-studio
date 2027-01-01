@@ -42,7 +42,7 @@ pub fn kind() -> Option<String> {
     Some(format!("{}-{s}", if store::VIEWER { "Viewer" } else { "Studio" }))
 }
 /// The folder whose files are replaced: that of the program, on a Mac "Contents" of the app.
-fn root() -> Option<PathBuf> { if let Some(d) = std::env::var_os("PVAI_UPDATE_ROOT") { return Some(d.into()); } let d = store::home()?; if cfg!(target_os = "macos") && d.ends_with("Resources") { return d.parent().map(Path::to_path_buf); } Some(d) }
+fn root() -> Option<PathBuf> { if let Some(d) = std::env::var_os("PVAI_UPDATE_ROOT") { return Some(d.into()); } if store::lent().is_some() { return None; } let d = store::home()?; if cfg!(target_os = "macos") && d.ends_with("Resources") { return d.parent().map(Path::to_path_buf); } Some(d) }
 fn tub(root: &Path) -> PathBuf { root.join(".update") }
 
 fn numbers(v: &str) -> Option<[u32; 3]> { let mut p = v.trim().trim_start_matches('v').split('.'); let r = [p.next()?.parse().ok()?, p.next()?.parse().ok()?, p.next()?.parse().ok()?]; p.next().is_none().then_some(r) }

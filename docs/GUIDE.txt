@@ -42,6 +42,16 @@ THE FIVE STEPS (at the top of the window)
 A PROBLEM? Click the beetle at the top right. You see what is sent,
 or save it as a text file.
 
+FULL SCREEN
+Enter opens a photo large. Move the mouse: at the top right are three
+buttons, "50% (H)", "100% (A)" and "Info (I)". Info shows camera, lens,
+time and light of the photo. The program remembers if it is on.
+
+NAMES THAT ARE NOT SURE
+"Not sure: Purple Sunbird or Ornate Sunbird?" means: two names fit
+nearly as well. Click the right one, in the information at the right
+edge of the full screen or after the key N. That is all.
+
 THE AI PANEL (at the right, in every step)
 F8 or the tall AI button shows it and hides it.
 At the top: choose the AI model, or "Without AI".
@@ -58,6 +68,13 @@ STEP 3 IN DETAIL
    Double click on a line = back. Shift = finer.
    Click on a title (Light, Colour, Detail ...) to open or close it.
    Eraser = this part back to the start. Hold the eye = without this part.
+   Something went wrong? Ctrl+Z goes back one step, again and again,
+   up to 200 steps. Ctrl+Y goes forward. The steps are still there when
+   you open the photo another day. On a Mac: Cmd in place of Ctrl.
+   "Back to original" (Ctrl+R, button at the top): all RAW changes of
+   this photo go, the crop too. You are asked first, and Ctrl+Z brings
+   them back. The photo itself is never changed. In the list of photos:
+   right click, "Back to original", for one photo or many.
    Looks at the left: the group (Birds, People, Landscapes) is chosen
    by what is in the photo. "Film" has 50 styles in five parts. Click
    a small picture. "Strength" makes a look weaker or stronger.

@@ -46,7 +46,7 @@ impl App {
     fn big(&mut self, ui: &mut egui::Ui) {
         if self.shown.is_empty() && matches!(self.cfg.layout, 3 | 5) && !self.subfolders().is_empty() { self.grid(ui); return; }
         let v = ui.available_rect_before_wrap(); ui.allocate_rect(v, Sense::hover());
-        let Some(p) = self.current() else { self.nothing(ui, v); self.full.toggle_zoom = false; self.full.zoom_by = 1.0; return };
+        let Some(p) = self.current() else { self.nothing(ui, v); self.full.toggle_zoom = 0.0; self.full.zoom_by = 1.0; return };
         let a = self.one_picture(ui, v.shrink(4.0), &p, true); if a.double_clicked() { self.set_mode(Mode::Full); }
     }
     fn nothing(&self, ui: &egui::Ui, r: Rect) {
@@ -155,9 +155,12 @@ impl App {
         if self.drag.is_some() && !self.cfg.deep { if let Some(q) = ui.input(|i| i.pointer.hover_pos()).filter(|q| r.expand(5.0).contains(*q) && ui.clip_rect().contains(*q)) { let line = st >= 2 && self.cols == 1; let after = if line { q.y > r.center().y } else { q.x > r.center().x }; self.drop_to = Some(Drop::Before(i + after as usize)); let s = Stroke::new(4.0_f32, v.hyperlink_color); let p = ui.painter(); if line { let y = if after { r.bottom() } else { r.top() }; p.hline(r.x_range(), y, s); } else { let x = if after { r.right() + 4.0 } else { r.left() - 4.0 }; p.vline(x, r.y_range(), s); } } }
         e.context_menu(|ui| self.picture_menu(ui));
     }
+    /// Asks before the RAW changes of the chosen photos go.
+    pub fn ask_original(&mut self) { let v = self.targets(); let e = self.raw_edited(&v); if e.is_empty() { self.say(t("This photo has no changes.")); return; } let kept = e.iter().take(200).flat_map(|p| crate::craft::files_of(p)).collect(); self.dlg = Some(Dialog::More(super::more::More::Original(e, kept))); }
     pub fn picture_menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(250.0); ui.menu_button(format!("{}   {}", ic::STAR, t("Rating")), |ui| self.rating_menu(ui));
         if self.mode == Mode::Browse && item(ui, ic::ARROWS_OUT, t("Full screen"), "Enter") { self.set_mode(Mode::Full); } if item(ui, ic::COLUMNS, t("Compare"), "C") { self.start_compare(); }
+        let v = self.targets(); let e = self.raw_edited(&v); if !e.is_empty() && item(ui, ic::ERASER, &if e.len() > 1 { format!("{} ({})", t("Back to original"), e.len()) } else { t("Back to original").to_string() }, "Ctrl+R") { self.ask_original(); }
         if item(ui, ic::MAP_PIN, t("Place of the photo"), "P") { self.ask_place(); } if !crate::store::VIEWER && item(ui, ic::FILM_STRIP, t("Make a film"), "") { let v = self.film_targets(); self.make_film(v); }
         ui.separator(); self.file_items(ui, true); ui.menu_button(format!("{}   {}", ic::SPARKLE, t("Create")), |ui| self.create_menu(ui)); ui.menu_button(format!("{}   {}", ic::WRENCH, t("Tools")), |ui| self.tools_menu(ui));
     }

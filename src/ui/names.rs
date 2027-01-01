@@ -35,10 +35,12 @@ pub fn judge(b: &know::Names, l: &[Shot], country: &str) -> HashMap<PathBuf, Tol
 }
 fn cap(s: &str) -> String { let mut c = s.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() }
 fn own<'a>(p: &'a (String, String)) -> &'a str { if lang::is_vi() && !p.1.is_empty() { &p.1 } else { &p.0 } }
+/// “Not sure: beaver or muskrat?”
+pub fn either(a: &str, b: &str) -> String { format!("{} {a} {} {b}?", t("Not sure:"), t("or")) }
 /// Sign and words for a result. Words and signs, never only a colour.
 pub fn words(b: &Birds, r: &Told) -> (&'static str, String) {
     if r.id == NO_BIRD { return (ic::PROHIBIT, t("Not a bird").into()); } let x = b.name(r.id); let mut n = names(&x).0; if x.auto && lang::is_vi() { n += &format!(" ({})", x.en); }
-    match r.v { Verdict::Sure => (if r.mine { ic::SEAL_CHECK } else { ic::CHECK_CIRCLE }, n), Verdict::Probably => (ic::QUESTION, format!("{} {n}", t("Probably:"))), Verdict::Kind(k) => (ic::QUESTION, format!("{} {}", t("Only the type:"), own(&b.kind(k)))), Verdict::Unknown => (ic::MINUS_CIRCLE, t("I do not know").into()) }
+    match r.v { Verdict::Two => (ic::QUESTION, either(&n, &r.list.get(1).map(|y| names(&b.name(y.0)).0).unwrap_or_default())), Verdict::Sure => (if r.mine { ic::SEAL_CHECK } else { ic::CHECK_CIRCLE }, n), Verdict::Probably => (ic::QUESTION, format!("{} {n}", t("Probably:"))), Verdict::Kind(k) => (ic::QUESTION, format!("{} {}", t("Only the type:"), own(&b.kind(k)))), Verdict::Unknown => (ic::MINUS_CIRCLE, t("I do not know").into()) }
 }
 
 /// The window "Check the names".
@@ -50,6 +52,13 @@ pub struct Sort { to: Option<PathBuf>, mv: bool, how: u8, v: Vec<(u32, Vec<PathB
 impl App {
     /// The short text under a thumbnail.
     pub fn told_line(&self, p: &Path) -> Option<(&'static str, String, bool)> { let r = self.groups.told.get(p)?; let b = self.groups.book.as_ref()?; let (i, s) = words(b.birds(), r); Some((i, s, r.v == Verdict::Sure)) }
+    /// When it is one of two names: both as buttons, one click is the answer. Also for the other shots of the same moment.
+    pub fn two_names(&mut self, ui: &mut egui::Ui, p: &Path) {
+        let Some(r) = self.groups.told.get(p).filter(|r| r.v == Verdict::Two && r.list.len() > 1) else { return }; let Some(b) = self.groups.book.as_ref() else { return };
+        let l: Vec<(u32, (String, String))> = r.list.iter().take(2).map(|x| (x.0, names(&b.birds().name(x.0)))).collect(); let more = r.burst.clone(); let mut pick = None;
+        ui.label(RichText::new(t("Which one is it? One click is enough.")).weak()); for (id, (a, z)) in l { let h = if more.is_empty() { z } else { format!("{z}\n{} ({})", t("Also for the other shots of this moment"), more.len()) }; if ui.add(egui::Button::new(style::bold(&a)).min_size(vec2(ui.available_width(), 34.0)).truncate()).on_hover_text(h).clicked() { pick = Some(id); } } ui.add_space(6.0);
+        if let Some(id) = pick { let mut v = vec![p.to_path_buf()]; v.extend(more); self.name_birds(&v, id, self.cfg.name_words); }
+    }
     pub fn unsure(&self) -> Vec<PathBuf> {
         let mut skip = std::collections::HashSet::new(); let mut v = vec![];
         for i in &self.shown { let p = &self.files[*i].path; let Some(r) = self.groups.told.get(p) else { continue }; if r.mine || r.v == Verdict::Sure || skip.contains(p) { continue; } skip.extend(r.burst.iter().filter(|q| self.groups.told.get(*q).is_some_and(|x| x.v != Verdict::Sure)).cloned()); v.push(p.clone()); } v
@@ -75,7 +84,7 @@ impl App {
                 Some(Err(e)) => { ui.label(e); }
                 Some(Ok(s)) => {
                     let l = match &told { Some(r) if !r.mine && r.list.len() > 2 => r.list.clone(), _ => book.rank(s, &country, month(time)) }; let v = told.as_ref().filter(|r| !r.mine).map(|r| r.v).unwrap_or_else(|| book.verdict(s, &l));
-                    let (i, text) = match v { Verdict::Sure => (ic::CHECK_CIRCLE, t("Sure").to_string()), Verdict::Probably => (ic::QUESTION, t("Probably the first one. Please compare.").into()), Verdict::Kind(k) => (ic::QUESTION, format!("{} {}. {}", t("Only the type is certain:"), own(&book.birds().kind(k)), t("The names are a guess."))), Verdict::Unknown => (ic::MINUS_CIRCLE, t("I do not know. These names are only a guess.").into()) }; ui.label(RichText::new(format!("{i}  {text}")).size(16.0)); ui.add_space(4.0);
+                    let (i, text) = match v { Verdict::Sure => (ic::CHECK_CIRCLE, t("Sure").to_string()), Verdict::Probably => (ic::QUESTION, t("Probably the first one. Please compare.").into()), Verdict::Two => (ic::QUESTION, either(&names(&book.birds().name(l[0].0)).0, &names(&book.birds().name(l[1].0)).0)), Verdict::Kind(k) => (ic::QUESTION, format!("{} {}. {}", t("Only the type is certain:"), own(&book.birds().kind(k)), t("The names are a guess."))), Verdict::Unknown => (ic::MINUS_CIRCLE, t("I do not know. These names are only a guess.").into()) }; ui.label(RichText::new(format!("{i}  {text}")).size(16.0)); ui.add_space(4.0);
                     let first = l.first().map(|x| x.0).unwrap_or(0);
                     for (k, (id, share)) in l.iter().take(3).enumerate() {
                         let (a, z) = names(&book.birds().name(*id)); let z = z.split("  ·  *").next().unwrap_or_default().to_string(); let ex = d.shots.entry(*id).or_insert_with(|| book.birds().examples(*id).into_iter().take(2).filter_map(|(j, w)| Some((super::view::texture(&c, &decode::open_bytes(&j, "jpg", 0, false).ok()?.pic, super::view::smooth()), w))).collect());

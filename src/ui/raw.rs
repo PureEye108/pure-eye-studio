@@ -8,7 +8,9 @@ use std::{path::{Path, PathBuf}, sync::{atomic::Ordering::SeqCst, Arc}};
 #[derive(Default)] pub struct Raw { pub ed: Option<Editor>, dlg: Option<Box_>, made: Option<(Vec<PathBuf>, usize)>, /// photos whose export did not work
     failed: Vec<PathBuf>, /// the last change of many photos, to take it back: photo, settings before, settings after
     many: Vec<Before>, pub had_ai: bool, /// photos of this folder with settings of their own
-    done: std::collections::HashSet<PathBuf>, seen: Option<(PathBuf, std::time::Instant)> }
+    done: std::collections::HashSet<PathBuf>, /// photos of this folder with RAW settings; the last look at photos that lie elsewhere
+    edited: std::collections::HashSet<PathBuf>, away: Option<(Vec<PathBuf>, std::time::Instant, Vec<PathBuf>)>, /// the last thing to take back in the list was a change of photos, not a new name
+    pub many_last: bool, seen: Option<(PathBuf, std::time::Instant)> }
 #[derive(Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)] #[serde(default)]
 pub struct Cfg { pub likes: Likes, pub export: export::Options }
 
@@ -20,13 +22,27 @@ impl App {
         if self.raw.ed.is_none() { self.raw.ed = Some(Editor::new(&self.work.ctx, self.cfg.raw.likes.clone())); } self.raw.dlg = None; self.set_mode(Mode::Develop); self.raw_open(&p); self.scroll_to = true;
     }
     /// Looks now and then which photos of the folder were worked on.
-    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); self.work.later(move || std::fs::read_dir(d).map(|l| l.flatten().filter_map(|e| { let p = e.path(); (p.extension()? == "develop" || p.extension()? == "layers" || crate::craft::is_work(&p)).then(|| p.with_extension("")) }).collect()).unwrap_or_default(), |a, l| a.raw.done = l); }
+    pub fn raw_marks(&mut self) { let Some(d) = self.dir.clone().filter(|d| d.is_dir()) else { return }; if self.raw.seen.as_ref().is_some_and(|s| s.0 == d && s.1.elapsed().as_millis() < 3000) { return; } self.raw.seen = Some((d.clone(), std::time::Instant::now())); let all: Vec<PathBuf> = self.files.iter().filter(|f| f.path.parent() == Some(&d)).map(|f| f.path.clone()).collect();
+        self.work.later(move || { let (mut done, mut ed) = (std::collections::HashSet::new(), std::collections::HashSet::new()); for e in std::fs::read_dir(d).into_iter().flatten().flatten() { let p = e.path(); let Some(x) = p.extension() else { continue }; if x == "develop" { ed.insert(p.with_extension("")); } if x == "develop" || x == "layers" || crate::craft::is_work(&p) { done.insert(p.with_extension("")); } } let far = settings::second_names(); if !far.is_empty() { for p in all { if far.contains(&settings::second_name(&p)) { ed.insert(p.clone()); done.insert(p); } } } (done, ed) }, |a, (l, e)| { a.raw.done = l; a.raw.edited = e; }); }
+    /// Which of these photos have RAW settings. For photos of other folders the files are asked, at most every three seconds.
+    pub fn raw_edited(&mut self, v: &[PathBuf]) -> Vec<PathBuf> {
+        let here = self.dir.clone(); let (a, b): (Vec<PathBuf>, Vec<PathBuf>) = v.iter().cloned().partition(|p| p.parent() == here.as_deref()); let mut l: Vec<PathBuf> = a.into_iter().filter(|p| self.raw.edited.contains(p)).collect(); if b.is_empty() { return l; }
+        if self.raw.away.as_ref().is_none_or(|x| x.0 != b || x.1.elapsed().as_secs() >= 3) { let ed = b.iter().take(400).filter(|p| settings::edited(p)).cloned().collect(); self.raw.away = Some((b, std::time::Instant::now(), ed)); } l.extend(self.raw.away.as_ref().unwrap().2.iter().cloned()); l
+    }
+    /// The RAW changes of these photos go. The photos themselves and their layers stay.
+    pub fn raw_original(&mut self, v: Vec<PathBuf>) {
+        if self.busy.is_some() || v.is_empty() { return; } self.keep_raw(); let pr = Arc::new(Progress::default()); pr.all.store(v.len(), SeqCst); self.busy = Some((t("Back to original").into(), pr.clone()));
+        heavy(&self.work, move || { let (mut bad, mut undo) = (vec![], Vec::<Before>::new()); for p in v { if pr.stop.load(SeqCst) { break; } match settings::to_original(&p, t("Back to original"), t("Opened")) { Ok(Some((old, new))) => undo.push((p, Some(old), new)), Ok(None) => {} Err(e) => bad.push(format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy())) } pr.done.fetch_add(1, SeqCst); } (bad, undo) },
+            move |a, (bad, undo): (Vec<String>, Vec<Before>)| { a.busy = None; let ok: Vec<PathBuf> = undo.iter().map(|x| x.0.clone()).collect(); if !undo.is_empty() { a.raw.many = undo; a.raw.many_last = true; } a.raw.away = None; for p in &ok { a.raw.edited.remove(p); } a.many_seen(&ok, t("Back to original")); a.raw_look_again(); if !ok.is_empty() { a.say(format!("{}: {}", super::dialogs::count(&ok), t("back to original. Ctrl+Z takes this back."))); } for b in bad.into_iter().take(3) { a.fail(b); } });
+    }
+    /// Ctrl+Z in the list of photos: the last change of photos, or the last new names.
+    pub fn take_back(&mut self) { if self.raw.many_last && !self.raw.many.is_empty() { self.many_back(); self.raw.many_last = false; self.raw.away = None; self.raw_look_again(); } else { self.undo_rename(); } }
     pub fn raw_look_again(&mut self) { self.raw.seen = None; }
     pub fn raw_mark(&self, p: &egui::Painter, f: &Path, at: egui::Pos2) { if self.raw.done.contains(f) { p.circle_filled(at, 10.0, Color32::from_rgb(23, 145, 143)); p.text(at, Align2::CENTER_CENTER, ic::SLIDERS_HORIZONTAL, egui::FontId::proportional(12.5), Color32::WHITE); } }
     /// Back to where the editor was opened. The work is saved already.
     pub fn leave_raw(&mut self) { if let Some(e) = &mut self.raw.ed { e.close(); } let to = if self.came_from == Mode::Full { Mode::Full } else { Mode::Browse }; self.raw.dlg = None; self.set_mode(to); if to == Mode::Browse { self.scroll_to = true; } }
     /// Writes what is not written yet, before the program ends.
-    pub fn keep_raw(&mut self) { if let Some(e) = &mut self.raw.ed { e.keep(); self.cfg.raw.likes = e.likes.clone(); } }
+    pub fn keep_raw(&mut self) { if let Some(e) = &mut self.raw.ed { e.keep_all(); self.cfg.raw.likes = e.likes.clone(); } }
     fn raw_go(&mut self, i: usize) { let Some(p) = self.at(i).map(|f| f.path.clone()) else { return }; self.full.dir = if i < self.cur { -1 } else { 1 }; self.cur = i; self.scroll_to = true; self.raw_open(&p); }
     fn raw_open(&mut self, p: &Path) { let x = self.thumb(p); if let Some(e) = &mut self.raw.ed { e.open(p); if let Some(x) = x { e.stand_in(x); } } }
     /// The chosen photos, at least the one in the editor.
@@ -37,7 +53,7 @@ impl App {
     }
     pub fn raw_view(&mut self, ctx: &egui::Context) {
         if self.raw.ed.is_none() || self.shown.is_empty() { self.mode = Mode::Browse; return; } self.raw_ai();
-        let free = self.dlg.is_none() && self.raw.dlg.is_none() && self.raw.made.is_none(); let n = self.shown.len();
+        let free = self.dlg.is_none() && self.raw.dlg.is_none() && self.raw.made.is_none() && !self.raw.ed.as_ref().is_some_and(|e| e.asks()); let n = self.shown.len();
         if free && !ctx.wants_keyboard_input() {
             let k = |k: Key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, k)); if k(Key::ArrowRight) || k(Key::PageDown) { if self.cur + 1 < n { self.raw_go(self.cur + 1); } else { self.say(t("This is the last picture.")); } } if k(Key::ArrowLeft) || k(Key::PageUp) { if self.cur > 0 { self.raw_go(self.cur - 1); } else { self.say(t("This is the first picture.")); } }
             for (i, x) in [Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5].into_iter().enumerate() { if k(x) { let v = self.raw_chosen(); self.rate_these(v, i as i8); } } if k(Key::F1) { self.dlg = Some(super::dialogs::Dialog::Help); }
@@ -75,7 +91,7 @@ impl App {
     fn raw_many(&mut self, what: &str, v: Vec<PathBuf>, measure: bool, f: impl Fn(Option<&mut Doc>, &Settings) -> Settings + Send + 'static) {
         if self.busy.is_some() || v.is_empty() { return; } self.keep_raw(); let pr = Arc::new(Progress::default()); pr.all.store(v.len(), SeqCst); self.busy = Some((what.into(), pr.clone())); let what = what.to_string();
         heavy(&self.work, move || { let (mut ok, mut bad, mut undo) = (vec![], vec![], Vec::<Before>::new()); for p in v { if pr.stop.load(SeqCst) { break; } let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<(), String> { let before = settings::load_sure(&p)?; let mut s = before.clone().unwrap_or(Saved { app: "Pure Eye Studio".into(), now: 0, versions: vec![(String::new(), Settings::default())] }); let n = s.now; let mut d = if measure { Some(Doc::open(&p)?) } else { None }; s.versions[n].1 = f(d.as_mut(), &s.versions[n].1); settings::save(&p, &s)?; undo.push((p.clone(), before, s)); Ok(()) })).unwrap_or_else(|_| Err("stopped at an error".into())); match r { Ok(()) => ok.push(p), Err(e) => bad.push(format!("{}: {e}", p.file_name().unwrap_or_default().to_string_lossy())) } pr.done.fetch_add(1, SeqCst); } (ok, bad, undo) },
-            move |a, (ok, bad, undo): (Vec<PathBuf>, Vec<String>, Vec<Before>)| { a.busy = None; if !undo.is_empty() { a.raw.many = undo; } a.many_seen(&ok, &what); a.say(format!("{} {}", ok.len(), t("photos changed"))); for b in bad.into_iter().take(3) { a.fail(b); } });
+            move |a, (ok, bad, undo): (Vec<PathBuf>, Vec<String>, Vec<Before>)| { a.busy = None; if !undo.is_empty() { a.raw.many = undo; a.raw.many_last = true; } a.many_seen(&ok, &what); a.say(format!("{} {}", ok.len(), t("photos changed"))); for b in bad.into_iter().take(3) { a.fail(b); } });
     }
     fn many_seen(&mut self, ok: &[PathBuf], what: &str) { for p in ok { self.thumbs.remove(p); self.views.forget(p); } self.forget_wanted(); let now = self.raw.ed.as_ref().and_then(|e| e.path.clone()); if let Some(p) = now.filter(|p| ok.contains(p)) { if let Some(e) = self.raw.ed.as_mut() { let s = settings::load(&p).map(|s| s.versions[s.now].1.clone()).unwrap_or_default(); e.use_settings(s, what); } } }
     /// Takes the last change of many photos back. A photo that was changed again since then stays as it is.

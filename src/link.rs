@@ -3,7 +3,7 @@ use std::path::PathBuf;
 /// 0 Start menu, 1 desktop
 #[cfg(windows)] const NAME: &str = if crate::store::VIEWER { "Pure Eye Viewer.lnk" } else { "Pure Eye Studio.lnk" };
 /// Shortcuts make sense: Windows, and not the version of the Store, which has its own.
-pub fn able() -> bool { cfg!(windows) && !std::env::current_exe().map(|p| p.to_string_lossy().contains("WindowsApps")).unwrap_or(true) }
+pub fn able() -> bool { cfg!(windows) && crate::store::lent().is_none() && !std::env::current_exe().map(|p| p.to_string_lossy().contains("WindowsApps")).unwrap_or(true) }
 /// The version of the Microsoft Store: Windows keeps its folder closed for writing and knows its file types already.
 pub fn in_store() -> bool { cfg!(windows) && std::env::current_exe().is_ok_and(|p| p.to_string_lossy().contains("WindowsApps")) }
 /// The folder with pictures of this user.

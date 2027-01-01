@@ -16,10 +16,15 @@ THE MOST USEFUL KEYS
   C             compare             S   slide show
   O             focus check         M   map
   Ctrl+E        open in another program
+  A             all pixels (100%)   H   half size (50%)
+  I             information (EXIF) on the photo
+  Ctrl+R        back to original: takes RAW changes away that were
+                made in Pure Eye Studio; Ctrl+Z brings them back
   Del           to the recycle bin  F1  all keys
 
 NAMES OF BIRDS
-A tick means sure. A question mark means: please look again. Say once in
+A tick means sure. A question mark means: please look again. "Not sure:
+A or B?" means two names fit nearly as well: click the right one. Say once in
 which country the photos were taken (button "Whole world?"); then the names
 are better. The names can be written as keywords.
 Other animals: press N, then "Names of other animals", Download (365 MB).
@@ -52,10 +57,15 @@ CÁC PHÍM HAY DÙNG
   C             so sánh             S   trình chiếu
   O             kiểm tra độ nét     M   bản đồ
   Ctrl+E        mở bằng chương trình khác
+  A             mọi điểm ảnh (100%) H   một nửa (50%)
+  I             thông tin (EXIF) trên ảnh
+  Ctrl+R        về ảnh gốc: bỏ các chỉnh sửa RAW đã làm trong
+                Pure Eye Studio; Ctrl+Z để hoàn lại
   Del           bỏ vào thùng rác    F1  tất cả các phím
 
 TÊN CHIM
-Dấu tích là chắc chắn. Dấu hỏi nghĩa là nên xem lại. Hãy chọn một lần nước
+Dấu tích là chắc chắn. Dấu hỏi nghĩa là nên xem lại. "Chưa chắc: A hay B?"
+nghĩa là hai tên đều gần đúng: bấm vào tên đúng. Hãy chọn một lần nước
 đã chụp ảnh (nút "Cả thế giới?"), tên sẽ đúng hơn. Có thể ghi tên vào từ khóa.
 Các con vật khác: bấm N, rồi "Tên thú và loài khác", Tải về (365 MB).
 Chỉ tải một lần. Sau đó dùng được cả khi không có mạng.

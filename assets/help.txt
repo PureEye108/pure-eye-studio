@@ -150,3 +150,15 @@ In step 3, left side: “Match my finished picture”. Choose the finished pictu
 petals leaves bubbles confetti rim light effect falling house room wall window object put logo moon canh hoa la roi bong bong vien sang nha phong tuong dung thang ghep vat
 Petals, bubbles, an object, a house: where are these?|Cánh hoa, bong bóng, ghép vật, ảnh nhà: ở đâu?
 All in step 3. “Light and weather”: petals, leaves, bubbles, confetti, light from behind. “Put a picture in”: a picture of your own, cut out by itself. In the tool for cutting, “Houses and rooms” sets walls upright and balances windows and dark corners.|Tất cả ở bước 3. “Ánh sáng và thời tiết”: cánh hoa, lá rơi, bong bóng, giấy màu, ánh sáng viền. “Ghép vật vào ảnh”: hình của bạn, tự tách nền. Trong công cụ cắt ảnh, “Nhà và phòng” dựng thẳng tường, cân bằng cửa sổ và góc tối.
+
+undo back original reset eraser start again remove changes edits step redo hoan lai anh goc bo chinh sua buoc truoc
+How do I go back to the original photo?|Làm sao trở về ảnh gốc?
+Click “Back to original” at the top of Develop RAW, or press Ctrl+R. All RAW changes go, the crop too; the photo itself is never changed. In the list of photos: right click, “Back to original”, also for many photos. Ctrl+Z goes back one step, again and again, Ctrl+Y goes forward. The steps are kept for the next time.|Bấm “Về ảnh gốc” ở phía trên bước Chỉnh RAW, hoặc nhấn Ctrl+R. Mọi chỉnh sửa RAW được bỏ, cả phần cắt; ảnh gốc không bao giờ bị thay đổi. Trong danh sách ảnh: bấm chuột phải, “Về ảnh gốc”, được cả nhiều ảnh. Ctrl+Z lùi từng bước một, Ctrl+Y tiến tới. Các bước được giữ cho lần sau.
+
+exif information camera lens iso shutter show full screen zoom 50 100 half pixels thong tin ong kinh phong to mot nua
+How do I see the information (EXIF) or zoom in full screen?|Làm sao xem thông tin (EXIF) hoặc phóng to khi xem toàn màn hình?
+Move the mouse: at the top right are the buttons “50% (H)”, “100% (A)” and “Info (I)”. The keys H, A and I do the same.|Di chuyển chuột: ở góc trên bên phải có các nút “50% (H)”, “100% (A)” và “Thông tin (I)”. Các phím H, A và I cũng vậy.
+
+not sure two names wrong name beaver muskrat which animal bird confused choose chua chac hai ten nham loai
+What does “Not sure: A or B?” mean?|“Chưa chắc: A hay B?” nghĩa là gì?
+Two names fit nearly as well. Click the right one: after N, or in the information at the right edge in full screen. The program learns from your answer.|Hai tên đều gần đúng. Bấm vào tên đúng: sau khi nhấn N, hoặc trong phần thông tin ở mép phải khi xem toàn màn hình. Chương trình học từ câu trả lời của bạn.

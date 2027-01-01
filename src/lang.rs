@@ -13,7 +13,7 @@ const FILE: &str = include_str!("../assets/lang.txt");
 fn inside(c: usize) -> Table { FILE.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).filter_map(|l| { let mut v = l.split('|').map(str::trim); let k = v.next()?; Some((k, v.nth(c - 1).filter(|x| !x.is_empty())?)) }).collect() }
 fn read(s: &'static str) -> Table { s.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).filter_map(|l| { let mut v = l.split('|').map(str::trim); let k = v.next()?; Some((k, v.next().filter(|x| !x.is_empty())?)) }).collect() }
 fn file(n: usize) -> Option<PathBuf> { beside(&format!("{}.txt", LIST.get(n)?[0])) }
-fn beside(name: &str) -> Option<PathBuf> { let mut v: Vec<PathBuf> = std::env::var_os("PVAI_LANGS").map(PathBuf::from).into_iter().collect(); if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) { v.push(d.join("languages")); v.push(d.join("../Resources/languages")); } v.into_iter().map(|d| d.join(name)).find(|p| p.is_file()) }
+fn beside(name: &str) -> Option<PathBuf> { let mut v: Vec<PathBuf> = std::env::var_os("PVAI_LANGS").map(PathBuf::from).into_iter().collect(); if let Some(d) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) { v.push(d.join("languages")); v.push(d.join("../Resources/languages")); } if let Some(d) = crate::store::lent() { v.push(d.join("languages")); } v.into_iter().map(|d| d.join(name)).find(|p| p.is_file()) }
 /// The name of a bird or animal in the language of the program, from `languages/<code>.names` (Latin|name, from Wikidata).
 pub fn living(latin: &str) -> Option<&'static str> {
     static L: Mutex<Vec<(usize, Option<&'static Table>)>> = Mutex::new(vec![]); let n = NOW.load(Relaxed); if n == 0 { return None; } let mut l = L.lock().unwrap_or_else(|e| e.into_inner());
@@ -35,7 +35,12 @@ pub fn say(s: &'static str) -> &'static str {
     unsafe { &*p }.get(s).copied().unwrap_or(s)
 }
 /// Translates a text of the app.
-pub fn t(s: &'static str) -> &'static str { say(s) }
+pub fn t(s: &'static str) -> &'static str { let s = say(s); if cfg!(target_os = "macos") { mac(s) } else { s } }
+/// On a Mac the key is called Cmd.
+pub fn mac(s: &'static str) -> &'static str {
+    if !s.contains("Ctrl") && !s.contains("Strg") { return s; } static M: Mutex<Vec<(usize, &'static str)>> = Mutex::new(vec![]); let mut m = M.lock().unwrap_or_else(|e| e.into_inner()); let k = s.as_ptr() as usize; if let Some(x) = m.iter().find(|x| x.0 == k) { return x.1; }
+    let n: &'static str = String::leak(s.replace("Ctrl", "Cmd").replace("Strg", "Cmd")); m.push((k, n)); n
+}
 pub fn set(n: usize) {
     static DONE: Mutex<Vec<(usize, usize)>> = Mutex::new(vec![]); let mut d = DONE.lock().unwrap_or_else(|e| e.into_inner());
     let n = if n < LIST.len() { n } else { 0 }; let (n, p) = if n == 0 { (0, 0) } else if let Some(x) = d.iter().find(|x| x.0 == n) { *x } else {

@@ -63,6 +63,8 @@ pub fn try_it(f: &Path) -> Result<String, String> {
 // ---------- the file between the two ----------
 pub fn beside(p: &Path) -> PathBuf { let mut n = p.file_name().unwrap_or_default().to_os_string(); n.push(".psd"); p.with_file_name(n) }
 /// Is this the working file of a photo that lies beside it? Such files are not photos of their own.
+/// The names of the files with layers of a photo that are there.
+pub fn files_of(p: &Path) -> Vec<String> { let mut l = p.file_name().unwrap_or_default().to_os_string(); l.push(".layers"); [p.with_file_name(l), beside(p)].into_iter().filter(|f| f.is_file()).map(|f| f.file_name().unwrap_or_default().to_string_lossy().into_owned()).collect() }
 pub fn is_work(p: &Path) -> bool { decode::ext(p) == "psd" && { let q = p.with_extension(""); decode::is_picture(&q) && q.is_file() } }
 /// Makes the working file: the layers of the small editor when there are any, otherwise the developed photo with 16 bit.
 pub fn make(p: &Path) -> Result<PathBuf, String> {

@@ -12,6 +12,10 @@ Two programs: **Pure Eye Studio** is the complete one (look, choose, develop RAW
 
 New in 1.8.0:
 
+- **Back to original**: one button with words (Ctrl+R), for one photo or many. It asks first, takes all RAW changes away, the crop too, and can be undone. Your RAW file is never changed.
+- **Undo step by step**: every move of a slider is a step of its own, up to 200, and the steps are still there when you open the photo again.
+- **Full screen**: three small buttons when the mouse moves: 50% (H), 100% (A) and Info (I).
+- **"Not sure: A or B?"**: when two names of birds or animals are close, you see both and choose with one click. Fewer branches and leaves get the name of a bird.
 - **Match my finished picture**: give the program a photo and the finished picture that you or a friend made of it. It finds cut and settings and keeps them as a look of your own.
 - **Another background**: one colour, your own picture, studios, sky, city lights, garden, blossoms, tables for goods with a soft shadow, stars.
 - **Photo for papers**: nine sizes, level eyes, white or blue, and a sheet to print with lines for cutting.
