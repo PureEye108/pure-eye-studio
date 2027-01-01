@@ -61,6 +61,7 @@ The colour space OKLab is by Björn Ottosson (public domain).
 | `noise-fine.onnx` | TreeNet Denoise Heavy from RawForge, from [rawlab-models](https://huggingface.co/AyedaOk/rawlab-models), changed to parts of 512 pixels and ordinary numbers in and out | MIT |
 | `birds.dat` | names: [AviList 2026](https://www.avilist.org) (CC BY 4.0), Wikidata (CC0), Vietnamese names (with a star: translated automatically); places and months: counts from [GBIF](https://www.gbif.org); example photos from [iNaturalist](https://www.inaturalist.org), CC0, CC BY and CC BY-SA, cut out and made smaller, with the photographer and licence under every photo in the program | as named; photos under CC BY-SA stay under CC BY-SA |
 | `languages/*.txt` | translated with [MADLAD-400](https://huggingface.co/google/madlad400-3b-mt) | Apache-2.0 |
+| `assets/status.gz` | how endangered birds and animals are (category of the IUCN Red List), as Wikidata had it on 1 January 2027 | CC0 |
 | `languages/*.names` | Wikidata (CC0) and iNaturalist | as named |
 
 [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and [DirectML](https://www.nuget.org/packages/Microsoft.AI.DirectML) (Microsoft licence, may be shipped with programs) run the models. The program can download [Ollama](https://ollama.com) (MIT) from its page on GitHub and a model (Qwen 3.5 by Alibaba or Gemma 4 by Google, both Apache-2.0) from ollama.com when the user asks for it. They are put into the folder `ai` next to the program.

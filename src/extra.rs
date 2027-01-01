@@ -47,6 +47,17 @@ pub fn read_card(d: &Path, videos: bool, mut f: impl FnMut(usize, u64) -> bool) 
     }
     v.sort(); v
 }
+/// Photos on cards that were copied before. They are known by name, size and date, so the letter of the card does not matter.
+static COPIED: std::sync::RwLock<Option<std::collections::HashSet<String>>> = std::sync::RwLock::new(None); static FRESH: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+fn copied_key(p: &Path, size: u64, date: i64) -> String { format!("{}|{size}|{}", p.file_name().unwrap_or_default().to_string_lossy().to_lowercase(), date / 2) }
+/// Does the file lie on a card (or in a copy of its folders, as cameras make them)?
+pub fn on_a_card(p: &Path) -> bool { p.components().any(|c| { let c = c.as_os_str(); crate::sys::CARD[..5].iter().any(|n| c.eq_ignore_ascii_case(n)) }) }
+pub fn know_copied(v: Vec<String>) { *COPIED.write().unwrap_or_else(|e| e.into_inner()) = Some(v.into_iter().collect()); }
+pub fn was_copied(p: &Path, size: u64, date: i64) -> bool { if !on_a_card(p) { return false; } COPIED.read().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|c| c.contains(&copied_key(p, size, date))) }
+/// Remembers that this photo of a card has a copy now.
+pub fn mark_copied(p: &Path) { if !on_a_card(p) { return; } let Ok(m) = std::fs::metadata(p) else { return }; let d = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0); let k = copied_key(p, m.len(), d); if COPIED.write().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).insert(k.clone()) { FRESH.lock().unwrap_or_else(|e| e.into_inner()).push(k); } }
+/// What has to be written down.
+pub fn fresh_copied() -> Vec<String> { std::mem::take(&mut *FRESH.lock().unwrap_or_else(|e| e.into_inner())) }
 /// Copies a file completely or not at all, and keeps its date. Makes the folder.
 pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> {
     let e = |x: std::io::Error| x.to_string(); let m = std::fs::metadata(f).map_err(e)?; if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(e)?; }
@@ -54,7 +65,7 @@ pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> {
     let done = std::fs::copy(f, &part).and_then(|_| std::fs::metadata(&part)).map_err(e).and_then(|k| if k.len() == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
     if let Err(x) = done { let _ = std::fs::remove_file(&part); return Err(x); }
     if let Ok(q) = m.modified() { let _ = std::fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(q)); }
-    std::fs::rename(&part, t).map_err(e)
+    std::fs::rename(&part, t).map_err(e)?; mark_copied(f); Ok(())
 }
 /// Was this file copied before? A copy that got stars or keywords later has another size, but the same date of the picture.
 fn same_file(a: &Path, b: &Path, m: &std::fs::Metadata) -> bool { let Ok(x) = std::fs::metadata(b) else { return false }; x.len() == m.len() || (kind(a) == 1 && x.len().abs_diff(m.len()) < 200_000 && { let (i, j) = (meta::read(a), meta::read(b)); i.taken != 0 && i.taken == j.taken && i.model == j.model && (i.w, i.h) == (j.w, j.h) }) }
@@ -71,7 +82,7 @@ pub fn import(files: &[PathBuf], o: &Import, birds: &HashMap<PathBuf, Label>, in
             let i = dated(f);
             let bird = birds.get(f); let d = folder(o, f, n + o.start, &i, bird, &mut seen); let name = o.name.replace("{trip}", &o.trip).replace("{bird}", bird.map(|b| b.name.as_str()).unwrap_or_default());
             let ext = f.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default(); let mut t = d.join(format!("{}{ext}", new_name(&name, f, n + o.start, &i)));
-            if same_file(f, &t, &m) { return Ok(None); }
+            if same_file(f, &t, &m) { mark_copied(f); return Ok(None); }
             t = save::free_name(&t); copy_file(f, &t)?;
             if decode::is_raw(f) { for (s, q) in meta::sidecars(f).into_iter().zip(meta::sidecars(&t)) { if s.exists() && !q.exists() { let _ = std::fs::copy(&s, &q); } } }
             if let Some(b) = bird.filter(|b| !b.words.is_empty() && kind(f) < 2) { let mut w = meta::read(&t).words; for x in &b.words { if !w.iter().any(|k| k.to_lowercase() == x.to_lowercase()) { w.push(x.clone()); } } if let Err(x) = meta::write_words(&t, &w, inside) { pr.errors.lock().unwrap().push(format!("{}: {x}", t.display())); } }
@@ -161,6 +172,10 @@ mod tests {
     use super::*;
     fn dir(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("pvai-{n}-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); std::fs::create_dir_all(&d).unwrap(); d }
     fn pic(p: &Path, c: u8) { std::fs::write(p, save::jpeg(&Pic::new(64, 48, [c, 90, 30, 255]), 90).unwrap()).unwrap(); }
+    #[test] fn copied_photos_are_known() {
+        let d = std::env::temp_dir().join(format!("pes-copied-{}", std::process::id())); let c = d.join("DCIM").join("100TEST"); std::fs::create_dir_all(&c).unwrap(); let f = c.join("A1.NEF"); std::fs::write(&f, b"abc").unwrap(); let m = std::fs::metadata(&f).unwrap(); let t = m.modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+        assert!(!was_copied(&f, 3, t)); copy_file(&f, &d.join("out").join("A1.NEF")).unwrap(); assert!(was_copied(&f, 3, t)); assert!(!was_copied(&d.join("out").join("A1.NEF"), 3, t)); assert!(!was_copied(&f, 4, t)); std::fs::remove_dir_all(d).unwrap();
+    }
     #[test]
     fn card_is_copied_once() {
         let d = dir("card"); let c = d.join("card/DCIM/100"); std::fs::create_dir_all(&c).unwrap(); pic(&c.join("a.jpg"), 10); pic(&c.join("b.jpg"), 200); std::fs::write(c.join("film.mp4"), "x").unwrap(); std::fs::write(c.join("note.txt"), "x").unwrap();

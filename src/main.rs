@@ -1,6 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Pure Eye Studio: looks at photos quickly, rates, compares, edits and converts them.
-mod quick; mod ai; mod batch; mod brain; mod chimve; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod craft; mod link; mod sys; mod update; mod ui; mod video;
+mod quick; mod ai; mod batch; mod brain; mod chimve; mod cloud; mod decode; mod develop; mod deep; mod edit; mod extra; mod fetch; mod film; mod focus; mod know; mod lang; mod meta; mod own; mod people; mod place; mod raw; mod raw_cli; mod report; mod retouch; mod save; mod store; mod subject; mod craft; mod link; mod sys; mod update; mod ui; mod video;
 use std::path::{Path, PathBuf};
 
 /// Commands without a window, also used by the tests:

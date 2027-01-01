@@ -66,7 +66,7 @@ impl Store {
         // what the user has written himself is kept in its own file, which is never thrown away
         let mine = |c: Connection| -> rusqlite::Result<Connection> {
             c.busy_timeout(std::time::Duration::from_secs(4))?;
-            c.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS bird(p TEXT PRIMARY KEY, id INTEGER);
+            c.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS bird(p TEXT PRIMARY KEY, id INTEGER); CREATE TABLE IF NOT EXISTS copied(k TEXT PRIMARY KEY);
                 CREATE TABLE IF NOT EXISTS face(p TEXT, n INTEGER, name TEXT, v BLOB, PRIMARY KEY(p, n)); CREATE INDEX IF NOT EXISTS face_name ON face(name);
                 CREATE TABLE IF NOT EXISTS learn(p TEXT PRIMARY KEY, id INTEGER, v BLOB, at INTEGER); CREATE TABLE IF NOT EXISTS found(p TEXT PRIMARY KEY, id INTEGER, mine INTEGER, taken INTEGER, lat REAL, lon REAL);
                 CREATE TABLE IF NOT EXISTS place(p TEXT PRIMARY KEY, city TEXT, land TEXT, lat REAL, lon REAL, hand INTEGER, taken INTEGER); CREATE TABLE IF NOT EXISTS city(name TEXT, land TEXT, lat REAL, lon REAL, PRIMARY KEY(name, land));")?;
@@ -96,6 +96,8 @@ impl Store {
     pub fn same_picture(&self, old: &str, new: &str) { let c = self.db(); for t in ["sharp1", "kind1", "face1", "facepic"] { let _ = c.execute(&format!("UPDATE OR REPLACE {t} SET k=? WHERE k=?"), [new, old]); } }
     fn my(&self) -> std::sync::MutexGuard<'_, Connection> { self.mine.lock().unwrap_or_else(|e| e.into_inner()) }
     /// Birds that the user has named himself.
+    pub fn copied(&self) -> Vec<String> { let c = self.my(); let Ok(mut s) = c.prepare("SELECT k FROM copied") else { return vec![] }; let v = s.query_map([], |r| r.get::<_, String>(0)).map(|r| r.flatten().collect()).unwrap_or_default(); v }
+    pub fn add_copied(&self, v: &[String]) { let c = self.my(); for k in v { let _ = c.execute("INSERT OR IGNORE INTO copied VALUES(?)", [k]); } }
     pub fn my_birds(&self) -> std::collections::HashMap<PathBuf, u32> { let c = self.my(); let Ok(mut s) = c.prepare("SELECT p, id FROM bird") else { return Default::default() }; let v = s.query_map([], |r| Ok((PathBuf::from(r.get::<_, String>(0)?), r.get::<_, i64>(1)? as u32))).map(|r| r.flatten().collect()).unwrap_or_default(); v }
     pub fn set_bird(&self, p: &Path, id: Option<u32>) { let p = p.to_string_lossy(); let _ = match id { Some(i) => self.my().execute("INSERT OR REPLACE INTO bird VALUES(?,?)", params![p, i as i64]), None => self.my().execute("DELETE FROM bird WHERE p=?", [p]) }; }
     /// How a bird looks that the user has named: the app learns from it.

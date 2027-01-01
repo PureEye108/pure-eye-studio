@@ -162,3 +162,15 @@ Move the mouse: at the top right are the buttons “50% (H)”, “100% (A)” a
 not sure two names wrong name beaver muskrat which animal bird confused choose chua chac hai ten nham loai
 What does “Not sure: A or B?” mean?|“Chưa chắc: A hay B?” nghĩa là gì?
 Two names fit nearly as well. Click the right one: after N, or in the information at the right edge in full screen. The program learns from your answer.|Hai tên đều gần đúng. Bấm vào tên đúng: sau khi nhấn N, hoặc trong phần thông tin ở mép phải khi xem toàn màn hình. Chương trình học từ câu trả lời của bạn.
+
+cloud upload pcloud google drive onedrive dropbox icloud mega box send internet dam may tai len
+How do I put photos into my cloud?|Làm sao đưa ảnh lên đám mây?
+Choose the photos and click the cloud under “AI” at the right edge (or right click, “Upload to the cloud”). The free program of your cloud must be on this computer; the window shows the clouds it found and links for the others.|Chọn ảnh rồi bấm hình đám mây dưới nút “AI” ở mép phải (hoặc bấm chuột phải, “Tải lên đám mây”). Chương trình miễn phí của đám mây cần có trên máy này; cửa sổ hiện các đám mây tìm thấy và đường dẫn cho các đám mây khác.
+
+card eject safe remove scan copied mark memory the nho thao an toan quet da chep
+How do I scan a memory card, and take it out safely?|Làm sao quét thẻ nhớ và tháo thẻ an toàn?
+When you put a card in, click “Scan all first, then choose”: the program names the birds and looks which photos are sharp. Two ticks before NEF or JPG mean that the photo was copied from the card already. The button with the arrow up at the right edge takes the card out safely.|Khi cắm thẻ, bấm “Quét tất cả trước, rồi chọn”: chương trình gọi tên các loài chim và xem ảnh nào nét. Hai dấu tích trước NEF hoặc JPG nghĩa là ảnh đã được sao chép từ thẻ. Nút mũi tên lên ở mép phải tháo thẻ an toàn.
+
+status red list endangered lc vu en cr iucn ebird copy name tinh trang sach do nguy cap
+What do LC, VU or EN mean, and how do I open the bird in eBird?|LC, VU hay EN nghĩa là gì, và làm sao mở loài chim trong eBird?
+They show how endangered a bird is: LC least concern, NT near threatened, VU vulnerable, EN endangered, CR critically endangered. Press N: each name has a button to copy it and a button for eBird.|Chúng cho biết loài chim có bị đe dọa không: LC ít lo ngại, NT sắp bị đe dọa, VU sẽ nguy cấp, EN nguy cấp, CR cực kỳ nguy cấp. Nhấn N: mỗi tên có nút sao chép và nút mở eBird.

@@ -12,7 +12,7 @@ pub enum More {
     Share, /// a message to the maker, with the last lines of the log
     Problem(String, bool, Option<Vec<String>>), /// what the user would like the program to do; his e-mail address if he wants an answer
     Wish(String, String), /// these photos back to the original: the photos, and the files with layers that stay
-    Original(Vec<PathBuf>, Vec<String>),
+    Original(Vec<PathBuf>, Vec<String>), Cloud(Box<super::cloud::Up>),
 }
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -174,6 +174,7 @@ impl App {
                 if buttons(ui, t("Rename"), ok, &mut keep) { let to = p.with_file_name(n.trim()); if to != *p { if to.exists() && to.to_string_lossy().to_lowercase() != p.to_string_lossy().to_lowercase() { self.fail(t("Marked names are used twice or exist already.")); } else { self.folder_to(p.clone(), to, None); } } }
             }
             More::Original(v, kept) => { ui.set_max_width(480.0); crate::develop::ui::back_text(ui, kept); ui.add_space(4.0); ui.label(style::bold(super::dialogs::count(v))); if buttons(ui, t("Back to original"), true, &mut keep) { self.raw_original(std::mem::take(v)); } }
+            More::Cloud(d) => self.cloud_window(ui, d, high, &mut keep),
             More::FolderDelete(p) => {
                 title(ui, t("Delete the folder?")); ui.add(egui::Label::new(style::bold(p.display().to_string())).wrap()); ui.label(RichText::new(t("The folder goes to the recycle bin with everything in it.")).weak());
                 if buttons(ui, t("Delete"), true, &mut keep) { let (p, q) = (p.clone(), p.clone()); self.work.later(move || trash::delete(&p).map_err(|e| e.to_string()), move |a, r| match r { Ok(()) => { a.say(format!("{}: {}", t("Moved to the recycle bin"), q.file_name().unwrap_or_default().to_string_lossy())); a.cfg.favs.retain(|x| !x.starts_with(&q)); a.cfg.history.retain(|x| !x.starts_with(&q)); a.covers.remove(&q); if let Some(u) = q.parent().map(|u| u.to_path_buf()) { a.tree.remove(&u); a.need_tree(&u); if a.dir.as_ref().is_some_and(|d| d.starts_with(&q)) { a.go(u); } } } Err(e) => a.fail(format!("{} {e}", t("Could not delete."))) }); }
@@ -195,7 +196,7 @@ impl App {
                 if !e.has_focus() || enter { e.request_focus(); }
                 // what the files have now
                 let mut have: Vec<(String, usize)> = vec![]; for p in v.iter() { if let Some(i) = self.file(p).and_then(|f| f.info.as_ref()) { for w in &i.words { match have.iter_mut().find(|x| x.0 == *w) { Some(x) => x.1 += 1, None => have.push((w.clone(), 1)) } } } }
-                ui.add_space(4.0); ui.horizontal_wrapped(|ui| { if have.is_empty() { ui.label(RichText::new(t("No keywords yet")).weak()); } for (w, n) in &have { let s = if one { format!("#{w}  {}", ic::X) } else { format!("#{w} ({n})  {}", ic::X) }; if ui.add(egui::Button::new(style::bold(s).color(egui::Color32::WHITE)).fill(style::accent(ui))).on_hover_text(t("Click to take it away")).clicked() { drop.push(w.clone()); } } });
+                ui.add_space(4.0); ui.horizontal_wrapped(|ui| { if have.is_empty() { ui.label(RichText::new(t("No keywords yet")).weak()); } for (w, n) in &have { let s = if one { format!("#{w}  {}", ic::X) } else { format!("#{w} ({n})  {}", ic::X) }; let b = ui.add(egui::Button::new(style::bold(s).color(egui::Color32::WHITE)).fill(style::accent(ui))).on_hover_text(t("Click to take it away")); if b.clicked() { drop.push(w.clone()); } b.context_menu(|ui| { if ui.button(format!("{}  {} “{w}”", ic::COPY, t("Copy"))).clicked() { ui.ctx().copy_text(w.clone()); ui.close(); } }); } if !have.is_empty() && ui.button(format!("{}  {}", ic::COPY, if have.len() > 1 { t("Copy all") } else { t("Copy") })).on_hover_text(t("Copies the keywords with commas, for a website or another program. One word alone: right click on it.")).clicked() { ui.ctx().copy_text(have.iter().map(|h| h.0.as_str()).collect::<Vec<_>>().join(", ")); self.say(t("Keywords copied")); } });
                 // words that were used before, one click adds them
                 let q = new.trim().to_lowercase(); let mut more: Vec<String> = self.cfg.words.clone(); for (w, _) in self.words_here() { if !more.contains(&w) { more.push(w); } } more.retain(|w| !have.iter().any(|h| h.0 == *w && h.1 == v.len()) && (q.is_empty() || w.to_lowercase().contains(&q)));
                 if !more.is_empty() { ui.separator(); ui.label(RichText::new(t("Used before")).small().weak()); ScrollArea::vertical().max_height(150.0).auto_shrink([false, true]).show(ui, |ui| ui.horizontal_wrapped(|ui| for w in more.iter().take(60) { if ui.button(format!("#{w}")).clicked() { add.push(w.clone()); new.clear(); } })); }

@@ -1,5 +1,5 @@
 //! The window: browser, full view, comparing, slide show. Editing is in `edit.rs`, other windows in `dialogs.rs`.
-pub mod raw; pub mod retouch; mod craft; mod update; mod browse; pub mod choose; pub mod helper; mod chat; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
+pub mod raw; pub mod retouch; mod craft; mod update; mod browse; pub mod choose; pub mod helper; mod chat; pub mod cloud; mod deep; mod dialogs; mod edit; mod full; mod groups; mod import; mod layout; mod map; mod more; mod names; mod player; pub mod follow; pub mod folder; mod out; mod places; pub mod style; mod view; mod work;
 pub use work::local as local_time;
 use crate::{batch, decode, extra, lang, lang::t, meta, save, store::{self, Store}, sys};
 use eframe::egui::{self, Color32, Key, Modifiers, TextureHandle};
@@ -17,7 +17,12 @@ pub enum Sort { Name, Taken, Changed, Size, Kind, Stars, Pixels, /// the user's 
 pub struct Cfg {
     pub raw: raw::Cfg, pub retouch: retouch::Likes, pub choose: choose::Likes,
     pub lang: usize, /// ask when a memory card is put in
-    pub card_ask: bool, pub theme: Theme, pub scale: f32, pub thumb: f32, pub sort: Sort, pub desc: bool, pub deep: bool, pub names: bool,
+    /// one click on the photo: how large it gets, 0 is nothing
+    pub click_zoom: f32, /// names as keywords in a group copy
+    pub out_words: bool, /// the question "Name the birds in this folder?" is shown
+    pub names_line: bool,
+    /// the last cloud, the folder in it, and whether finished pictures go there
+    pub cloud_dir: PathBuf, pub cloud_sub: String, pub cloud_jpeg: bool, pub card_ask: bool, pub theme: Theme, pub scale: f32, pub thumb: f32, pub sort: Sort, pub desc: bool, pub deep: bool, pub names: bool,
     pub develop: bool, pub grow: bool, pub around: bool, pub wheel_zoom: bool, pub jpeg_inside: bool, pub ask_delete: bool, pub go_on: bool, pub facts: bool, pub windowed: bool,
     pub slide_secs: f32, pub slide_fx: usize, pub slide_mixed: bool, pub slide_names: bool, pub music: Vec<PathBuf>,
     pub programs: Vec<PathBuf>, pub favs: Vec<PathBuf>, pub last: Option<PathBuf>, pub targets: Vec<PathBuf>,
@@ -48,7 +53,7 @@ pub struct Cfg {
     pub picked: bool, /// group copy: 0 no folder of its own, 1 named after the subject, 2 the name below
     pub out_order: String, pub out_trip: String,
 }
-impl Default for Cfg { fn default() -> Self { Cfg { names_ask: false, new_asked: false, new_look: false, new_day: String::new(), new_skip: String::new(), ran: String::new(), picked: false, out_order: String::new(), out_trip: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
+impl Default for Cfg { fn default() -> Self { Cfg { names_line: true, out_words: true, click_zoom: 1.0, cloud_dir: PathBuf::new(), cloud_sub: String::new(), cloud_jpeg: true, names_ask: false, new_asked: false, new_look: false, new_day: String::new(), new_skip: String::new(), ran: String::new(), picked: false, out_order: String::new(), out_trip: String::new(), raw: Default::default(), retouch: Default::default(), choose: Default::default(), lang: lang::system(), card_ask: true, theme: Theme::Dark, scale: 1.0, thumb: 190.0, sort: Sort::Name, desc: false, deep: false, names: true, develop: false, grow: false, around: true, wheel_zoom: false, jpeg_inside: false, ask_delete: true, go_on: false, facts: false, windowed: false, slide_secs: 5.0, slide_fx: 0, slide_mixed: false, slide_names: false, music: vec![], programs: vec![], favs: vec![], last: None, targets: vec![], asked: false, layout: 3, layout_before: 3, style: 0, left: 290.0, split: 0.42, split2: 0.24, folders: true, pixels: false, hist: false, history: vec![], start: None, mark_spot: 0, mark_subject: true, mark_text: true, lens: 0, lens_power: 1.0, lens_size: 340.0, slide_info: false, wall_how: 0, import: Default::default(), show: Default::default(), paper: Default::default(), words: vec![], places: Default::default(), level: 1, level_asked: false, card: true, auto_names: false, name_words: true, show_told: true, group_tab: 1, shots_how: 1, once: false, country: None, bird_words: if lang::system() == 1 { 3 } else { 1 }, job: Default::default(), presets: Default::default(), sheet: Default::default(), save: Default::default(), ai: Default::default(), report: Default::default(), ai_shown: false, volume: 0.8, mute: false, again: false, auto_play: false, simple: false, kind_asked: false, ai_choice: false, guided: false, guide_again: false, link_exe: String::new(), big_editor: 0, own_names: vec![], follow: true, copy_place: true, cities_shut: false } } }
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Filter { pub text: String, pub stars: i8, pub exact: bool, pub labels: u8, pub tagged: bool, pub kind: u8, /// 0 off, 1 the subject is in focus, 2 also a little soft, 3 not in focus, 4 no subject found
@@ -56,6 +61,8 @@ pub struct Filter { pub text: String, pub stars: i8, pub exact: bool, pub labels
     pub who: u8, /// all these keywords
     pub words: Vec<String>, /// only the files of a group
     pub group: Option<Arc<HashSet<PathBuf>>> }
+/// The subject is sharp.
+pub fn in_focus(s: &crate::focus::Short) -> bool { s.kind.is_some() && crate::focus::verdict(s.blur) == crate::focus::Verdict::Sharp }
 impl Filter { pub fn sharp_ok(&self, s: Option<&crate::focus::Short>) -> bool {
     use crate::{focus::{verdict, Verdict::*}, subject::Kind}; if self.sharp == 0 { return true; } let Some(s) = s else { return false };
     if self.sharp == 4 { return s.kind.is_none(); }
@@ -79,6 +86,10 @@ pub struct App {
     #[cfg(windows)] hwnd: isize, last_seen: Option<PathBuf>, fwd: Vec<PathBuf>, pub covers: HashMap<PathBuf, layout::Cover>, cover_busy: usize, wall: Vec<egui::Rect>, drag: Option<Vec<PathBuf>>, pulled: Option<PathBuf>, drop_to: Option<layout::Drop>, own: HashMap<String, usize>, seed: u64, clip: Option<(Vec<PathBuf>, bool)>, v_was: bool,
     /// comparing: one picture zoomed (times) and moved by itself
     alone: HashMap<PathBuf, (f32, egui::Vec2)>, solo: bool, pub groups: groups::Groups, pub chat: chat::Chat, pub geo: places::Geo, film: Option<Box<crate::film::ui::App>>, pub raw: raw::Raw, pub craft: Option<craft::Page>, pub details: craft::Details, pub craft_watch: Vec<(PathBuf, u128)>, pub retouch: Option<Box<retouch::Retouch>>, pub choose: choose::Choose, player: Option<player::Player>, /// the steps after the photos: videos are left out of the list
+    /// clouds with a program on this computer, and drives that can be taken out
+    pub clouds: Option<Vec<crate::cloud::Cloud>>, pub cards_in: Vec<(PathBuf, String)>, /// photos with a new name, before the question about similar photos is answered
+    /// the card that is scanned: names first, then sharpness
+    pub scan: Option<PathBuf>, pub follow_ask: Option<(Vec<PathBuf>, u32, bool, Option<PathBuf>)>,
     photos_only: bool, pub followed: Option<follow::Undo>, pub folder_undo: Option<folder::Undo>, /// folders where the user said yes or no to looking for names, until the program is closed
     name_yes: HashSet<PathBuf>, name_no: HashSet<PathBuf>, /// the card about a new version is put away until the next start; start again after the update
     new_later: bool, new_again: Option<Instant>,
@@ -135,7 +146,7 @@ impl App {
             tags, thumbs: HashMap::new(), frame: 0, wanted: vec![], tree: HashMap::new(), open: HashSet::new(), places: sys::places(), editors: vec![], sharp_mode: 0, sharp: HashMap::new(), sharp_busy: None, shorts: HashMap::new(), measuring: HashSet::new(), shorts_for: None, back: vec![],
             mode: Mode::Browse, views: Default::default(), cam: Default::default(), full: Default::default(), compare: vec![], focus: 0, came_from: Mode::Browse, scroll_to: false, tree_to: true, cols: 1,
             edit: None, dlg: None, toasts: vec![], busy: None, card: None, newest: None, writing: 0, had_focus: true, shown_frames: 0, asked_fullscreen: false, close_after: false, warned_close: None, warned_layers: None, undo_name: vec![],
-            #[cfg(windows)] hwnd: 0, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), craft: None, details: Default::default(), craft_watch: vec![], retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None, folder_undo: None, name_yes: HashSet::new(), name_no: HashSet::new(), new_later: false, new_again: None,
+            #[cfg(windows)] hwnd: 0, clouds: None, cards_in: vec![], scan: None, follow_ask: None, last_seen: None, fwd: vec![], covers: HashMap::new(), cover_busy: 0, wall: vec![], drag: None, pulled: None, drop_to: None, own: HashMap::new(), seed: 1, clip: None, v_was: false, alone: HashMap::new(), solo: false, groups: Default::default(), chat: Default::default(), geo: Default::default(), film: None, raw: Default::default(), craft: None, details: Default::default(), craft_watch: vec![], retouch: None, choose: Default::default(), player: None, photos_only: false, followed: None, folder_undo: None, name_yes: HashSet::new(), name_no: HashSet::new(), new_later: false, new_again: None,
         };
         { let w = a.work.clone(); sys::watch(move |e| w.send(work::Msg::Call(Box::new(move |a: &mut App| a.plugged(e))))); }
         if a.cfg.guide_again { a.cfg.guided = false; }
@@ -143,7 +154,7 @@ impl App {
         crate::know::set_own_names(a.cfg.own_names.clone());
         if !a.cfg.asked || !a.cfg.picked { a.dlg = Some(dialogs::Dialog::More(more::More::Welcome)); } else if !a.cfg.ai_choice && (crate::brain::there() || crate::brain::joining()) { a.dlg = Some(dialogs::Dialog::More(more::More::Kind)); } else if a.cfg.level_asked && !a.cfg.report.asked && !a.cfg.simple { a.dlg = Some(dialogs::Dialog::More(more::More::Share)); }
         { let mut r = a.cfg.report.clone(); if !a.cfg.simple { crate::report::errors(&mut r); crate::report::go(&r); } a.cfg.report = r; }
-        a.name_places();
+        crate::extra::know_copied(a.work.store.copied()); a.name_places(); a.look_cards(); a.find_clouds();
         a.work.later(sys::editors, |a, v| a.editors = v);
         match start {
             Some(p) if p.is_dir() => { let p = std::path::absolute(&p).unwrap_or(p); a.go(p); }
@@ -297,7 +308,7 @@ impl App {
             let (mut ok, mut bad) = (vec![], vec![]); let root = d; let mut seen = HashMap::new(); let mut at: HashMap<PathBuf, PathBuf> = HashMap::new(); if let Some((s, plan)) = by { for (i, s) in s.iter().enumerate() { if let Some(f) = s.files.first() { let q = plan.dir(i, &f.from, &mut seen); for f in &s.files { at.insert(f.from.clone(), q.clone()); } } } }
             for p in v {
                 if pr.stop.load(std::sync::atomic::Ordering::SeqCst) { break; }
-                let one = |p: &Path, to: &Path| -> std::io::Result<()> { if mv && std::fs::rename(p, to).is_ok() { return Ok(()); } std::fs::copy(p, to)?; if std::fs::metadata(to)?.len() != std::fs::metadata(p)?.len() { let _ = std::fs::remove_file(to); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(p).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(to).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(p)?; } Ok(()) };
+                let one = |p: &Path, to: &Path| -> std::io::Result<()> { if mv && std::fs::rename(p, to).is_ok() { return Ok(()); } std::fs::copy(p, to)?; if std::fs::metadata(to)?.len() != std::fs::metadata(p)?.len() { let _ = std::fs::remove_file(to); return Err(std::io::Error::other("the copy is not complete")); } if let Ok(m) = std::fs::metadata(p).and_then(|m| m.modified()) { let _ = std::fs::File::options().write(true).open(to).and_then(|f| f.set_modified(m)); } if mv { std::fs::remove_file(p)?; } crate::extra::mark_copied(p); Ok(()) };
                 let d = at.remove(&p).unwrap_or_else(|| root.clone()); if p.parent() == Some(&d) && mv { continue; } if let Err(e) = std::fs::create_dir_all(&d) { bad.push(format!("{}: {e}", d.display())); continue; }
                 let to = batch::free_with_work(&p, &d);
                 match one(&p, &to) { Ok(()) => { for (s, q) in batch::work_files(&p, &to) { if let Err(e) = one(&s, &q) { bad.push(format!("{}: {e}", s.display())); } } if mv { st.file_moved(&p, &to); } ok.push(p) } Err(e) => bad.push(format!("{}: {e}", p.display())) }
@@ -526,7 +537,7 @@ impl App {
     pub fn unmeasured(&self) -> usize { if self.filter.sharp == 0 { 0 } else { self.files.iter().filter(|f| !self.shorts.contains_key(&f.path)).count() } }
     /// Measures the pictures of this folder for the focus filter, a few at a time.
     pub fn measure_folder(&mut self) {
-        if self.filter.sharp == 0 || self.loading || self.files.is_empty() { return; }
+        let scan = self.scan.is_some() && self.scan == self.dir && self.name_now() && self.missing() == 0; if self.scan.is_some() && self.scan != self.dir { self.scan = None; } if self.filter.sharp == 0 && !scan || self.loading || self.files.is_empty() { return; }
         let me = (self.list_id, self.files.len());
         if self.shorts_for != Some(me) {
             // first everything that is known from before
@@ -561,6 +572,8 @@ impl App {
         }
         self.refresh();
     }
+    /// After "No, and do not ask again".
+    pub fn no_more(&mut self) { self.save_cfg(); self.say(t("All right. You can turn the question on again in the settings.")); }
     pub fn undo_rename(&mut self) { if let Some(p) = self.undo_name.pop() { match batch::rename(&p) { Ok(_) => self.say(t("The old names are back.")), Err(e) => self.fail(e) } self.refresh(); } }
     pub fn start_edit(&mut self) { if self.no_video() { return; } if let Some(p) = self.targets().first().cloned() { let dev = self.cfg.develop; if let Some(i) = self.shown.iter().position(|i| self.files[*i].path == p) { self.cur = i; } self.edit = Some(edit::Editor::new(p.clone())); self.set_mode(Mode::Edit); self.work.later(move || (decode::open(&p, 0, dev), p), |a, (r, p)| if let Some(e) = a.edit.as_mut().filter(|e| e.path == p) { match r { Ok(s) => e.loaded(s.pic), Err(x) => { a.edit = None; a.mode = Mode::Browse; a.fail(x); } } }); } }
     pub fn start_slides(&mut self) { if self.shown.is_empty() { return; } self.set_mode(Mode::Slides); let m = self.cfg.music.clone(); self.full.start_slides(m); }
@@ -592,7 +605,7 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.frame += 1;
         self.receive(ctx);
-        self.measure_folder(); self.raw_marks(); self.groups_step(); self.geo_step(ctx);
+        { let v = crate::extra::fresh_copied(); if !v.is_empty() { let s = self.work.store.clone(); self.work.later(move || s.add_copied(&v), |_, _| {}); } } self.measure_folder(); self.raw_marks(); self.groups_step(); self.geo_step(ctx);
         if self.mode == Mode::Film {
             self.film_view(ctx); if ctx.input(|i| i.viewport().close_requested()) { self.save_cfg(); if self.film.as_ref().is_none_or(|f| f.making().is_none()) && self.writing == 0 && self.busy.is_none() { std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(4)); sys::end(); }); } }
             self.toasts(ctx); self.shown_frames += 1; return;
@@ -618,7 +631,7 @@ impl eframe::App for App {
         self.video_rest(); self.craft_look(ctx); self.steps(ctx);
         match self.mode { Mode::Choose => self.choose_view(ctx), Mode::Browse => { self.browse(ctx); self.arrange(ctx); } Mode::Full | Mode::Slides => self.full_view(ctx), Mode::Compare => self.compare_view(ctx), Mode::Edit => self.edit_view(ctx), Mode::Map => self.map_view(ctx), Mode::Develop => self.raw_view(ctx), Mode::Retouch if self.craft.is_some() => self.craft_view(ctx), Mode::Retouch => self.retouch_view(ctx), Mode::Film => {} }
         self.dialogs(ctx); /* settings are kept every few seconds, not only when the app is closed */ let id = egui::Id::new("kept"); let now = ctx.input(|i| i.time); if self.cfg.asked && now - ctx.data(|d| d.get_temp::<f64>(id)).unwrap_or(-9.0) > 2.0 { ctx.data_mut(|d| d.insert_temp(id, now)); self.save_cfg(); if self.saved.is_empty() { ctx.request_repaint(); } }
-        self.ask_card(ctx); self.fetching(ctx); self.new_version(ctx); self.toasts(ctx); self.undo_line(ctx); self.follow_line(ctx); self.folder_line(ctx);
+        self.ask_card(ctx); self.fetching(ctx); self.new_version(ctx); self.toasts(ctx); self.undo_line(ctx); self.follow_line(ctx); self.follow_question(ctx); self.folder_line(ctx);
         // prepare neighbours, so that the next picture is there at once
         let (keep, full) = self.keep_list();
         self.views.finish(&keep, &full, &self.work);

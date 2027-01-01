@@ -47,6 +47,28 @@ Enter opens a photo large. Move the mouse: at the top right are three
 buttons, "50% (H)", "100% (A)" and "Info (I)". Info shows camera, lens,
 time and light of the photo. The program remembers if it is on.
 
+One click on a photo shows it at 100%, the next click goes back. In the
+settings (part "Looking") you choose 50%, 100%, 200% or nothing.
+
+MEMORY CARD
+Put the card in. The program asks: Import, View, or "Scan all first".
+The scan names the birds and looks which photos are sharp; nothing is
+copied. Two small ticks before NEF or JPG: this photo was copied from
+the card already. The button with the arrow up, at the right edge,
+takes the card out safely.
+
+CLOUD
+The cloud button under "AI" puts the chosen photos into your cloud:
+pCloud, Google Drive, OneDrive, Dropbox, iCloud, MEGA, Box, Proton,
+Nextcloud. The free program of the cloud must be on this computer; it
+sends the photos. Your clouds are also at the left, above "Folders".
+
+NAMES AND STATUS
+After the key N, each name has a button to copy it and one that opens
+the bird in eBird. The letters show how endangered it is: LC least
+concern, NT near threatened, VU vulnerable, EN endangered, CR
+critically endangered (Red List of the IUCN, taken from Wikidata).
+
 NAMES THAT ARE NOT SURE
 "Not sure: Purple Sunbird or Ornate Sunbird?" means: two names fit
 nearly as well. Click the right one, in the information at the right

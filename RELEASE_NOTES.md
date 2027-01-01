@@ -16,6 +16,10 @@ New in 1.8.0:
 - **Undo step by step**: every move of a slider is a step of its own, up to 200, and the steps are still there when you open the photo again.
 - **Full screen**: three small buttons when the mouse moves: 50% (H), 100% (A) and Info (I).
 - **"Not sure: A or B?"**: when two names of birds or animals are close, you see both and choose with one click. Fewer branches and leaves get the name of a bird.
+- **Cloud**: a button under the AI puts photos into pCloud, Google Drive, OneDrive, Dropbox, iCloud, MEGA, Box and others, when their program is on the computer. The clouds are also at the left, above the folders.
+- **Memory card**: scan the whole card first (names, sharp photos), see which photos were copied already, take the card out safely with one button.
+- **Names**: copy a name, open the bird in eBird, see its status on the Red List (LC, VU, EN ...). In a group copy the names also become keywords, and the same name two times goes into one folder. Looking for similar photos asks first.
+- **One click on a photo** shows it at 100%, a second click goes back (change it in the settings). **Keywords** can be copied.
 - **Match my finished picture**: give the program a photo and the finished picture that you or a friend made of it. It finds cut and settings and keeps them as a look of your own.
 - **Another background**: one colour, your own picture, studios, sky, city lights, garden, blossoms, tables for goods with a soft shadow, stars.
 - **Photo for papers**: nine sizes, level eyes, white or blue, and a sheet to print with lines for cutting.

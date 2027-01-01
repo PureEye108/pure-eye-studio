@@ -19,6 +19,8 @@ const CUT: char = '\u{2044}';
 #[derive(Clone)]
 pub struct Plan { o: Import, names: Vec<Option<Label>> }
 impl Plan {
+    /// The keywords for a set: the names of the bird in the chosen languages, or what was written by hand.
+    pub fn words(&self, i: usize) -> Vec<String> { match self.names.get(i).and_then(Option::as_ref) { Some(l) if !l.words.is_empty() => l.words.clone(), Some(l) => l.name.split([CUT, ',']).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(), None => vec![] } }
     pub fn dir(&self, i: usize, f: &Path, seen: &mut HashMap<(PathBuf, String), String>) -> PathBuf { let need = ["{year}", "{month}", "{day}", "{date}", "{time}", "{camera}"].iter().any(|k| self.o.order.contains(k)); let i_ = if need { extra::dated(f) } else { Info::default() }; self.with(i, f, &i_, seen) }
     fn with(&self, i: usize, f: &Path, x: &Info, seen: &mut HashMap<(PathBuf, String), String>) -> PathBuf {
         let to = self.o.to.clone().unwrap_or_default(); let d = extra::folder(&self.o, f, i + 1, x, self.names.get(i).and_then(Option::as_ref), seen); let Ok(r) = d.strip_prefix(&to) else { return d };
@@ -77,16 +79,20 @@ impl App {
             if d.rows.is_none() { let (r, u) = self.out_rows(sets, photos); d.rows = Some(r); d.unseen = u; }
             if let Some(p) = &d.looking { ui.horizontal(|ui| { ui.spinner(); ui.label(format!("{} {} / {}", t("Looking at the pictures ..."), p.done.load(SeqCst), p.all.load(SeqCst))); if ui.button(t("Stop")).clicked() { p.stop.store(true, SeqCst); } }); ui.ctx().request_repaint_after(std::time::Duration::from_millis(250)); }
             else if !d.unseen.is_empty() && !d.tried && know::have_birds() && ui.button(format!("{}  {} ({})", ic::MAGNIFYING_GLASS, t("Let the app look what it is"), d.unseen.len())).on_hover_text(t("This can make the computer slow for a while. Nothing starts without your yes.")).clicked() { self.out_look(d); }
+            let twice: Vec<String> = { let l: Vec<String> = d.rows.iter().flatten().map(|r| know::plain(r.name.trim())).collect(); l.iter().enumerate().filter(|(i, x)| !x.is_empty() && l[..*i].contains(x)).map(|(_, x)| x.clone()).collect() };
             if let Some(l) = &mut d.rows { egui::ScrollArea::vertical().id_salt("out-rows").max_height(220.0).auto_shrink([false, true]).show(ui, |ui| for (k, r) in l.iter_mut().enumerate() { ui.horizontal(|ui| {
                 let (i, n) = if r.sure { (ic::CHECK_CIRCLE, t("The name is known")) } else if r.guess { (ic::QUESTION, t("Probably, please check")) } else { (ic::MINUS_CIRCLE, t("No name yet: write one")) }; ui.label(RichText::new(i).size(17.0)).on_hover_text(n);
-                ui.add(egui::TextEdit::singleline(&mut r.name).hint_text(t("No name: without a folder for it")).desired_width(310.0).margin(egui::Margin::symmetric(8, 6)).char_limit(200).id_salt(("out-name", k))); ui.label(RichText::new(format!("{} {}", r.sets.len(), if r.sets.len() == 1 { t("photo") } else { t("photos") })).weak());
+                ui.add(egui::TextEdit::singleline(&mut r.name).hint_text(t("No name: without a folder for it")).desired_width(310.0).margin(egui::Margin::symmetric(8, 6)).char_limit(200).id_salt(("out-name", k))); ui.label(RichText::new(format!("{} {}", r.sets.len(), if r.sets.len() == 1 { t("photo") } else { t("photos") })).weak()); if twice.contains(&know::plain(r.name.trim())) { ui.label(RichText::new(format!("{}  {}", ic::FOLDER, t("same folder"))).weak()); }
             }); }); }
         }
+        if self.cfg.out_order.contains("{bird}") { ui.checkbox(&mut self.cfg.out_words, t("Write the names as keywords into the copies")); }
         if let (Some(p), Some(to), false) = (photos.first(), d.to.clone(), self.cfg.out_order.is_empty()) { if d.first.is_none() { d.first = Some(extra::dated(p)); } let i = sets.iter().position(|s| s.files.iter().any(|f| f.from == *p)).unwrap_or(0); let q = self.out_plan(d, &to, sets.len()).with(i, p, d.first.as_ref().unwrap(), &mut HashMap::new()); ui.add(egui::Label::new(RichText::new(format!("{}: {}", t("For example"), q.join(p.file_name().unwrap_or_default()).display())).small()).wrap()); }
     }
     /// What was chosen, for the work.
     pub fn out_plan(&self, d: &Out, to: &Path, n: usize) -> Plan {
-        let mut names = vec![None; n]; for r in d.rows.iter().flatten() { let l = if r.name.trim().is_empty() { None } else if r.name == r.label.name { Some(r.label.clone()) } else { Some(Label { name: r.name.trim().replace(['/', '\\'], &CUT.to_string()), ..Default::default() }) }; for i in &r.sets { if let Some(x) = names.get_mut(*i) { *x = l.clone(); } } }
+        // the same name two times is one folder, also when it was written by hand
+        let same = |x: &str| d.rows.iter().flatten().find(|r| !r.label.name.is_empty() && r.name == r.label.name && know::plain(r.name.trim()) == know::plain(x.trim())).map(|r| r.label.clone());
+        let mut names = vec![None; n]; for r in d.rows.iter().flatten() { let l = if r.name.trim().is_empty() { None } else if r.name == r.label.name { Some(r.label.clone()) } else if let Some(l) = same(&r.name) { Some(l) } else { Some(Label { name: r.name.trim().replace(['/', '\\'], &CUT.to_string()), ..Default::default() }) }; for i in &r.sets { if let Some(x) = names.get_mut(*i) { *x = l.clone(); } } }
         Plan { o: Import { to: Some(to.into()), order: self.cfg.out_order.clone(), trip: self.cfg.out_trip.clone(), ..Default::default() }, names }
     }
     /// Remembers the folder for the next time.

@@ -49,6 +49,7 @@ impl App {
             let n = self.chat.fresh.len(); if n > 0 && !on { let c = r.center_top() + vec2(0.0, 74.0); p.circle_filled(c, 10.5, egui::Color32::from_rgb(224, 165, 38)); p.text(c, egui::Align2::CENTER_CENTER, if n > 9 { "9+".into() } else { n.to_string() }, egui::FontId::new(12.5, egui::FontFamily::Name("bold".into())), egui::Color32::BLACK); }
             let tip = if on { t("Close the AI helper").to_string() } else if n > 0 { format!("{} · {}: {n}", t("Open the AI helper"), t("New bird news")) } else { t("Open the AI helper").to_string() }; e.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &tip)); if e.on_hover_text(format!("{tip} (F8)")).clicked() { self.toggle_chat(); }
             ui.add_space(8.0); if ui.add_sized(vec2(40.0, 40.0), egui::Button::new(RichText::new(ic::NEWSPAPER).size(20.0)).selected(on && self.chat.news)).on_hover_text(t("Bird news")).clicked() { if on && self.chat.news { self.chat.news = false; self.news_seen(); } else { self.chat.news = true; self.chat.setup = false; if !on { self.toggle_chat(); } if !self.cfg.ai.web { self.cfg.ai.web = true; } self.get_news(self.chat.paper.is_none()); } }
+            self.side_buttons(ui);
         });
     }
     fn news_line(ui: &mut egui::Ui, n: &News, fresh: bool) {
@@ -137,6 +138,7 @@ impl App {
             let photo = self.talks_to_photo(); let ask = who > 0 && !ok && state.is_some() && !self.cfg.ai.off; let low = if ask { 176.0 } else { 126.0 } + if self.mode == Mode::Develop { 36.0 } else { 0.0 };
             ScrollArea::vertical().id_salt("ai-talk").max_height((ui.available_height() - low).max(80.0)).auto_shrink([false, false]).stick_to_bottom(!(if photo { self.raw.ed.as_ref().is_none_or(|e| e.talk_empty()) } else { self.chat.lines.is_empty() })).show(ui, |ui| {
                 let empty = if photo { self.raw.ed.as_ref().is_none_or(|e| e.talk_empty()) } else { self.chat.lines.is_empty() }; if let Some(q) = self.ideas(ui, empty) { send = Some(q); } if photo { if let Some(e) = &mut self.raw.ed { e.talk_list(ui); } }
+                if empty { self.strong_note(ui); }
                 if empty { ui.add_space(6.0); if !photo { ui.label(t("Hello! Ask me how to use this program, or anything else.")); ui.add_space(8.0);
                     let mut l: Vec<&str> = vec![]; for k in if ok { &[2usize, 3][..] } else { &[0usize, 2, 3, 5, 9, 11][..] } { if let Some(h) = ai::help().get(*k) { l.push(h.ask()); } }
                     for q in l { if ui.add(egui::Button::new(q).wrap().min_size(vec2(ui.available_width(), 34.0))).clicked() { send = Some(q.to_string()); } ui.add_space(2.0); } }
@@ -189,6 +191,14 @@ impl App {
         }
         if mine { ui.add(egui::Label::new(RichText::new(format!("{} {}", t("Everything goes into this folder, nothing is installed in Windows:"), own::dir().display())).small().weak()).wrap()); }
         if let Some(id) = go { self.get_model(id); }
+    }
+    /// For strong functions a strong computer is needed, or an AI on the internet. One click leads to both.
+    fn strong_note(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(6.0); egui::CollapsingHeader::new(style::bold(format!("{}  {}", ic::LIGHTNING, t("Want a stronger AI?")))).id_salt("ai-strong").default_open(true).show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(t("A strong AI understands your wishes and your photos better. It needs a strong computer (a graphics card with 8 GB or more), or an AI on the internet with an account of your own.")).weak()).wrap()); ui.add_space(4.0);
+            if ui.add(egui::Button::new(format!("{}  {}", ic::GLOBE, t("Link an AI on the internet"))).min_size(vec2(ui.available_width(), 34.0))).on_hover_text(t("Google Gemini has a free plan; ChatGPT and Claude cost a little for each question. You paste your key once.")).clicked() { if self.cfg.ai.who == 0 { self.cfg.ai.who = 1; self.chat.key.clear(); } self.chat.setup = true; self.look_ai(false); }
+            if ui.add(egui::Button::new(format!("{}  {}", ic::CPU, t("What can this computer do?"))).min_size(vec2(ui.available_width(), 34.0))).clicked() { self.cfg.ai.who = 0; self.chat.more = true; self.chat.setup = true; self.look_ai(false); }
+        });
     }
     fn ai_setup(&mut self, ui: &mut egui::Ui) {
         ui.label(style::bold(t("Which AI should answer?"))); let old = self.cfg.ai.who.min(3); let mut who = old;

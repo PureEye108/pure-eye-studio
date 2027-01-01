@@ -179,6 +179,27 @@ pub fn properties(p: &Path) -> Result<(), String> {
 pub fn scan() -> Result<(), String> {
     if cfg!(windows) { run(&mut Command::new("wiaacmgr.exe")).or_else(|_| open("ms-windows-store://pdp/?productid=9WZDNCRFJ3PV".as_ref())) } else if cfg!(target_os = "macos") { run(Command::new("open").args(["-a", "Image Capture"])) } else { run(&mut Command::new("simple-scan")) }
 }
+/// Drives that can be taken out and that have something in them: place and name.
+pub fn removable() -> Vec<(PathBuf, String)> { #[cfg(windows)] { /* SAFETY: no pointer is kept; an empty reader must not ask */ #[link(name = "kernel32")] extern "system" { fn SetThreadErrorMode(m: u32, old: *mut u32) -> i32; } unsafe { SetThreadErrorMode(0x8001, std::ptr::null_mut()); } } drives().into_iter().filter(|d| (cfg!(windows) || ["/media", "/run/media", "/Volumes"].iter().any(|m| d.starts_with(m)) && !d.is_symlink()) && loose(d) && std::fs::read_dir(d).is_ok()).map(|d| { let n = drive_name(&d).unwrap_or_else(|| d.display().to_string()); (d, n) }).collect() }
+/// Writes everything to the card and lets go of it, so that it can be taken out. Nothing is forced: when another program uses the card, it is an error.
+#[cfg(windows)]
+pub fn eject(p: &Path) -> Result<(), String> {
+    use std::ffi::c_void;
+    #[link(name = "kernel32")] extern "system" { fn CreateFileW(n: *const u16, a: u32, s: u32, x: *const c_void, c: u32, f: u32, t: *mut c_void) -> *mut c_void; fn DeviceIoControl(h: *mut c_void, c: u32, i: *const c_void, n: u32, o: *mut c_void, m: u32, r: *mut u32, v: *mut c_void) -> i32; fn FlushFileBuffers(h: *mut c_void) -> i32; fn CloseHandle(h: *mut c_void) -> i32; }
+    let c = p.to_string_lossy().chars().next().filter(|c| c.is_ascii_alphabetic()).ok_or("no drive")?; if !loose(p) { return Err("not a drive that can be taken out".into()); } let n: Vec<u16> = format!("\\\\.\\{c}:").encode_utf16().chain([0]).collect();
+    // SAFETY: the name ends with zero, the handle is checked and closed on every way out, no buffer is passed except one byte for "may be taken out".
+    unsafe {
+        let h = CreateFileW(n.as_ptr(), 0xC000_0000, 3, std::ptr::null(), 3, 0, std::ptr::null_mut()); if h as isize == -1 { return Err(std::io::Error::last_os_error().to_string()); }
+        let ask = |code: u32, i: *const c_void, n: u32| { let mut r = 0u32; if DeviceIoControl(h, code, i, n, std::ptr::null_mut(), 0, &mut r, std::ptr::null_mut()) == 0 { Err(std::io::Error::last_os_error().to_string()) } else { Ok(()) } };
+        FlushFileBuffers(h); let mut r = Err(String::new()); for _ in 0..12 { r = ask(0x0009_0018, std::ptr::null(), 0); if r.is_ok() { break; } std::thread::sleep(std::time::Duration::from_millis(350)); }
+        // locked: nobody uses it. Then the file system lets go, and the card comes out or may be pulled
+        let r = r.and_then(|_| ask(0x0009_0020, std::ptr::null(), 0)).map(|_| { let no = 0u8; let _ = ask(0x002D_4804, &no as *const u8 as *const c_void, 1); let _ = ask(0x002D_4808, std::ptr::null(), 0); }); CloseHandle(h); r
+    }
+}
+#[cfg(not(windows))]
+pub fn eject(p: &Path) -> Result<(), String> {
+    let o = if cfg!(target_os = "macos") { Command::new("diskutil").arg("eject").arg(p).output() } else { Command::new("gio").args(["mount", "-e"]).arg(p).output().or_else(|_| Command::new("umount").arg(p).output()) }.map_err(|e| e.to_string())?; if o.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&o.stderr).trim().to_string()) }
+}
 /// Folders that cameras make on a card.
 pub const CARD: [&str; 8] = ["DCIM", "PRIVATE", "CLIP", "XDROOT", "NCFL", "AVCHD", "MISC", "VIDEO"];
 fn is_card(d: &Path) -> bool { ["DCIM", "XDROOT", "NCFL"].iter().any(|n| d.join(n).is_dir()) || d.join("PRIVATE").join("M4ROOT").is_dir() }

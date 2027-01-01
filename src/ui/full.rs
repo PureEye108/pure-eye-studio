@@ -6,11 +6,11 @@ use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering::Relaxed}, Arc}, t
 
 pub struct State {
     pub entered: Instant, pub dir: isize, pub keep_zoom: bool, pub zoom_by: f32, /// a wish of the keys: 1.0 all pixels (A), 0.5 half of them (H), 0.0 nothing
-    pub toggle_zoom: f32, pub flash: Option<(Instant, Option<i8>, Option<u8>)>,
+    pub toggle_zoom: f32, pub down: Option<Instant>, pub flash: Option<(Instant, Option<i8>, Option<u8>)>,
     pub next_at: Option<Instant>, pub pause: bool, pub fading: Option<(PathBuf, Instant, usize)>, last: Option<PathBuf>, fx: usize, seed: u64,
     fly: [f32; 4], hold: Option<Cam>, lens: Option<Pos2>, wheel: f32, moved: Instant, music: Option<Arc<AtomicBool>>,
 }
-impl Default for State { fn default() -> Self { let n = Instant::now(); State { entered: n, dir: 1, keep_zoom: false, zoom_by: 1.0, toggle_zoom: 0.0, flash: None, next_at: None, pause: false, fading: None, last: None, fx: 0, seed: 1, fly: [0.0; 4], hold: None, lens: None, wheel: 0.0, moved: n, music: None } } }
+impl Default for State { fn default() -> Self { let n = Instant::now(); State { entered: n, dir: 1, keep_zoom: false, zoom_by: 1.0, toggle_zoom: 0.0, down: None, flash: None, next_at: None, pause: false, fading: None, last: None, fx: 0, seed: 1, fly: [0.0; 4], hold: None, lens: None, wheel: 0.0, moved: n, music: None } } }
 impl State {
     fn rnd(&mut self) -> usize { self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (self.seed >> 33) as usize }
     pub fn start_slides(&mut self, files: Vec<PathBuf>) {
@@ -74,8 +74,8 @@ impl App {
     pub fn full_view(&mut self, ctx: &egui::Context) {
         let slides = self.mode == Mode::Slides;
         let back = if slides || !self.cfg.windowed { Color32::BLACK } else { ctx.style().visuals.extreme_bg_color };
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(back)).show(ctx, |ui| {
-            let v = ui.max_rect();
+        let mut edge = ctx.screen_rect().right(); egui::CentralPanel::default().frame(egui::Frame::new().fill(back)).show(ctx, |ui| {
+            let v = ui.max_rect(); edge = v.right();
             let Some(p) = self.current() else { ui.painter().text(v.center(), Align2::CENTER_CENTER, t("No pictures in this folder."), FontId::proportional(18.0), Color32::GRAY); return };
             let a = ui.interact(v, ui.id().with("full"), Sense::hover().union(if slides { Sense::click() } else { Sense::hover() }));
             if slides { self.slide(ui, v, p.clone()); }
@@ -84,15 +84,15 @@ impl App {
             if ui.input(|i| i.pointer.delta() != Vec2::ZERO) { self.full.moved = Instant::now(); }
             if (a.hovered() || a.contains_pointer()) && self.full.moved.elapsed().as_millis() > 1500 && !ui.input(|i| i.pointer.any_down()) { ui.ctx().set_cursor_icon(egui::CursorIcon::None); } else { ui.ctx().request_repaint_after(Duration::from_millis(1550)); }
         });
-        if !slides { self.corner(ctx); } self.flys(ctx, slides);
+        if !slides { self.corner(ctx, edge); } self.flys(ctx, slides);
         self.flash(ctx);
     }
     /// Three buttons with words in the corner, seen while the mouse moves: half size, all pixels, and the information.
-    fn corner(&mut self, ctx: &egui::Context) {
+    fn corner(&mut self, ctx: &egui::Context, edge: f32) {
         let s = ctx.screen_rect(); let id = egui::Id::new("corner"); let over = ctx.input(|i| i.pointer.hover_pos()).is_some_and(|q| ctx.data(|d| d.get_temp::<Rect>(id)).is_some_and(|r| r.expand(6.0).contains(q)));
         if self.dlg.is_some() || self.at_video() || self.current().is_none() || self.full.fly[2] > 0.0 || self.full.fly[0] > 0.0 || self.full.entered.elapsed().as_millis() < 700 || !over && self.full.moved.elapsed().as_millis() > 2500 { ctx.data_mut(|d| d.remove::<Rect>(id)); return; }
         let zoom = self.cam.zoom; let info = self.cfg.facts; let on = |x: bool, s: String| if x { format!("{} {s}", ic::CHECK) } else { s };
-        let a = egui::Area::new(id).anchor(Align2::RIGHT_TOP, vec2(-16.0, 14.0)).order(egui::Order::Middle).constrain_to(s).show(ctx, |ui| egui::Frame::new().fill(Color32::from_black_alpha(165)).corner_radius(9).inner_margin(5).show(ui, |ui| ui.horizontal(|ui| {
+        let a = egui::Area::new(id).anchor(Align2::RIGHT_TOP, vec2(edge - s.right() - 16.0, 14.0)).order(egui::Order::Middle).constrain_to(s).show(ctx, |ui| egui::Frame::new().fill(Color32::from_black_alpha(165)).corner_radius(9).inner_margin(5).show(ui, |ui| ui.horizontal(|ui| {
             let mut b = |x: bool, s: &str, h: &str| ui.add(egui::Button::new(RichText::new(on(x, s.into())).size(14.5).color(Color32::WHITE)).fill(if x { Color32::from_white_alpha(60) } else { Color32::from_white_alpha(22) }).min_size(vec2(0.0, 30.0))).on_hover_text(h).clicked();
             if b(zoom.is_some_and(|z| (z - 0.5).abs() < 0.005), "50% (H)", t("Half size, 50% (H)")) { self.full.toggle_zoom = 0.5; } if b(zoom.is_some_and(|z| (z - 1.0).abs() < 0.005), "100% (A)", t("All pixels or whole picture (A)")) { self.full.toggle_zoom = 1.0; } if b(info, &format!("{} (I)", t("Info")), t("Information on the picture (I)")) { self.cfg.facts = !info; }
         })));
@@ -107,6 +107,8 @@ impl App {
         let l = self.views.draw(ui, ui.painter(), v, p, dev, &mut cam, grow, true, th, Color32::WHITE); self.cam = cam;
         if let Some(l) = &l { if self.cam.zoom.is_some() { self.overview(ui, v, l); } self.draw_sharpness(ui, v, p, l, !inside); self.magnifier(ui, v, p, l); }
         self.hud(ui, v, p, l.as_ref());
+        // one short click: all pixels at this place, and back. Holding the button and pulling are something else
+        if ui.input(|i| i.pointer.primary_pressed()) { self.full.down = Some(Instant::now()); } if a.clicked() && self.cfg.click_zoom > 0.0 && self.full.down.is_some_and(|x| x.elapsed().as_millis() < 300) { if self.cam.zoom.is_some() { self.cam = Cam::default(); } else if let (Some(s), Some(q)) = (self.views.get(p, dev).and_then(|e| e.size()), a.interact_pointer_pos()) { self.cam.zoom_at(v, s, ui.ctx().pixels_per_point(), grow, q, self.cfg.click_zoom); } ui.ctx().request_repaint(); }
         // wheel: next and previous picture
         let (s, ctrl) = ui.input(|i| (i.raw_scroll_delta.y, i.modifiers.command));
         if a.hovered() && s != 0.0 && !self.cfg.wheel_zoom { if ctrl { self.full.zoom_by = (s / 200.0).exp(); ui.ctx().request_repaint(); } else { self.wheel_step(s); } }
@@ -236,7 +238,7 @@ impl App {
     /// Information about the current picture.
     fn facts(&mut self, ui: &mut egui::Ui) {
         let Some(f) = self.at(self.cur).cloned() else { return }; let i = f.info.clone().unwrap_or_default();
-        if let Some((i, s, _)) = self.told_line(&f.path) { ui.label(style::bold(format!("{i}  {s}")).size(18.0)); self.two_names(ui, &f.path); } ui.label(style::bold(&f.name).size(16.0)); ui.label(RichText::new(f.path.parent().map(|p| p.display().to_string()).unwrap_or_default()).small().weak()); ui.add_space(6.0);
+        if let Some((i, s, _)) = self.told_line(&f.path) { ui.label(style::bold(format!("{i}  {s}")).size(18.0)); self.two_names(ui, &f.path); if let Some(r) = self.groups.told.get(&f.path).filter(|r| r.v != crate::know::Verdict::Unknown && !matches!(r.v, crate::know::Verdict::Kind(_))) { if let Some(n) = crate::know::names().map(|b| b.birds().name(r.id)) { ui.horizontal(|ui| { super::names::status_chip(ui, &n.sci); super::names::name_tools(ui, &n); }); } } } ui.label(style::bold(&f.name).size(16.0)); ui.label(RichText::new(f.path.parent().map(|p| p.display().to_string()).unwrap_or_default()).small().weak()); ui.add_space(6.0);
         if let Some(s) = style::stars(ui, i.rating, 24.0) { self.rate(Some(s), None); }
         ui.horizontal(|ui| for l in 0..=5u8 { let (r, a) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click()); let q = r.shrink(3.0); if l == 0 { ui.painter().text(q.center(), Align2::CENTER_CENTER, ic::X, FontId::proportional(14.0), style::soft(ui)); } else { style::label_dot(ui.painter(), q, l); } if i.label == l && l > 0 { ui.painter().rect_stroke(r, 7.0, Stroke::new(2.0_f32, ui.visuals().text_color()), StrokeKind::Inside); } if a.clicked() { self.rate(None, Some(l)); } a.on_hover_text(style::label_name(l)); });
         ui.add_space(8.0);
@@ -244,14 +246,14 @@ impl App {
         ui.add_space(8.0);
         egui::Grid::new("facts").num_columns(2).spacing([16.0, 7.0]).show(ui, |ui| {
             let mut row = |a: &str, b: String| if !b.is_empty() { ui.label(RichText::new(a).weak()); ui.add(egui::Label::new(b).wrap()); ui.end_row(); };
-            row(if i.taken != 0 { t("Date taken") } else { t("File date") }, meta::date_text(f.when())); row(t("Size"), if i.w > 0 { format!("{} × {}  ({:.1} MP)", i.w, i.h, (i.w * i.h) as f32 / 1e6) } else { String::new() }); row(t("File size"), style::bytes(f.size)); row(t("Camera"), [i.make.clone(), i.model.clone()].join(" ").trim().into()); row(t("Lens"), i.lens.clone()); row(t("Shutter"), meta::shutter_text(i.shutter)); row(t("Aperture"), if i.aperture > 0.0 { format!("f/{}", (i.aperture * 10.0).round() / 10.0) } else { String::new() }); row("ISO", if i.iso > 0 { i.iso.to_string() } else { String::new() }); row(t("Focal length"), if i.focal > 0.0 { format!("{:.0} mm", i.focal) } else { String::new() });
+            row(if i.taken != 0 { t("Date taken") } else { t("File date") }, meta::date_text(f.when())); row(t("Size"), if i.w > 0 { format!("{} × {}  ({:.1} MP)", i.w, i.h, (i.w * i.h) as f32 / 1e6) } else { String::new() }); row(t("File size"), style::bytes(f.size)); if crate::extra::was_copied(&f.path, f.size, f.date) { row(t("Copied"), format!("{} {}", ic::CHECKS, t("yes, from the card"))); } row(t("Camera"), [i.make.clone(), i.model.clone()].join(" ").trim().into()); row(t("Lens"), i.lens.clone()); row(t("Shutter"), meta::shutter_text(i.shutter)); row(t("Aperture"), if i.aperture > 0.0 { format!("f/{}", (i.aperture * 10.0).round() / 10.0) } else { String::new() }); row("ISO", if i.iso > 0 { i.iso.to_string() } else { String::new() }); row(t("Focal length"), if i.focal > 0.0 { format!("{:.0} mm", i.focal) } else { String::new() });
         });
         ui.add_space(4.0);
         let r = if self.sharp_mode > 0 { self.sharpness(&f.path) } else { self.sharp.get(&f.path).map(|r| r.clone().unwrap_or_default()) };
         if let Some(r) = r { ui.add(egui::Label::new(Self::sharp_text(&r)).wrap()); }
         if style::icon_sized(ui, ic::CROSSHAIR, t("Focus check: is it sharp, and where? (O)"), self.sharp_mode > 0, 34.0).clicked() { self.next_sharp_mode(); }
         if let Some((a, b)) = i.gps { if ui.button(format!("{} {a:.5}, {b:.5}", ic::MAP_PIN)).on_hover_text(t("Show on a map in the web browser")).clicked() { let _ = crate::sys::open(format!("https://www.openstreetmap.org/?mlat={a:.6}&mlon={b:.6}#map=15/{a:.6}/{b:.6}").as_ref()); } }
-        ui.add_space(4.0); ui.horizontal_wrapped(|ui| { for w in &i.words { ui.label(RichText::new(format!("#{w}")).color(ui.visuals().hyperlink_color)); } if ui.button(format!("{} {}", ic::HASH, t("Keywords"))).on_hover_text("G").clicked() { self.edit_words(); } });
+        ui.add_space(4.0); ui.horizontal_wrapped(|ui| { for w in &i.words { ui.label(RichText::new(format!("#{w}")).color(ui.visuals().hyperlink_color)); } if ui.button(format!("{} {}", ic::HASH, t("Keywords"))).on_hover_text("G").clicked() { self.edit_words(); } if !i.words.is_empty() && ui.button(ic::COPY).on_hover_text(t("Copy all")).clicked() { ui.ctx().copy_text(i.words.join(", ")); self.say(t("Keywords copied")); } });
         if ui.button(format!("{} {}", ic::INFO, t("All information"))).clicked() { self.dlg = Some(Dialog::info(f.path)); }
     }
     fn bar(&mut self, ui: &mut egui::Ui, slides: bool) {

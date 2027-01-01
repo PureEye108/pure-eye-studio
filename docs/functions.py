@@ -87,6 +87,7 @@ rows=[('Choose photos (step 2)',[
 ('Lightroom presets: read and write',Y,'?',P,'?',Y,'Similar, not the same'),
 ('Plug-in for Lightroom Classic',Y,N,N,'?',N,'')]),
 ('View',[
+('One click on the photo: 100%, or what you choose','?','?','?','?',Y,''),
 ('Before and after: split, side by side, hold',P,Y,P,'?',Y,''),
 ('Histogram, waveform, parade, colour circle',P,Y,Y,'?',Y,''),
 ('Marks for too bright and too dark',Y,Y,Y,'?',Y,'Stripes in two directions, so also without seeing the colours'),
@@ -99,6 +100,9 @@ rows=[('Choose photos (step 2)',[
 ('Special',[
 ('Panorama, HDR and focus stacking',N,Y,P,'?',N,''),
 ('Background blur by depth',N,Y,N,'?',Y,'The branch at the bird stays sharp'),
+('Cloud: pCloud, Google Drive, OneDrive, Dropbox, iCloud, MEGA, Box ...','?','?','?','?',Y,'Needs the free program of the cloud'),
+('Memory card: scan first, mark what was copied, take out safely','?','?','?','?',Y,''),
+('Status of birds and animals (Red List), link to eBird','?','?','?','?',Y,'Status from Wikidata'),
 ('Photo map, also offline',N,P,Y,'?',Y,'Step 5'),
 ('Play videos, also RAW videos',N,'?',N,'?',Y,'Watch only, no cutting'),
 ('Sync between phone and computer',N,N,N,Y,N,''),

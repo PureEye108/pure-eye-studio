@@ -119,7 +119,7 @@ impl App {
         if i == self.cur && st == 3 { p.rect_stroke(r.shrink(0.5), 2.0, Stroke::new(1.5_f32, v.hyperlink_color), StrokeKind::Inside); }
         // one line of text that is cut if it is too long
         let line = |s: String, at: egui::Pos2, w: f32, z: f32, c: Color32| { if w < 8.0 { return; } let mut j = egui::text::LayoutJob::simple_singleline(s, FontId::proportional(z), c); j.wrap = egui::text::TextWrapping::truncate_at_width(w); let g = p.layout_job(j); p.galley(pos2(at.x, at.y - g.size().y / 2.0), g, c); };
-        let info = f.info.clone().unwrap_or_default(); let px = if info.w > 0 { format!("{} × {}", info.w, info.h) } else { String::new() }; let kind = f.ext.to_uppercase(); let (text, weak) = (v.text_color(), style::soft(ui));
+        let info = f.info.clone().unwrap_or_default(); let px = if info.w > 0 { format!("{} × {}", info.w, info.h) } else { String::new() }; let kind = if crate::extra::was_copied(&f.path, f.size, f.date) { format!("{} {}", ic::CHECKS, f.ext.to_uppercase()) } else { f.ext.to_uppercase() }; let (text, weak) = (v.text_color(), style::soft(ui));
         let told = self.cfg.show_told.then(|| self.told_line(&f.path)).flatten().map(|(i, s, sure)| (format!("{i} {s}"), sure));
         // an automatic name and its English name do not fit in one line of a tile: the English one goes before the file name
         let (told, english) = match told { Some((s, sure)) if st == 0 && self.cfg.names && s.contains("* (") => { let (a, b) = s.split_once("* (").unwrap(); (Some((format!("{a}*"), sure)), format!("{}  ·  ", b.trim_end_matches(')'))) } x => (x, String::new()) };
@@ -208,6 +208,7 @@ impl App {
         if item(ui, ic::FOLDER_OPEN, t("Open"), "") { self.go(q.clone()); }
         if item(ui, ic::BOOKMARK_SIMPLE, if has { t("Remove this folder from the favorites") } else { t("Add this folder to the favorites") }, "") { if has { self.cfg.favs.retain(|x| *x != q); } else { self.cfg.favs.push(q.clone()); } }
         if item(ui, ic::HOUSE, t("Start with this folder"), "") { self.cfg.start = Some(q.clone()); self.say(format!("{}: {}", t("Start with this folder"), q.display())); }
+        if self.cards_in.iter().any(|c| c.0 == q) && item(ui, ic::EJECT, t("Take the card out safely"), "") { self.eject(q.clone()); }
         ui.separator();
         if item(ui, ic::FOLDER_PLUS, t("New folder"), "") { self.dlg = Some(Dialog::Name(q.clone(), t("New folder").into(), false)); }
         if self.can_paste() && item(ui, ic::CLIPBOARD, t("Paste"), "Ctrl+V") { self.paste_into(q.clone()); }

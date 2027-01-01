@@ -86,7 +86,7 @@ pub fn copy(sets: &[Set], kinds: [bool; KINDS], d: &Path, subs: &[PathBuf], pr: 
         let l: Vec<&Piece> = s.files.iter().filter(|f| kinds[f.kind]).collect(); let n = (1..500).find(|n| l.iter().all(|x| { let t = target(d, x, &s.base, *n); !t.exists() || alike(&x.from, &t) })).unwrap_or(500);
         for x in l {
             if pr.stop.load(SeqCst) { return out; } let to = target(d, x, &s.base, n); *pr.note.lock().unwrap() = to.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            let (fate, why) = if to.exists() { (Fate::There, String::new()) } else { match extra::copy_file(&x.from, &to) { Ok(()) => (Fate::Copied, String::new()), Err(e) => (Fate::Failed, e) } };
+            let (fate, why) = if to.exists() { extra::mark_copied(&x.from); (Fate::There, String::new()) } else { match extra::copy_file(&x.from, &to) { Ok(()) => (Fate::Copied, String::new()), Err(e) => (Fate::Failed, e) } };
             out.push(Done { from: x.from.clone(), to, kind: x.kind, fate, why }); pr.done.fetch_add(1, SeqCst);
         }
     }

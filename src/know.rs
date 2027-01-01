@@ -245,6 +245,11 @@ impl Names {
         Ok((Seen { bird, faint, animal: false, at, best, full: zoo, level, print }, if tiny.is_empty() { small(&pic, at, 1.3, 320) } else { tiny }))
     }
 }
+/// How endangered an animal is (Red List of the IUCN, as Wikidata has it): the letters, like "VU". Nothing when it is not known.
+pub fn status(sci: &str) -> Option<&'static str> {
+    static S: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    S.get_or_init(|| { let mut s = String::new(); let _ = std::io::Read::read_to_string(&mut flate2::read::GzDecoder::new(&include_bytes!("../assets/status.gz")[..]), &mut s); let s: &'static str = String::leak(s); let mut m = HashMap::new(); for l in s.lines() { let mut p = l.split(';'); let Some(k) = p.next() else { continue }; for n in p { m.insert(n, k); } } m }).get(sci).copied()
+}
 /// Small letters without accents, so that "hong" finds "Hồng".
 pub fn plain(s: &str) -> String {
     s.to_lowercase().chars().map(|c| match c { 'à'..='å' | 'ā' | 'ă' | 'ạ'..='ặ' => 'a', 'è'..='ë' | 'ẹ'..='ệ' => 'e', 'ì'..='ï' | 'ĩ' | 'ỉ'..='ị' => 'i', 'ò'..='ö' | 'ơ' | 'ọ'..='ợ' => 'o', 'ù'..='ü' | 'ũ' | 'ư' | 'ụ'..='ự' => 'u', 'ý' | 'ỳ'..='ỹ' => 'y', 'đ' => 'd', 'ñ' => 'n', 'ç' => 'c', '-' | '\'' | '’' => ' ', c => c }).collect()

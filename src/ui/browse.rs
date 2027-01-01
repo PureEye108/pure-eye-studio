@@ -104,6 +104,7 @@ impl App {
         ui.add_enabled_ui(one, |ui| {
             if !crate::store::VIEWER { if item(ui, ic::SLIDERS_HORIZONTAL, t("Develop RAW"), "E") { self.start_raw(); } if item(ui, ic::STACK, t("Detail editing"), "F4") { self.start_retouch(); } } if item(ui, ic::PENCIL_SIMPLE, t("Write, draw, frame"), "Shift+E") { self.start_edit(); }
             if item(ui, ic::HASH, t("Keywords"), "G") { self.edit_words(); } if !self.simple() && item(ui, ic::BIRD, t("Name of the bird or animal"), "N") { self.ask_bird(false); }
+            if !self.simple() && item(ui, ic::CLOUD_ARROW_UP, t("Upload to the cloud"), "") { self.start_cloud(); }
             if item(ui, ic::FLOPPY_DISK, t("Save as another format"), "") { self.dlg = Some(Dialog::convert(self.targets())); }
             ui.menu_button(format!("{}   {}", ic::ARROW_SQUARE_OUT, t("Open with")), |ui| { for (i, p) in self.programs().into_iter().enumerate() { if item(ui, ic::ARROW_SQUARE_OUT, &sys::program_name(&p), if i == 0 { "Ctrl+E" } else { "" }) { self.open_in(&p); } } if item(ui, ic::PLUS, t("Add a program"), "") { self.add_program(); } });
             if item(ui, ic::FOLDER_SIMPLE, t("Show in the file manager"), "W") { self.reveal(); }
@@ -287,7 +288,7 @@ impl App {
                 let mut v = vec![f.name.clone()]; if i.w > 0 { v.push(format!("{} × {}", i.w, i.h)); } v.push(style::bytes(f.size)); v.push(meta::date_text(f.when())); let l = style::shot_line(&i); if !l.is_empty() { v.push(l); } if let Some(s) = self.place_line(&f.path) { v.push(format!("{} {s}", ic::MAP_PIN)); } if !i.words.is_empty() { v.push(i.words.iter().map(|w| format!("#{w}")).collect::<Vec<_>>().join(" ")); }
                 ui.add(egui::Label::new(v.join("   |   ")).truncate());
             }
-            if !self.groups.on { self.name_line(ui, false); }
+            if !self.groups.on { self.name_line(ui, false); self.scan_line(ui); }
             let n = self.unmeasured(); if n > 0 { ui.separator(); ui.spinner(); ui.label(format!("{} {} / {}", t("Checking the focus"), self.files.len() - n, self.files.len())); }
             if let Some(x) = self.film.as_ref().and_then(|f| f.making()) { ui.separator(); if ui.add(egui::Button::new(format!("{}  {} {:.0} %", ic::FILM_STRIP, t("Making the film:"), x * 100.0)).fill(style::accent(ui).gamma_multiply(0.5))).clicked() { self.make_film(vec![]); } }
             if self.loading { ui.spinner(); }
@@ -300,6 +301,7 @@ impl App {
             ui.style_mut().spacing.item_spacing.y = 1.0; ui.add_space(6.0);
             if !self.cfg.favs.is_empty() { ui.label(style::bold(t("Favorites")).small()); for f in self.cfg.favs.clone() { self.folder_row(ui, &f, None, 0, ic::STAR); } ui.add_space(8.0); }
 
+            if let Some(l) = self.clouds.clone().filter(|l| !l.is_empty() && !self.simple()) { ui.label(style::bold(t("Cloud")).small()); for c in l { self.folder_row(ui, &c.dir, Some(c.name), 0, ic::CLOUD); } ui.add_space(8.0); }
             ui.label(style::bold(t("Folders")).small());
             for (n, p) in self.places.clone() { let drive = sys::is_drive(&p); let i = if drive { ic::HARD_DRIVE } else { match n.as_str() { "Pictures" => ic::IMAGES, "Desktop" => ic::DESKTOP, "Downloads" => ic::DOWNLOAD_SIMPLE, _ => ic::HOUSE } }; let n = match n.as_str() { "Pictures" => t("Pictures").to_string(), "Desktop" => t("Desktop").to_string(), "Downloads" => t("Downloads").to_string(), _ => n }; let show_children = drive || !self.dir.as_ref().is_some_and(|d| self.places.iter().any(|q| sys::is_drive(&q.1) && d.starts_with(&q.1))) || !self.open.contains(&p); self.folder_row(ui, &p, Some(n), 0, i); if !show_children { continue; } }
         });

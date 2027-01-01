@@ -34,8 +34,18 @@ fn print_of(pic: &decode::Pic, s: Option<subject::Subject>) -> Option<Print> { l
 /// What can be taken back: name, photos, keywords, when.
 pub struct Undo { id: u32, v: Vec<PathBuf>, words: Vec<String>, at: Instant }
 impl App {
+    /// Asks first: looking at a whole folder is work for the computer.
+    pub fn follow_question(&mut self, ctx: &egui::Context) {
+        let Some((v, id, write, dir)) = self.follow_ask.clone() else { return }; if dir != self.dir || v.iter().all(|p| self.file(p).is_none()) { self.follow_ask = None; return; } if self.dlg.is_some() { return; }
+        let name = know::names().map(|b| super::groups::names(&b.name(id, &self.country())).0).unwrap_or_default(); let n = self.files.len(); let (mut yes, mut no) = (false, false);
+        egui::Area::new(egui::Id::new("follow-ask")).anchor(Align2::CENTER_TOP, [0.0, 96.0]).order(egui::Order::Foreground).show(ctx, |ui| egui::Frame::popup(ui.style()).inner_margin(16).show(ui, |ui| { ui.set_max_width(460.0);
+            ui.label(style::bold(t("Look for similar photos in this folder?")).size(16.5)); ui.add(egui::Label::new(RichText::new(format!("{} “{name}”. {n} {}. {}", t("They get the same name:"), t("photos"), t("This can take some minutes and make the computer slower."))).weak()).wrap()); ui.add_space(6.0);
+            ui.horizontal(|ui| { if style::primary(ui, t("Yes, look")).clicked() { yes = true; } if ui.add(egui::Button::new(t("No")).min_size(egui::vec2(80.0, 36.0))).clicked() { no = true; } if ui.add(egui::Button::new(t("No, do not ask again")).min_size(egui::vec2(0.0, 36.0))).clicked() { no = true; self.cfg.follow = false; self.no_more(); } }); }));
+        if yes { self.follow_ask = None; if self.busy.is_some() { self.say(t("Please wait until the other work is done.")); return; } self.follow_now(&v, id, write); } else if no { self.follow_ask = None; }
+    }
+    pub fn follow(&mut self, v: &[PathBuf], id: u32, write: bool) { if self.cfg.follow && id != NO_BIRD && crate::brain::file("likeness.onnx").is_some() && !self.simple() && self.files.len() > v.len() { self.follow_ask = Some((v.to_vec(), id, write, self.dir.clone())); } }
     /// The photos of the folder that look like `v` get the name of `v`.
-    pub fn follow(&mut self, v: &[PathBuf], id: u32, write: bool) {
+    fn follow_now(&mut self, v: &[PathBuf], id: u32, write: bool) {
         if !self.cfg.follow || id == NO_BIRD || crate::brain::file("likeness.onnx").is_none() || self.simple() { return; } if self.busy.is_some() { return; }
         let own = &self.groups.my_birds; let list: Vec<(PathBuf, i64, Option<u32>, bool, String)> = self.files.iter().filter(|f| !crate::video::is_video(&f.path)).map(|f| { let n = if v.contains(&f.path) { Some(id) } else { own.get(&f.path).copied() }; let sure = self.groups.told.get(&f.path).is_some_and(|r| !r.mine && r.v == know::Verdict::Sure); (f.path.clone(), f.when(), n.filter(|n| *n != NO_BIRD), n == Some(NO_BIRD) || sure, f.key()) }).collect(); if list.iter().all(|x| x.2.is_some() || x.3) { return; }
         let st = self.work.store.clone(); self.long(t("Finding similar photos"), move |pr| { use std::sync::atomic::Ordering::SeqCst; pr.all.store(list.len(), SeqCst); let mut l = vec![]; for (p, time, name, fixed, k) in list { if pr.stop.load(SeqCst) { return None; } let k = format!("print1|{k}"); let print = if fixed { None } else { st.thumb(&k).and_then(|b| serde_json::from_slice(&b).ok()).or_else(|| { let r = std::panic::catch_unwind(|| print(&p)).ok().flatten()?; if let Ok(j) = serde_json::to_vec(&r) { st.put_thumb(&k, &j); } Some(r) }) }; pr.done.fetch_add(1, SeqCst); l.push(Shot { p, time, print, name, fixed }); } Some(followers(&l, id)) }, move |a, r| {
