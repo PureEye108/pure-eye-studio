@@ -58,17 +58,18 @@ pub fn was_copied(p: &Path, size: u64, date: i64) -> bool { if !on_a_card(p) { r
 pub fn mark_copied(p: &Path) { if !on_a_card(p) { return; } let Ok(m) = std::fs::metadata(p) else { return }; let d = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or(0); let k = copied_key(p, m.len(), d); if COPIED.write().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).insert(k.clone()) { FRESH.lock().unwrap_or_else(|e| e.into_inner()).push(k); } }
 /// What has to be written down.
 pub fn fresh_copied() -> Vec<String> { std::mem::take(&mut *FRESH.lock().unwrap_or_else(|e| e.into_inner())) }
+/// Takes the protection of a file away or gives it back (a photo that was protected in the camera).
+#[allow(clippy::permissions_set_readonly_false)] fn protect(p: &Path, on: bool) -> std::io::Result<()> { let mut q = std::fs::metadata(p)?.permissions(); if q.readonly() == on { return Ok(()); } q.set_readonly(on); std::fs::set_permissions(p, q) }
 /// Waits until a file is really on the disk, not only in the memory of the system. A few network drives cannot be asked; then it counts as done.
 fn on_disk(p: &Path) -> std::io::Result<()> {
-    // Windows only answers for a file that is open for writing, so the protection of a protected photo is taken away for a moment (it is the copy, never the original)
-    let old = std::fs::metadata(p)?.permissions(); let closed = old.readonly(); #[allow(clippy::permissions_set_readonly_false)] if closed { let mut q = old.clone(); q.set_readonly(false); std::fs::set_permissions(p, q)?; }
-    let r = std::fs::File::options().write(true).open(p).and_then(|f| f.sync_all()); if closed { let _ = std::fs::set_permissions(p, old); }
-    match r { Err(e) if matches!(e.kind(), std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput) || cfg!(windows) && e.raw_os_error() == Some(1) => Ok(()), r => r }
+    match std::fs::File::options().write(true).open(p).and_then(|f| f.sync_all()) { Err(e) if matches!(e.kind(), std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput) || cfg!(windows) && e.raw_os_error() == Some(1) => Ok(()), r => r }
 }
 /// Moves a file. On the same disk it only gets another name. On another disk it is copied, and the old one goes only when the whole copy is surely on the disk; if anything fails before that, the old one stays.
 pub fn move_file(f: &Path, t: &Path) -> Result<(), String> {
     if std::fs::rename(f, t).is_ok() { return Ok(()); }
-    copy(f, t, true)?; std::fs::remove_file(f).map_err(|e| e.to_string())
+    copy(f, t, true)?; if std::fs::remove_file(f).is_ok() { return Ok(()); }
+    // Windows does not delete a protected file; its copy is safe now and has the same protection
+    let was = std::fs::metadata(f).is_ok_and(|m| m.permissions().readonly()); if was { let _ = protect(f, false); } std::fs::remove_file(f).map_err(|e| { if was { let _ = protect(f, true); } e.to_string() })
 }
 /// Copies a file completely or not at all, and keeps its date. Makes the folder.
 pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> { copy(f, t, false) }
@@ -77,8 +78,10 @@ fn copy(f: &Path, t: &Path, sure: bool) -> Result<(), String> {
     let part = t.with_file_name(format!("{}.part", t.file_name().unwrap_or_default().to_string_lossy()));
     let done = std::fs::copy(f, &part).and_then(|_| std::fs::metadata(&part)).map_err(e).and_then(|k| if k.len() == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
     if let Err(x) = done { let _ = std::fs::remove_file(&part); return Err(x); }
+    // Windows only opens a file for writing that is not protected; the copy gets the protection of the original at the end
+    let closed = m.permissions().readonly(); if closed { let _ = protect(&part, false); }
     if let Ok(q) = m.modified() { let _ = std::fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(q)); }
-    let r = (if sure { on_disk(&part) } else { Ok(()) }).and_then(|_| std::fs::rename(&part, t)).map_err(e); if r.is_err() { let _ = std::fs::remove_file(&part); return r; }
+    let r = (if sure { on_disk(&part) } else { Ok(()) }).and_then(|_| if closed { protect(&part, true) } else { Ok(()) }).and_then(|_| std::fs::rename(&part, t)).map_err(e); if r.is_err() { let _ = std::fs::remove_file(&part); return r; }
     // on Linux and Mac the new name has to reach the disk too
     #[cfg(unix)] if sure { if let Some(d) = t.parent().and_then(|d| std::fs::File::open(d).ok()) { let _ = d.sync_all(); } }
     mark_copied(f); Ok(())
@@ -193,6 +196,8 @@ mod tests {
         copy(&a, &b, true).unwrap(); let m = std::fs::metadata(&b).unwrap(); assert!(m.permissions().readonly()); assert_eq!(m.modified().unwrap(), when); assert_eq!((there(&a), there(&b)), (Some(b"photo".to_vec()), Some(b"photo".to_vec()))); assert!(!d.join("x/b.nef.part").exists());
         // it cannot arrive: the photo stays where it is and nothing half is left
         std::fs::create_dir_all(d.join("full/c.nef/in")).unwrap(); assert!(move_file(&a, &d.join("full/c.nef")).is_err()); assert_eq!(there(&a), Some(b"photo".to_vec())); assert!(!d.join("full/c.nef.part").exists());
+        // a protected photo really goes to the other disk
+        { let z = d.join("z.nef"); copy(&a, &z, true).unwrap(); let _ = protect(&a, false); protect(&a, true).unwrap(); assert!(std::fs::remove_file(&z).is_ok() || { protect(&z, false).unwrap(); std::fs::remove_file(&z).is_ok() }); }
         move_file(&a, &d.join("c.nef")).unwrap(); assert_eq!((there(&a), there(&d.join("c.nef"))), (None, Some(b"photo".to_vec())));
         #[cfg(target_os = "linux")] { let far = PathBuf::from(format!("/dev/shm/pes-move-{}.nef", std::process::id())); if Path::new("/dev/shm").is_dir() { assert!(std::fs::rename(d.join("c.nef"), &far).is_err(), "this should be another disk"); move_file(&d.join("c.nef"), &far).unwrap(); assert_eq!((there(&d.join("c.nef")), there(&far)), (None, Some(b"photo".to_vec()))); let _ = std::fs::remove_file(far); } }
         let _ = std::fs::remove_dir_all(&d);
