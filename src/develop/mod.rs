@@ -1,8 +1,10 @@
 //! The RAW editor. This folder needs only the shared parts of Pure Photo Viewer (decode, meta, raw, save, store, subject, know, focus, edit, lang, ui::style), so it can be put into the viewer as it is.
-pub mod ai; pub mod auto; pub mod clean; pub mod colour; pub mod edited; pub mod export; pub mod fetch; pub mod geo; pub mod light; pub mod lut; pub mod maps; pub mod mask; pub mod nets; pub mod old; pub mod pipe; pub mod portrait; pub mod films; pub mod presets; pub mod repair; pub mod scene; pub mod sensor; pub mod settings; pub mod skin; pub mod words; pub mod xmp; pub mod ui;
+pub mod ai; pub mod auto; pub mod clean; pub mod colour; pub mod edited; pub mod export; pub mod fetch; pub mod geo; pub mod id; pub mod light; pub mod lut; pub mod maps; pub mod mask; pub mod nets; pub mod old; pub mod pipe; pub mod portrait; pub mod films; pub mod presets; pub mod repair; pub mod same; pub mod scene; pub mod sensor; pub mod settings; pub mod skin; pub mod words; pub mod xmp; pub mod ui;
 use colour::Space; use pipe::{Job, Out, View}; use sensor::{Level, Photo}; use settings::{Mask, Settings, Spot};
 use std::{path::Path, sync::Arc};
 
+/// How far a long job of the editor is, in thousandths; 0: nothing to tell.
+pub static SHARE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 /// An opened photo with everything that is worked out only once.
 pub struct Doc { pub photo: Photo, pub levels: Vec<Level>, spots: Vec<Spot>, pub maps: maps::Maps, pub finder: mask::Finder, masks: Vec<(Mask, Arc<Vec<f32>>)>, ready: Vec<Vec<f32>>, lut: Option<(String, Result<lut::Lut, String>)>, path: std::path::PathBuf, /// without noise: as it came from the network, and with the repairs
     clean: Option<(u8, Vec<Level>, clean::Area)>, cleaned: Vec<Level>, bird: Option<Arc<Vec<f32>>>, clean_bad: Option<String>, even: Option<Vec<[f32; 3]>>, soft: Option<skin::Soft>, kept: portrait::Kept, touch: Option<(portrait::Portrait, Vec<[f32; 3]>, Vec<f32>)>, paint: Option<(portrait::Portrait, Vec<portrait::Paint>)>, warp: Option<(portrait::Portrait, Arc<portrait::Warp>)>, bodies: Option<Vec<(portrait::Body, [f32; 2])>>, air: Option<(Vec<light::Light>, u32, Option<[f32; 11]>, light::Air)>, scene: scene::Scene, /// the photo as it came, while the scratches are taken away; what was found, and the painted places
@@ -30,7 +32,7 @@ impl Doc {
         let l = &self.levels[maps::level_for_maps(&self.levels)]; if self.even.is_none() && (s.adj.even > 0.0 || s.masks.iter().any(|m| m.on && m.adj.even > 0.0)) { self.even = Some(skin::even(l, &self.finder.skin(), self.finder.face_size())); }
         if s.bokeh > 0.0 { if self.soft.as_ref().is_none_or(|x| x.key != s.bokeh.to_bits()) { let m = match self.soft.take() { Some(x) => (x.mask, x.mix), None => self.finder.blurred() }; self.soft = Some(skin::soft(l, m, self.maps.w, self.maps.h, s.bokeh)); } }
         self.people(s); self.lights(s); self.compose(s);
-        if s.old.colour > 0.0 && self.tint.is_none() && self.old_bad.is_none() { match old::colours(&self.finder.pic) { Ok(t) => self.tint = Some(t), Err(e) => { crate::store::log(&format!("colours: {e}")); self.old_bad = Some(e); } } }
+        if s.old.colour > 0.0 && self.tint.is_none() && self.old_bad.is_none() { let plain = Settings::default(); let pic = pipe::render(&Job { photo: &self.photo, levels: &self.levels, maps: &self.maps, set: &plain, masks: &[], clean: None, lut: None, space: Space::Srgb, even: None, soft: None, more: Default::default() }, View::all(self.maps.w, self.maps.h)).pic(); match old::colours(&pic) { Ok(t) => self.tint = Some(t), Err(e) => { crate::store::log(&format!("colours: {e}")); self.old_bad = Some(e); } } }
         if s.lut.is_empty() { self.lut = None; } else if self.lut.as_ref().is_none_or(|l| l.0 != s.lut) { self.lut = Some((s.lut.clone(), lut::Lut::read(Path::new(&s.lut)))); }
     }
     pub fn iso(&self) -> f32 { if self.photo.info.iso > 0 { self.photo.info.iso as f32 } else { 1600.0 } }
@@ -75,7 +77,7 @@ impl Doc {
         let first = self.first.clone().unwrap_or_else(|| self.photo.levels.clone()); let n = maps::level_for_maps(&first); if self.mended.as_ref().is_none_or(|m| m.0 != k) { match old::mended(&self.path, &first[n], &self.finder.pic, &mut self.scratched, k, tell) { Ok(m) => self.mended = Some((k, m)), Err(e) => { if e != "stopped" { crate::store::log(&format!("scratches: {e}")); } self.old_bad = Some(e); return; } } }
         let m = &self.mended.as_ref().unwrap().1; self.photo.levels = first.iter().map(|l| m.over(l)).collect(); self.first = Some(first); self.anew();
     }
-    fn anew(&mut self) { self.levels = self.photo.levels.clone(); self.spots.clear(); self.cleaned.clear(); let look = self.maps.look.clone(); self.maps = maps::Maps::new(&self.photo, &self.levels); self.maps.look = look; self.even = None; self.soft = None; self.kept = Default::default(); self.touch = None; self.drawn.clear(); }
+    fn anew(&mut self) { self.levels = self.photo.levels.clone(); self.spots.clear(); self.cleaned.clear(); let look = self.maps.look.clone(); self.maps = maps::Maps::new(&self.photo, &self.levels); self.maps.look = look; self.even = None; self.soft = None; self.kept = Default::default(); self.touch = None; self.drawn.clear(); self.tint = None; }
     /// Something the settings ask for could not be done: an export must not go on silently then.
     pub fn bad(&self, s: &Settings) -> Option<String> { if let Some(e) = self.scene.bad(&s.backdrop, &s.things).filter(|_| s.composes()) { return Some(e); } if s.old.scratches > 0.0 && self.first.is_none() || s.old.colour > 0.0 && self.tint.is_none() { return Some(format!("{} {}", crate::lang::t("The old photo could not be repaired:"), self.old_bad.as_deref().unwrap_or(""))); } None }
     /// What the network paints for the places that want it. Everything is asked once only.

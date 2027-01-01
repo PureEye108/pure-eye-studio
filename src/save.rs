@@ -74,6 +74,8 @@ pub fn encode(p: &Pic, o: &SaveOpt, from: Option<&Path>) -> Result<Vec<u8>, Stri
     }
     Ok(b.into_inner())
 }
+/// A PNG file with its see-through places.
+pub fn png(p: &Pic) -> Result<Vec<u8>, String> { encode(p, &SaveOpt { format: "png".into(), quality: 90, keep_info: false }, None) }
 pub fn write(p: &Pic, to: &Path, o: &SaveOpt, from: Option<&Path>) -> Result<(), String> { meta::replace_file(to, &encode(p, o, from)?, false) }
 
 /// A PDF with one JPEG picture on each page. Without a page size every page is as large as its picture.

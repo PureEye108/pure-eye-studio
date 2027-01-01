@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 fn cli(a: &[String]) -> Result<(), String> {
     if a.iter().any(|x| x == "--version") { println!("{}", env!("CARGO_PKG_VERSION")); return Ok(()); }
     if a.iter().any(|x| x == "--update") { println!("{}", update::by_hand()?); return Ok(()); }
-    if ["--linear", "--clean", "--selftest", "--export", "--look", "--sheet", "--close", "--try", "--lines", "--presets-in", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
+    if ["--linear", "--clean", "--selftest", "--export", "--look", "--sheet", "--close", "--try", "--lines", "--same", "--house", "--id", "--two", "--presets-in", "--wish-ai"].iter().any(|k| a.iter().any(|x| x == k)) { return raw_cli::run(a); }
     let opt = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
     let with = ["--size", "--format", "--convert", "--rate", "--birds", "--level", "--ask", "--lang", "--model", "--film", "--out", "--style", "--music", "--height", "--city"];
     let mut files = vec![]; let mut skip = false;

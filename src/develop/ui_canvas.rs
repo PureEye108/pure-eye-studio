@@ -1,6 +1,6 @@
 //! The picture in the middle: zoom, comparing, crop frame, masks and repairs drawn with the mouse.
 use super::*;
-#[derive(Clone, Copy, PartialEq, Debug)] pub enum Grab { Pan, Split, Crop(u8), Rect(u8), Circle(u8), Linear(u8), Source(usize), Spot(usize), Lamp(usize) }
+#[derive(Clone, Copy, PartialEq, Debug)] pub enum Grab { Pan, Split, Crop(u8), Rect(u8), Circle(u8), Linear(u8), Source(usize), Spot(usize), Lamp(usize), Thing(usize) }
 const RED: Color32 = Color32::from_rgb(255, 90, 90);
 impl Editor {
     fn geo(&self) -> Option<Geo> { let p = self.photo.as_ref()?; Some(Geo::new(&self.set, p.w, p.h)) }
@@ -41,6 +41,7 @@ impl Editor {
         if down { let d = a.drag_delta(); match self.grab {
             Some(Grab::Pan) if !crop => { self.mid[0] -= d.x / size.x; self.mid[1] -= d.y / size.y; }
             Some(Grab::Lamp(i)) => if let Some(m) = mouse { let u = to_pic(m); if let Some(l) = self.set.lights.get_mut(i) { l.at = [u[0].clamp(-0.3, 1.3), u[1].clamp(-0.3, 1.3)]; self.lamp = i; } }
+            Some(Grab::Thing(i)) => if let Some(m) = mouse { let u = to_pic(m); if let Some(l) = self.set.things.get_mut(i) { l.at = [u[0].clamp(-0.3, 1.3), u[1].clamp(-0.3, 1.3)]; self.thing = i; } }
             Some(Grab::Split) => if let Some(m) = mouse { self.split = ((m.x - area.left()) / area.width()).clamp(0.02, 0.98); }
             Some(Grab::Crop(k)) => self.drag_crop(k, d, pic, ui.input(|i| i.modifiers.shift)),
             Some(x @ (Grab::Rect(_) | Grab::Circle(_) | Grab::Linear(_))) => if let Some(m) = mouse { let q = to_photo(m); let o = to_photo(m - d); self.drag_shape(x, q, [q[0] - o[0], q[1] - o[1]], long); }
@@ -54,7 +55,7 @@ impl Editor {
         let say = match self.tool { Tool::Grey => t("Click on something that should be grey or white"), Tool::Object => t("Draw a box around the thing you want"), Tool::Colour => t("Click on the colour you want"), Tool::Level => t("Draw a line along the horizon or a wall"), Tool::Rect | Tool::Circle => t("Draw the shape with the mouse"), Tool::Linear => t("Draw from full strength to no effect"), Tool::Repair if self.fix == Fix::Ai => if self.marked.is_empty() { t("Paint over all of it, as often as you like") } else { t("Enter: take it away. Esc: paint anew") }, Tool::Repair => t("Paint over what should go away"), Tool::Brush => t("Paint. Alt and wheel: size of the brush"), Tool::Sample => t("Click a place to read its colour, click again to remove it"), Tool::Push => t("Hold the button and draw. Alt and wheel: size"), Tool::None => "" }; if !say.is_empty() { tag(&q, area.center_top() + vec2(0.0, 12.0), Align2::CENTER_TOP, say); }
         if !crop { for (i, u) in self.samples.iter().enumerate() { let c = pos2(pic.left() + u[0] * pic.width(), pic.top() + u[1] * pic.height()); q.circle_stroke(c, 7.0, Line::new(3.0_f32, Color32::from_black_alpha(160))); q.circle_stroke(c, 7.0, Line::new(1.5_f32, Color32::WHITE)); tag(&q, c + vec2(10.0, -8.0), Align2::LEFT_BOTTOM, &(i + 1).to_string()); } }
         let far = clean::FAR.load(SeqCst); if far > 0 && self.set.cleans() { spinner(&q, area.center_bottom() - vec2(0.0, 70.0), &format!("{}  {} %", t("Removing the noise"), far / 10), ui.input(|i| i.time)); ui.ctx().request_repaint_after(Duration::from_millis(250)); }
-        if let Some(b) = self.busy { spinner(&q, area.center_bottom() - vec2(0.0, 28.0), b, ui.input(|i| i.time)); }
+        if let Some(b) = self.busy { let far = super::super::SHARE.load(SeqCst); let s = if far > 1 { format!("{b}  {} %", far / 10) } else { b.to_string() }; spinner(&q, area.center_bottom() - vec2(0.0, 28.0), &s, ui.input(|i| i.time)); }
     }
     /// The picture without the user's work, but with the same crop.
     fn plain(&self) -> Settings { let s = &self.set; Settings { crop: s.crop, angle: s.angle, turns: s.turns, flip: s.flip, flop: s.flop, tall: s.tall, wide: s.wide, lens_bend: s.lens_bend, ..Default::default() } }
@@ -62,7 +63,8 @@ impl Editor {
     fn what(&self, m: Pos2, crop: bool, _g: &Geo, pic: Rect, to: &dyn Fn([f32; 2]) -> Pos2, dot: f32, area: Rect) -> Option<Grab> {
         if crop { if self.tool == Tool::Level { return None; } let c = self.set.crop; let r = Rect::from_min_max(pos2(pic.left() + c[0] * pic.width(), pic.top() + c[1] * pic.height()), pos2(pic.left() + c[2] * pic.width(), pic.top() + c[3] * pic.height())); let n = |a: f32, b: f32| (a - b).abs() < 14.0; let mut k = 0u8; if m.y > r.top() - 14.0 && m.y < r.bottom() + 14.0 { if n(m.x, r.left()) { k |= 1; } else if n(m.x, r.right()) { k |= 2; } } if m.x > r.left() - 14.0 && m.x < r.right() + 14.0 { if n(m.y, r.top()) { k |= 4; } else if n(m.y, r.bottom()) { k |= 8; } } return Some(Grab::Crop(if k == 0 { 16 } else { k })); }
         if self.compare == Compare::Split && (m.x - (area.left() + self.split * area.width())).abs() < 14.0 { return Some(Grab::Split); }
-        if self.lamps() { for (i, l) in self.set.lights.iter().enumerate() { if super::people::moves(l.kind) && lamp(l.at, pic).distance(m) < 16.0 { return Some(Grab::Lamp(i)); } } }
+        if self.lamps() && self.likes.open_people >> 7 & 1 == 1 { for (i, l) in self.set.things.iter().enumerate().rev() { if lamp(l.at, pic).distance(m) < 16.0 { return Some(Grab::Thing(i)); } } }
+        if self.lights_on() { for (i, l) in self.set.lights.iter().enumerate() { if super::people::moves(l.kind) && lamp(l.at, pic).distance(m) < 16.0 { return Some(Grab::Lamp(i)); } } }
         if self.tab == Tab::Repair { for (i, s) in self.set.spots.iter().enumerate() { if s.kind == Fix::Ai { continue; } if let (Some(p), Some(f)) = (s.pts.first(), s.from) { if self.spot == Some(i) && to([p[0] + f[0], p[1] + f[1]]).distance(m) < 13.0 { return Some(Grab::Source(i)); } if self.spot == Some(i) && to(*p).distance(m) < 13.0 { return Some(Grab::Spot(i)); } } } }
         if self.tab == Tab::Masks && self.tool == Tool::None { if let Some(k) = self.set.masks.get(self.mask) { for p in &k.parts { match &p.kind {
             Kind::Rect(b, _) => { let c = [to([b[0], b[1]]), to([b[2], b[1]]), to([b[2], b[3]]), to([b[0], b[3]])]; for (i, q) in c.iter().enumerate() { if q.distance(m) < 13.0 { return Some(Grab::Rect(i as u8)); } } if to([(b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0]).distance(m) < 16.0 { return Some(Grab::Rect(9)); } }
@@ -95,7 +97,8 @@ impl Editor {
         self.set.crop = c; let mut t = self.set.clone(); geo::fit_crop(&mut t, ph.0, ph.1); if t.crop != c { self.set.crop = old; }
     }
     /// The points for moving lights are there while that part of the panel is open.
-    fn lamps(&self) -> bool { self.tab == Tab::Light && self.tool == Tool::None && self.likes.open_people >> 5 & 1 == 1 }
+    fn lamps(&self) -> bool { self.tab == Tab::Light && self.tool == Tool::None }
+    fn lights_on(&self) -> bool { self.lamps() && self.likes.open_people >> 5 & 1 == 1 }
     fn overlay(&mut self, q: &egui::Painter, g: &Geo, pic: Rect, bent: Option<&super::super::portrait::Warp>) {
         if self.likes.overlay == 0 || self.set.masks.is_empty() { return; } self.mask = self.mask.min(self.set.masks.len() - 1); let mut m = self.set.masks[self.mask].clone(); m.adj = Adj::default(); m.name = format!("{}{:?}", self.likes.overlay, self.set.spots.len()); if self.map_for.as_ref() != Some(&m) { let _ = self.ask.send(Ask::Map(self.set.clone(), self.mask, self.likes.overlay == 2)); self.map_for = Some(m); }
         // while a slider is moved the colour would hide the effect
@@ -108,7 +111,8 @@ impl Editor {
         if self.tab == Tab::Repair { for (i, s) in self.set.spots.iter().enumerate() { let on = self.spot == Some(i); let Some(p) = s.pts.first() else { continue }; let c = to(*p); let r = (s.size * dot).max(5.0); if on { for w in s.pts.windows(2).filter(|w| w.iter().all(|p| p[0] > -1.0)) { two(to(w[0]), to(w[1])); } q.circle_stroke(c, r, Line::new(2.0_f32, Color32::WHITE)); if let Some(f) = s.from.filter(|_| s.kind != Fix::Ai) { let e = to([p[0] + f[0], p[1] + f[1]]); two(c, e); q.circle_stroke(e, r, Line::new(2.0_f32, Color32::from_rgb(120, 230, 225))); knob(e, true); } } knob(c, on); } }
         if !self.marked.is_empty() && !crop { let r = (self.likes.brush * dot * 2.0).max(2.0); let c = Color32::from_rgba_unmultiplied(255, 60, 80, 90); for l in self.marked.split(|p| p[0] < -1.0) { if l.len() == 1 { q.circle_filled(to(l[0]), r / 2.0, c); } else if l.len() > 1 { for p in l { q.circle_filled(to(*p), r / 2.0, c); } q.add(egui::Shape::line(l.iter().map(|p| to(*p)).collect(), Line::new(r, c))); } } }
         if self.line.len() > 1 { if self.tool == Tool::Level { let f = |p: [f32; 2]| pos2(pic.left() + p[0] * pic.width(), pic.top() + p[1] * pic.height()); two(f(self.line[0]), f(self.line[1])); } else if matches!(self.tool, Tool::Brush | Tool::Repair) { let r = (self.likes.brush * dot * 2.0).max(2.0); for p in &self.line { q.circle_filled(to(*p), r / 2.0, Color32::from_rgba_unmultiplied(255, 60, 80, 90)); } q.add(egui::Shape::line(self.line.iter().map(|p| to(*p)).collect(), Line::new(r, Color32::from_rgba_unmultiplied(255, 60, 80, 90)))); } else { let (a, b) = (self.line[0], self.line[1]); if self.tool == Tool::Linear { two(to(a), to(b)); } else { shut(vec![to(a), to([b[0], a[1]]), to(b), to([a[0], b[1]])]); } } }
-        if self.lamps() && !crop { for (i, l) in self.set.lights.iter().enumerate() { if super::people::moves(l.kind) { knob(lamp(l.at, pic), i == self.lamp); } } }
+        if self.lamps() && !crop && self.likes.open_people >> 7 & 1 == 1 { for (i, l) in self.set.things.iter().enumerate() { knob(lamp(l.at, pic), i == self.thing); } }
+        if self.lights_on() && !crop { for (i, l) in self.set.lights.iter().enumerate() { if super::people::moves(l.kind) { knob(lamp(l.at, pic), i == self.lamp); } } }
         if let Some(m) = m.filter(|_| self.tool == Tool::Push && !crop) { let r = (self.likes.push_size * dot).max(3.0); q.circle_stroke(m, r, Line::new(3.0_f32, Color32::from_black_alpha(150))); q.circle_stroke(m, r, Line::new(1.4_f32, Color32::WHITE)); q.circle_filled(m, 2.0, Color32::WHITE); }
         if let Some(m) = m.filter(|_| matches!(self.tool, Tool::Brush | Tool::Repair) && !crop) { let r = (self.likes.brush * dot).max(2.0); q.circle_stroke(m, r, Line::new(3.0_f32, Color32::from_black_alpha(150))); q.circle_stroke(m, r, Line::new(1.4_f32, Color32::WHITE)); if self.tool == Tool::Brush { q.circle_stroke(m, r * (1.0 - self.likes.soft).max(0.05), Line::new(0.8_f32, Color32::from_white_alpha(170))); } }
     }

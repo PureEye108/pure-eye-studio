@@ -3,7 +3,7 @@ use super::{clean, ai, colour, geo::{self, Geo}, mask, pipe::View, presets, sett
 use crate::{decode::Pic, lang::{self, t}, ui::style::{self, ic}};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke as Line, TextureHandle, Ui};
 use std::{path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering::SeqCst}, mpsc, Arc}, time::{Duration, Instant}};
-#[path = "ui_panels.rs"] mod panels; #[path = "ui_canvas.rs"] mod canvas; #[path = "ui_work.rs"] mod work; #[path = "ui_people.rs"] mod people;
+#[path = "ui_panels.rs"] mod panels; #[path = "ui_canvas.rs"] mod canvas; #[path = "ui_work.rs"] mod work; #[path = "ui_people.rs"] mod people; #[path = "ui_scene.rs"] mod scene;
 use work::{Ask, Tell}; pub use panels::{bar, curve_box, groups};
 
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Tab { Light, Portrait, Crop, Masks, Repair, Talk }
@@ -16,9 +16,10 @@ pub struct Likes { pub use_ai: Option<bool>, pub model: String, pub scope: Scope
     pub open: u16, /// the open group of looks
     pub look_group: u8, pub film_part: u8, /// the most careful network for cutting out
     pub finest: bool, /// the open parts of the panel for people; size and strength of the push brush
-    pub open_people: u32, pub push_size: f32, pub push_k: f32 }
+    pub open_people: u32, pub push_size: f32, pub push_k: f32, /// photo for papers: size, and paper for printing
+    pub id_size: u8, pub paper: u8 }
 impl Likes { pub fn net(&self) -> u8 { if self.finest && mask::fine_file().is_some() { 2 } else { (self.big_net && mask::big_file().is_some()) as u8 } } }
-impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0, film_part: 0, finest: false, open_people: 0b11, push_size: 0.074, push_k: 60.0 } } }
+impl Default for Likes { fn default() -> Self { Likes { use_ai: None, model: String::new(), scope: Scope::Histogram, warn: false, grid: true, left: true, big_net: true, brush: 0.03, soft: 0.5, groups: [true, true, true, true, true, true, false, true, false], overlay: 1, open: 0b111, look_group: 0, film_part: 0, finest: false, open_people: 0b11, push_size: 0.074, push_k: 60.0, id_size: 1, paper: 0 } } }
 struct Photo { w: usize, h: usize, wb: [f32; 2], learned: bool, info: String, fringe: [f32; 2] }
 struct Shown { tex: TextureHandle, at: [f32; 4], whole: bool }
 #[derive(Clone)] struct Line_ { me: bool, text: String }
@@ -34,14 +35,15 @@ pub struct Editor {
     pub fresh: Vec<PathBuf>, /// the group of looks was chosen by the user for this photo
     by_hand: bool, /// film, black and white, everyday or his own looks: the group stays for the next photos
     stick: bool, pub leave: bool, worked: bool, next: Option<PathBuf>, opened_at: Instant, ctx: egui::Context, /// people in the photo, the chosen one, and pictures of the make-up looks
-    faces: Option<Vec<people::Who>>, who: Option<usize>, make: Vec<Option<TextureHandle>>, make_for: (String, u64), push: super::portrait::PushKind, pushing: Option<Instant>, lamp: usize, /// when Shift was held, and when settings were copied or pasted with the keys
+    faces: Option<Vec<people::Who>>, who: Option<usize>, make: Vec<Option<TextureHandle>>, make_for: (String, u64), push: super::portrait::PushKind, pushing: Option<Instant>, lamp: usize, thing: usize, /// the photo goes to Photoshop as a file with two layers
+    pub want_hand: bool, /// when Shift was held, and when settings were copied or pasted with the keys
     shifted: Option<Instant>, pasted: Option<Instant>, /// what is painted over and waits for the AI
     marked: Vec<[f32; 2]>, seek: String, warp: Option<Arc<super::portrait::Warp>>,
 }
 impl Editor {
     pub fn new(ctx: &egui::Context, likes: Likes) -> Editor {
         let (ask, rx) = mpsc::channel(); let (tx, tell) = mpsc::channel(); let serial = Arc::new(AtomicU64::new(0)); work::start(rx, tx, ctx.clone(), serial.clone()); mask::use_net(likes.net());
-        Editor { by_hand: false, stick: false, likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: if people::can_remove() { Fix::Ai } else { Fix::Remove }, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone(), faces: None, who: None, make: vec![], make_for: Default::default(), push: super::portrait::PushKind::Move, pushing: None, lamp: 0, shifted: None, pasted: None, marked: vec![], seek: String::new(), warp: None }
+        Editor { by_hand: false, stick: false, likes, path: None, photo: None, error: None, set: Settings::default(), saved: Saved { app: String::new(), now: 0, versions: vec![] }, dirty: None, past: vec![], at: 0, last: Settings::default(), step: String::new(), ask, tell, serial, tab: Tab::Light, tool: Tool::None, zoom: None, mid: [0.5; 2], shown: None, base: None, before: None, first: None, compare: Compare::Off, split: 0.5, scope: None, sent: None, sent_before: None, wait: 0, mask: 0, map: None, map_for: None, part_join: Join::Add, line: vec![], grab: None, spot: None, fix: if people::can_remove() { Fix::Ai } else { Fix::Remove }, curve: 0, hsl: 0, looks: vec![], preview: None, tiles: vec![], tiles_for: String::new(), tiles_no: 0, own: presets::own(), strength: 100.0, name: String::new(), clip: None, chat: vec![], models: None, busy_ai: None, busy: None, notes: vec![], fetch: None, want_export: false, small: None, menu_name: None, ms: 0, part: None, opened: Settings::default(), previous: None, samples: vec![], sampled: vec![], want_ai: false, want_talk: false, fresh: vec![], leave: false, worked: false, next: None, opened_at: Instant::now(), ctx: ctx.clone(), faces: None, who: None, make: vec![], make_for: Default::default(), push: super::portrait::PushKind::Move, pushing: None, lamp: 0, thing: 0, want_hand: false, shifted: None, pasted: None, marked: vec![], seek: String::new(), warp: None }
     }
     /// The AI takes away everything that was painted over since the last time.
     fn remove_marked(&mut self) { if self.busy.is_some() || self.marked.is_empty() { return; } let s = Spot { kind: Fix::Ai, pts: std::mem::take(&mut self.marked), size: self.likes.brush, soft: self.likes.soft, from: None }; self.spot = None; self.start(t("The AI paints what is behind it"), Ask::Find(self.set.clone(), s)); }
@@ -82,6 +84,7 @@ impl Editor {
             Tell::Opened(n, r) if n == self.serial.load(SeqCst) => match r { Ok(o) => { self.opened_at = Instant::now(); self.photo = Some(Photo { w: o.w, h: o.h, wb: o.wb, learned: o.learned, info: o.info, fringe: o.fringe }); } Err(e) => self.error = Some(e) },
             Tell::Faces(n, l) if n == self.serial.load(SeqCst) => { self.busy = None; self.faces = Some(l); }
             Tell::Shown { n, pic, view, kind, scope, ms, points, warp } if n == self.serial.load(SeqCst) => { self.wait = self.wait.saturating_sub(1); if kind == 0 { self.warp = warp; } let s = Shown { tex: tex(&self.ctx, "photo", &pic), at: view.at, whole: view.whole }; if kind == 1 { self.before = Some(s); } else { self.ms = ms; if !points.is_empty() { self.sampled = points; } if view.at == [0.0, 0.0, 1.0, 1.0] { self.base = Some(Shown { tex: s.tex.clone(), at: s.at, whole: s.whole }); } self.shown = Some(s); if let Some(p) = scope { self.scope = Some(tex(&self.ctx, "scope", &p)); } } }
+            Tell::Note(n, s, bad) if n == self.serial.load(SeqCst) => { if s.is_empty() { self.own = presets::own(); } else { self.note(s, bad); } if self.busy.is_some() && bad { self.busy = None; } }
             Tell::Map(n, i, p) if n == self.serial.load(SeqCst) => self.map = Some((tex(&self.ctx, "mask", &p), i)),
             Tell::New(n, r, what) if n == self.serial.load(SeqCst) => { self.busy = None; match r { Ok(s) => self.use_settings(*s, what), Err(e) => self.note(e, true) } }
             Tell::Tile(n, i, p) if n == self.tiles_no => { let x = tex(&self.ctx, "tile", &p); if i >= 1000 { if let Some(q) = self.make.get_mut(i - 1000) { *q = Some(x); } } else if let Some(q) = self.tiles.get_mut(i) { *q = Some(x); } }
@@ -92,7 +95,7 @@ impl Editor {
             Tell::Models(r) => { if let Ok(l) = &r { if !l.iter().any(|m| m.name == self.likes.model) { self.likes.model = l.first().map(|m| m.name.clone()).unwrap_or_default(); } } self.models = Some(r); }
             Tell::Fresh(p) => self.fresh.push(p), Tell::Small(p, pic) => self.small = Some((p, pic)), Tell::Cube(r) => match r { Ok(p) => self.note(format!("{} {p}", t("Saved:")), false), Err(e) => self.note(e, true) },
             _ => {} } }
-        if self.fetch.as_ref().is_some_and(|f| f.ended()) { let f = self.fetch.take().unwrap(); match f.result() { Ok(()) if f.what == 1 => { self.note(t("The strongest noise removal is ready."), false); self.sent = None; } Ok(()) => { self.note(t("The better subject finder is ready."), false); self.set_net(if f.what == 2 { 2 } else { 1 }); self.map_for = None; } Err(e) => self.note(e, true) } }
+        if self.fetch.as_ref().is_some_and(|f| f.ended()) { let f = self.fetch.take().unwrap(); match f.result() { Ok(()) if f.what == 1 => { self.note(t("The strongest noise removal is ready."), false); self.sent = None; } Ok(()) if f.what >= 3 => { self.note(t("It is ready now."), false); } Ok(()) => { self.note(t("The better subject finder is ready."), false); self.set_net(if f.what == 2 { 2 } else { 1 }); self.map_for = None; } Err(e) => self.note(e, true) } }
     }
     /// A wish of the user in words.
     pub fn tell_it(&mut self, s: String) { let s = s.trim().to_string(); if self.photo.is_some() && self.free() && !s.is_empty() { self.wish(s); } }

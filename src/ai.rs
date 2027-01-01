@@ -24,11 +24,12 @@ const SEARCH: &str = "https://api.tavily.com";
 pub struct Cfg { pub who: usize, /// the chosen model of every service
     pub model: std::collections::BTreeMap<String, String>, pub web: bool, /// the user has read what is sent to an AI on the internet
     /// the panel is open; the user wants no AI
-    pub shown: bool, pub off: bool,
+    pub shown: bool, pub off: bool, /// wishes that the user keeps for the next time
+    pub wishes: Vec<String>,
     pub agreed: Vec<String>, /// services whose model the user has chosen himself; otherwise always the best one
     pub picked: Vec<String>, pub width: f32, /// look for bird news once a day; the addresses that were already seen
     pub news: bool, pub read: Vec<String> }
-impl Default for Cfg { fn default() -> Self { Cfg { who: 0, model: Default::default(), web: true, shown: true, off: false, agreed: vec![], picked: vec![], width: 390.0, news: true, read: vec![] } } }
+impl Default for Cfg { fn default() -> Self { Cfg { who: 0, model: Default::default(), web: true, shown: true, off: false, wishes: vec![], agreed: vec![], picked: vec![], width: 390.0, news: true, read: vec![] } } }
 
 /// Tests put a small server in the place of the real ones.
 pub fn base(who: usize) -> String { if let Ok(b) = std::env::var("PVAI_AI") { return b; } if who == 0 && crate::own::there() { return crate::own::address(); } SERVICES[who].base.into() }
