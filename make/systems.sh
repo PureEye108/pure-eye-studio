@@ -21,10 +21,15 @@ for n in Studio Viewer; do
 P
     for f in "$A"/Contents/Resources/*.dylib "$A/Contents/Resources/film/tools/ffmpeg"; do codesign --force -s - "$f"; done; codesign --force -s - "$A"; codesign --verify --strict "$A"
     (cd part/out; ditto -c -k --keepParent "$N" "../../done/Pure-Eye-$n-$V-$SYS.zip")
+    U="$A/Contents"
   else
     cp out/$l "$F/$b"; chmod +x "$F/$b"; cp assets/$([ $n = Viewer ] && echo viewer || echo icon).png "$F/$b.png"
     printf '#!/bin/sh\n# puts the program into the menu of your desktop; run it again after moving the folder\nD=$(cd "$(dirname "$0")" && pwd); M="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$M"\nprintf "[Desktop Entry]\\nType=Application\\nName=%s\\nExec=\\"%%s/%s\\" %%%%f\\nIcon=%%s/%s.png\\nCategories=Graphics;Photography;\\nMimeType=image/jpeg;image/png;image/tiff;image/x-nikon-nef;\\n" "$D" "$D" > "$M/%s.desktop"; echo "%s is in the menu now."\n' "$N" $b $b $b "$N" > "$F/add-to-menu.sh"; chmod +x "$F/add-to-menu.sh"
     mkdir -p part/out; mv "$F" "part/out/$N"; tar czf "done/Pure-Eye-$n-$V-$SYS.tar.gz" -C part/out "$N"
+    U="part/out/$N"
   fi
+  # what the automatic update reads; packs that did not change since the release before keep their address
+  P=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 5 --json tagName -q ".[].tagName" | grep -vx "$TAG" | head -1 || true); rm -f part/prev.json; [ -n "$P" ] && gh release download "$P" -R "$GITHUB_REPOSITORY" -p "update-$n-$SYS.json" -O part/prev.json || true
+  python3 make/update.py "$U" "$n-$SYS" "$TAG" done part/prev.json
 done
 ls -la done

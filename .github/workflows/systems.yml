@@ -4,7 +4,7 @@ on:
   push: { branches: [main], paths: [make/systems.txt] } # a change of this file starts the build for the version named here
   workflow_dispatch:
     inputs:
-      tag: { default: v1.7.0 }
+      tag: { default: v1.8.0 }
       only: { description: "one system, or all", default: all }
 permissions: { contents: write }
 env: { CARGO_INCREMENTAL: 0, ORT: 1.24.4, FF: "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1" }
@@ -20,6 +20,18 @@ jobs:
           import json, os
           l = [dict(name='linux-x64', os='ubuntu-22.04', ff='linux-x64', ort='linux-x64'), dict(name='linux-arm64', os='ubuntu-22.04-arm', ff='linux-arm64', ort='linux-aarch64'), dict(name='mac-apple', os='macos-15', ff='darwin-arm64', ort='osx-arm64'), dict(name='mac-intel', os='macos-15-intel', ff='darwin-x64', ort='')]
           o = os.environ['ONLY']; l = [x for x in l if o == 'all' or x['name'] in o.split()]; open(os.environ['GITHUB_OUTPUT'], 'a').write('m=' + json.dumps(l) + '\n')
+  # the packs for the automatic update on Windows, made from the public download
+  windows-update:
+    needs: pick
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag || 'v1.8.0' }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail; V=${TAG#v}; mkdir -p done part; P=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 5 --json tagName -q '.[].tagName' | grep -vx "$TAG" | head -1 || true)
+          for n in Studio Viewer; do gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "Pure-Eye-$n-$V-windows-x64.zip" -D part; (cd part; unzip -q "Pure-Eye-$n-$V-windows-x64.zip"; rm *.zip); rm -f part/prev.json; [ -n "$P" ] && gh release download "$P" -R "$GITHUB_REPOSITORY" -p "update-$n-windows-x64.json" -O part/prev.json || true
+            python3 make/update.py "part/Pure Eye $n" "$n-windows-x64" "$TAG" done part/prev.json; done
+          ls -la done; for f in done/*.zip done/*.json; do gh release upload "$TAG" "$f" --clobber -R "$GITHUB_REPOSITORY"; done
   details:
     needs: pick
     strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.pick.outputs.m) }}" } }
@@ -57,7 +69,7 @@ jobs:
     strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.pick.outputs.m) }}" } }
     runs-on: ${{ matrix.s.os }}
     timeout-minutes: 340
-    env: { MACOSX_DEPLOYMENT_TARGET: "12.0", GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag || 'v1.7.0' }}", SYS: "${{ matrix.s.name }}" }
+    env: { MACOSX_DEPLOYMENT_TARGET: "12.0", GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.tag || 'v1.8.0' }}", SYS: "${{ matrix.s.name }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Tools (Linux)

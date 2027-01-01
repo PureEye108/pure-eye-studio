@@ -2,7 +2,7 @@
 # systems-test.sh SYSTEM : opens both programs from their finished packages three times and lets the Studio work three rounds with the sample photos
 set -euo pipefail
 P=/tmp/try; rm -rf $P; mkdir -p $P shots; [ "$RUNNER_OS" = macOS ] && MAC=1 || MAC=
-for f in done/*; do case $f in *.zip) ditto -x -k "$f" $P;; *) tar xzf "$f" -C $P;; esac; done
+for f in done/Pure-Eye-*; do case $f in *.zip) ditto -x -k "$f" $P;; *) tar xzf "$f" -C $P;; esac; done
 if [ $MAC ]; then S="$P/Pure Eye Studio/Pure Eye Studio.app/Contents/MacOS/pure-eye-studio"; W="$P/Pure Eye Viewer/Pure Eye Viewer.app/Contents/MacOS/pure-eye-viewer"; H="$P/Pure Eye Studio/Pure Eye Studio.app/Contents/Resources"
 else S="$P/Pure Eye Studio/pure-eye-studio"; W="$P/Pure Eye Viewer/pure-eye-viewer"; H="$P/Pure Eye Studio"; Xvfb :9 -screen 0 1600x900x24 +extension GLX >/dev/null 2>&1 & sleep 2; export DISPLAY=:9 LIBGL_ALWAYS_SOFTWARE=1; fi
 "$S" --version; "$W" --version; cp -r "$H/Sample photos" $P/samples; sum() { (cd $P/samples; cat *.NEF | shasum -a 256); }; A=$(sum)
