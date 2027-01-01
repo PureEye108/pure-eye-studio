@@ -60,6 +60,8 @@ pub fn mark_copied(p: &Path) { if !on_a_card(p) { return; } let Ok(m) = std::fs:
 pub fn fresh_copied() -> Vec<String> { std::mem::take(&mut *FRESH.lock().unwrap_or_else(|e| e.into_inner())) }
 /// Takes the protection of a file away or gives it back (a photo that was protected in the camera).
 #[allow(clippy::permissions_set_readonly_false)] fn protect(p: &Path, on: bool) -> std::io::Result<()> { let mut q = std::fs::metadata(p)?.permissions(); if q.readonly() == on { return Ok(()); } q.set_readonly(on); std::fs::set_permissions(p, q) }
+/// Removes a half copy, also when it is protected already.
+fn away(p: &Path) { if std::fs::remove_file(p).is_err() { let _ = protect(p, false); let _ = std::fs::remove_file(p); } }
 /// Waits until a file is really on the disk, not only in the memory of the system. A few network drives cannot be asked; then it counts as done.
 fn on_disk(p: &Path) -> std::io::Result<()> {
     match std::fs::File::options().write(true).open(p).and_then(|f| f.sync_all()) { Err(e) if matches!(e.kind(), std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput) || cfg!(windows) && e.raw_os_error() == Some(1) => Ok(()), r => r }
@@ -76,12 +78,14 @@ pub fn copy_file(f: &Path, t: &Path) -> Result<(), String> { copy(f, t, false) }
 fn copy(f: &Path, t: &Path, sure: bool) -> Result<(), String> {
     let e = |x: std::io::Error| x.to_string(); let m = std::fs::metadata(f).map_err(e)?; if let Some(d) = t.parent() { std::fs::create_dir_all(d).map_err(e)?; }
     let part = t.with_file_name(format!("{}.part", t.file_name().unwrap_or_default().to_string_lossy()));
+    // a half copy may still be there from the last time
+    if part.exists() { away(&part); }
     let done = std::fs::copy(f, &part).and_then(|_| std::fs::metadata(&part)).map_err(e).and_then(|k| if k.len() == m.len() { Ok(()) } else { Err("the copy is not complete".to_string()) });
-    if let Err(x) = done { let _ = std::fs::remove_file(&part); return Err(x); }
+    if let Err(x) = done { away(&part); return Err(x); }
     // Windows only opens a file for writing that is not protected; the copy gets the protection of the original at the end
     let closed = m.permissions().readonly(); if closed { let _ = protect(&part, false); }
     if let Ok(q) = m.modified() { let _ = std::fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(q)); }
-    let r = (if sure { on_disk(&part) } else { Ok(()) }).and_then(|_| if closed { protect(&part, true) } else { Ok(()) }).and_then(|_| std::fs::rename(&part, t)).map_err(e); if r.is_err() { let _ = std::fs::remove_file(&part); return r; }
+    let r = (if sure { on_disk(&part) } else { Ok(()) }).and_then(|_| if closed { protect(&part, true) } else { Ok(()) }).and_then(|_| std::fs::rename(&part, t)).map_err(e); if r.is_err() { away(&part); return r; }
     // on Linux and Mac the new name has to reach the disk too
     #[cfg(unix)] if sure { if let Some(d) = t.parent().and_then(|d| std::fs::File::open(d).ok()) { let _ = d.sync_all(); } }
     mark_copied(f); Ok(())
