@@ -196,6 +196,7 @@ mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
     fn two(d: &Path) -> List { let _ = std::fs::remove_dir_all(d); let new = d.join(".update/new"); put(&d.join("prog"), "old"); put(&d.join("big.dll"), "old dll"); put(&new.join("prog"), "new"); put(&new.join("big.dll"), "new dll"); put(&new.join("more.txt"), "more"); let mut l = List { version: "9.0.0".into(), files: vec![of("prog", &new, "a"), of("big.dll", &new, "a"), of("more.txt", &new, "a")], packs: Default::default(), news: Default::default() }; l.files[0].run = true; l }
+    #[test] fn this_build_can_update() { assert_eq!(keys(KEYS).len(), 2, "assets/update-keys.txt: the main and the spare key"); }
     #[test] fn only_the_maker_can_sign() {
         let (me, spare, thief) = (SigningKey::from_bytes(&[7; 32]), SigningKey::from_bytes(&[8; 32]), SigningKey::from_bytes(&[9; 32])); let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>(); let ks = keys(&format!("# a note\n{}\n\n {} \nnonsense", hex(me.verifying_key().as_bytes()), hex(spare.verifying_key().as_bytes()))); assert_eq!(ks.len(), 2);
         let sign = |k: &SigningKey, kind: &str, l: &[u8]| hex(&k.sign(&[format!("pure-eye-update {kind}\n").as_bytes(), l].concat()).to_bytes()); let l = b"{}"; let good = sign(&me, "Studio-windows-x64", l);
