@@ -36,10 +36,24 @@ pub fn paint(from: &[Level], s: &Spot) -> Result<Patch, String> {
     let v: Vec<[f32; 3]> = (0..N * N).into_par_iter().map(|i| { let (x, y) = ((i % N) as f32, (i / N) as f32); seen(l, (x0 + x * px) * kx, (y0 + y * py) * ky, (x0 + (x + 1.0) * px) * kx, (y0 + (y + 1.0) * py) * ky) }).collect();
     let line: Vec<[f32; 2]> = s.pts.iter().map(|p| [p[0] * w, p[1] * h]).collect(); let m: Vec<f32> = (0..N * N).into_par_iter().map(|i| { let q = [x0 + ((i % N) as f32 + 0.5) * px, y0 + ((i / N) as f32 + 0.5) * py]; (super::repair::far(q, &line) <= r * 1.14 + px.max(py)) as u8 as f32 }).collect();
     // bright enough for the network, whatever the light of the photo was
-    let mut top: Vec<f32> = v.iter().zip(&m).filter(|x| *x.1 == 0.0).map(|x| x.0[0].max(x.0[1]).max(x.0[2])).collect(); if top.len() < N { return Err("too large".into()); } let k = (top.len() as f32 * 0.995) as usize; let white = top.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1.max(64.0);
-    let mut d = vec![0f32; 3 * N * N]; for (i, c) in v.iter().enumerate() { for j in 0..3 { d[j * N * N + i] = (c[j] / white).min(1.0).powf(1.0 / 2.2); } }
-    let o = crate::brain::ask_two(&crate::brain::file(REMOVE).ok_or("remove.onnx is missing")?, (&[1, 3, N, N], d), (&[1, 1, N, N], m)).filter(|o| o.len() == 3 * N * N).ok_or("the network gave no picture")?;
-    Ok(Patch { at: [x0 / w, y0 / h, sw / w, sh / h], px: (0..N * N).map(|i| [0, 1, 2].map(|j| ((o[j * N * N + i] / 255.0).clamp(0.0, 1.0).powf(2.2) * white).min(65535.0) as u16)).collect() })
+    // each colour for itself: a strong blue sky has hardly any red in the numbers of the sensor
+    let out: Vec<usize> = (0..N * N).filter(|i| m[*i] == 0.0).collect(); if out.len() < N { return Err("too large".into()); } let k = (out.len() as f32 * 0.995) as usize; let white = [0, 1, 2].map(|j| { let mut t: Vec<f32> = out.iter().map(|i| v[*i][j]).collect(); t.select_nth_unstable_by(k, |a, b| a.total_cmp(b)).1.max(64.0) });
+    let to = |c: f32, j: usize| (c / white[j]).min(1.0).powf(1.0 / 2.2); let mut d = vec![0f32; 3 * N * N]; for (i, c) in v.iter().enumerate() { for j in 0..3 { d[j * N * N + i] = to(c[j], j); } }
+    let put = |f: &(dyn Fn(usize, usize) -> f32 + Sync), white: [f32; 3]| Patch { at: [x0 / w, y0 / h, sw / w, sh / h], px: (0..N * N).map(|i| [0, 1, 2].map(|j| (f(j, i).clamp(0.0, 1.0).powf(2.2) * white[j]).min(65535.0) as u16)).collect() };
+    if let Some(c) = calm(&d, &m) { return Ok(put(&|j, i| c[j][i], white)); }
+    let o = crate::brain::ask_two(&crate::brain::file(REMOVE).ok_or("remove.onnx is missing")?, (&[1, 3, N, N], d), (&[1, 1, N, N], m)).filter(|o| o.len() == 3 * N * N).ok_or("the network gave no picture")?; Ok(put(&|j, i| o[j * N * N + i] / 255.0, white))
+}
+/// An even sky or wall around the painted place simply goes on behind it: a soft surface through everything near the border. A branch or a bird that is near does not count. Nothing when the surroundings are not calm; then the network knows better. `d`: three colours, `m`: 1 = painted.
+fn calm(d: &[f32], m: &[f32]) -> Option<Vec<Vec<f32>>> {
+    let near = super::maps::boxed(m, N, N, 45); let ring: Vec<usize> = (0..N * N).filter(|i| m[*i] == 0.0 && near[*i] > 0.0).step_by(5).collect(); if ring.len() < 400 { return None; }
+    let base = |i: usize| { let (x, y) = ((i % N) as f64 / 256.0 - 1.0, (i / N) as f64 / 256.0 - 1.0); [1.0, x, y, x * x, x * y, y * y] }; let mut use_ = vec![true; ring.len()]; let mut c = [[0f64; 6]; 3]; let mut dev = [0f32; 3];
+    for turn in 0..5 {
+        let mut a = [[0f64; 9]; 6]; for (q, i) in ring.iter().enumerate() { if !use_[q] { continue; } let b = base(*i); for r in 0..6 { for k in 0..6 { a[r][k] += b[r] * b[k]; } for j in 0..3 { a[r][6 + j] += b[r] * d[j * N * N + i] as f64; } } } for (r, row) in a.iter_mut().enumerate() { row[r] += 1e-3; }
+        for p in 0..6 { let b = (p..6).max_by(|x, y| a[*x][p].abs().total_cmp(&a[*y][p].abs())).unwrap(); a.swap(p, b); let v = a[p][p]; if v.abs() < 1e-9 { return None; } for k in p..9 { a[p][k] /= v; } for r in 0..6 { if r != p { let f = a[r][p]; for k in p..9 { a[r][k] -= f * a[p][k]; } } } } for j in 0..3 { for k in 0..6 { c[j][k] = a[k][6 + j]; } }
+        let off: Vec<[f32; 3]> = ring.iter().map(|i| { let b = base(*i); [0, 1, 2].map(|j| (d[j * N * N + i] - (0..6).map(|k| c[j][k] * b[k]).sum::<f64>() as f32).abs()) }).collect(); dev = [0, 1, 2].map(|j| { let mut v: Vec<f32> = off.iter().map(|o| o[j]).collect(); let n = v.len() / 2; *v.select_nth_unstable_by(n, |a, b| a.total_cmp(b)).1 }); if turn < 4 { for (u, o) in use_.iter_mut().zip(&off) { *u = (0..3).all(|j| o[j] < (dev[j] * 4.0).max(0.006)); } }
+    }
+    let kept = use_.iter().filter(|u| **u).count() as f32 / use_.len() as f32; if dev.iter().any(|v| *v > 0.011) || kept < 0.72 { return None; }
+    Some((0..3).map(|j| (0..N * N).map(|i| { let b = base(i); (0..6).map(|k| c[j][k] * b[k]).sum::<f64>() as f32 }).collect()).collect())
 }
 impl Patch {
     /// The painted colour at a place of the photo.
@@ -74,4 +88,10 @@ pub fn enlarge(p: &Pic, times: usize, tell: &mut dyn FnMut(f32) -> bool) -> Resu
 #[cfg(all(test, not(feature = "viewer")))] mod tests { use super::*;
     #[test] fn the_pose_network_runs() { let p = Pic::new(300, 400, [120, 110, 100, 255]); assert!(pose_net().is_some()); let d = people::square(&p, 150.0, 200.0, 420.0, 0.0); let o = know::run(pose_net().unwrap(), [1, 256, 256, 3], &d).unwrap(); assert!(o.iter().any(|v| v.len() == 195)); assert!(bodies(&p, &[]).is_empty()); }
     #[test] fn a_patch_is_kept_and_read_again() { let p = Patch { at: [0.1, 0.2, 0.3, 0.4], px: (0..N * N).map(|i| [(i % 60000) as u16, 7, 9]).collect() }; let q = Patch::read(&p.bytes()).unwrap(); assert_eq!((q.at, &q.px), (p.at, &p.px)); assert!(Patch::read(b"PES1").is_none()); }
+}
+#[cfg(test)] mod calm_tests { use super::*;
+    #[test] fn the_sky_goes_on_behind_a_painted_place() { let m: Vec<f32> = (0..N * N).map(|i| ((i % N) < 200 && (150..300).contains(&(i / N))) as u8 as f32).collect(); let sky = |i: usize, j: usize| 0.3 + 0.1 * j as f32 + 0.2 * (i % N) as f32 / N as f32 - 0.1 * (i / N) as f32 / N as f32; let mut d = vec![0f32; 3 * N * N]; for j in 0..3 { for i in 0..N * N { d[j * N * N + i] = sky(i, j) + if (i * 7919) % 13 > 6 { 0.004 } else { -0.004 }; } }
+        for y in 0..N { for x in 215..230 { for j in 0..3 { d[j * N * N + y * N + x] = 0.05; } } } // a branch near it
+        let c = calm(&d, &m).expect("calm"); for i in [200 * N + 5, 220 * N + 100, 290 * N + 190] { for j in 0..3 { assert!((c[j][i] - sky(i, j)).abs() < 0.01, "{i} {j}: {} {}", c[j][i], sky(i, j)); } }
+        let wild: Vec<f32> = (0..3 * N * N).map(|i| ((i * 7919) % 97) as f32 / 97.0).collect(); assert!(calm(&wild, &m).is_none()); }
 }
