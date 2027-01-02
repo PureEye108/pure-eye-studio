@@ -48,7 +48,7 @@ fn missing(p: &str, e: String) -> String { crate::store::log(&format!("{p}: {e}"
 fn card(path: &str, cut: bool) -> Result<Card, String> {
     let p = crate::decode::open(std::path::Path::new(path), 2000, false).map_err(|e| missing(path, e))?.pic; if p.w < 2 || p.h < 2 { return Err(missing(path, "empty".into())); } let (w, h) = p.fit(2000, 2000); let p = if (w, h) != (p.w, p.h) && w < p.w { p.resized(w, h) } else { p }; let clear = p.px.chunks_exact(4).any(|c| c[3] < 250);
     // a picture that has see-through places is cut out already
-    let m = (cut && !clear).then(|| super::mask::Finder::plain(p.clone(), None).subject()).filter(|m| m.iter().filter(|x| **x > 0.5).count() > m.len() / 400);
+    let m = (cut && !clear).then(|| super::mask::Finder::plain(p.clone(), None).whole()).filter(|m| m.iter().filter(|x| **x > 0.5).count() > m.len() / 400);
     let px: Vec<[f32; 4]> = p.px.par_chunks_exact(4).enumerate().map(|(i, c)| { let a = c[3] as f32 / 255.0 * m.as_ref().map(|m| step(0.12, 0.92, m[i])).unwrap_or(1.0); [eotf(c[0] as f32 / 255.0) * a, eotf(c[1] as f32 / 255.0) * a, eotf(c[2] as f32 / 255.0) * a, a] }).collect();
     // empty borders go, so that the size that is set is the size of the thing
     let (px, p) = if m.is_some() || clear { let mut b = [p.w, p.h, 0, 0]; for (i, c) in px.iter().enumerate() { if c[3] > 0.03 { let (x, y) = (i % p.w, i / p.w); b = [b[0].min(x), b[1].min(y), b[2].max(x + 1), b[3].max(y + 1)]; } } if b[2] < b[0] + 2 || b[3] < b[1] + 2 { (px, (p.w, p.h)) } else { let q = (b[1]..b[3]).flat_map(|y| px[y * p.w + b[0]..y * p.w + b[2]].to_vec()).collect(); (q, (b[2] - b[0], b[3] - b[1])) } } else { (px, (p.w, p.h)) }; struct Z { w: usize, h: usize } let p = Z { w: p.0, h: p.1 };

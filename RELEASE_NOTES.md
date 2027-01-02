@@ -2,11 +2,11 @@ Two programs: **Pure Eye Studio** is the complete one (look, choose, develop RAW
 
 | | Pure Eye Studio | Pure Eye Viewer |
 |---|---|---|
-| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-windows-x64.zip) |
-| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-apple.zip) |
-| Mac, Intel | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-mac-intel.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-mac-intel.zip) |
-| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-x64.tar.gz) |
-| Linux, ARM (arm64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Studio-1.7.0-linux-arm64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.7.0/Pure-Eye-Viewer-1.7.0-linux-arm64.tar.gz) |
+| Windows 10, 11 | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Studio-1.8.0-windows-x64.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Viewer-1.8.0-windows-x64.zip) |
+| Mac, Apple chip (M1 and later) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Studio-1.8.0-mac-apple.zip) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Viewer-1.8.0-mac-apple.zip) |
+| Mac, Intel | in preparation | in preparation |
+| Linux, PC (x64) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Studio-1.8.0-linux-x64.tar.gz) | [Download](https://github.com/PureEye108/pure-eye-studio/releases/download/v1.8.0/Pure-Eye-Viewer-1.8.0-linux-x64.tar.gz) |
+| Linux, ARM (arm64) | in preparation | in preparation |
 
 **Windows:** unpack the whole folder, open the program. **Mac:** open the zip, move the app to *Applications*; the first time click it with the right button and choose *Open* (if the Mac still refuses: *System Settings → Privacy & Security → Open Anyway*). **Linux:** unpack, start `pure-eye-studio`; `add-to-menu.sh` puts it into your menu.
 
@@ -29,6 +29,9 @@ New in 1.8.0:
 - **Houses and rooms**: walls upright, windows and dark corners balanced, in one step.
 - **To Photoshop** as a file with two layers: the photo and your result.
 - **My prompts**: keep the sentences you often tell the AI. **Try again** for photos whose export did not work.
+- **Another background** cuts people out better in difficult photos (long hair, a wide dress, warm light).
+- **Safer**: a full disk, a power cut or a broken file cannot damage your edits; they are written to a second file first. Moving photos to another disk checks the copy before the old one goes.
+- **Updates are signed**: the program refuses an update that was changed on the way or has no signature.
 - **Updates by themselves**, when you allow it, and a place to send a wish.
 
 New in 1.7.0:
@@ -68,6 +71,6 @@ The programs are not signed yet. If Windows shows a blue window, click *More inf
 
 How to use it, with videos: https://pureeye.art/software/pure-eye-studio · https://pureeye.art/software/pure-eye-viewer
 
-**Tiếng Việt:** mới trong 1.7.0: thẻ Chân dung (da mịn mà vẫn giữ lỗ chân lông, bớt nếp nhăn, 22 kiểu trang điểm, chỉnh dáng mặt và người, cọ đẩy); xóa vật thể bằng AI; phóng to ảnh 2 hoặc 4 lần bằng AI; 12 kiểu ánh sáng và thời tiết; nhập preset Lightroom và LUT, cả thư mục hoặc tệp .zip; lấy màu từ ảnh khác. Mới trong 1.6.2: có bản cho Mac và Linux; chép cả nhóm vào thư mục theo tên chim hoặc tên bạn đặt; bấm chuột phải vào thư mục để đánh dấu đã xong kèm ngày; phần mềm hỏi trước khi gọi tên chim, để máy không bị chậm; hỏi ngôn ngữ và cỡ chữ ở lần mở đầu tiên. Có hai phần mềm. *Pure-Eye-Studio* là bản đầy đủ, *Pure-Eye-Viewer* là bản nhỏ chỉ để xem ảnh. Tải tệp zip, giải nén **cả thư mục**, rồi mở phần mềm. Điểm mới: trình sửa ảnh đầy đủ như Photoshop có sẵn ở bước 4, 50 kiểu phim, bản đồ ảnh, xem video, chọn ảnh theo thư mục và chấm sao. Nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
+**Tiếng Việt:** mới trong 1.8.0: giống ảnh tôi đã chỉnh; thay nền khác, tách người tốt hơn; ảnh thẻ; phục hồi ảnh cũ; ghép thêm hình; cánh hoa, lá thu, bong bóng, giấy màu, ánh sáng từ phía sau; lùi từng bước tới 200 bước và Về ảnh gốc; đưa ảnh lên đám mây; quét thẻ nhớ; eBird và Sách Đỏ; an toàn hơn khi đầy ổ đĩa hoặc mất điện; tự cập nhật có chữ ký khi bạn cho phép. Mới trong 1.7.0: thẻ Chân dung (da mịn mà vẫn giữ lỗ chân lông, bớt nếp nhăn, 22 kiểu trang điểm, chỉnh dáng mặt và người, cọ đẩy); xóa vật thể bằng AI; phóng to ảnh 2 hoặc 4 lần bằng AI; 12 kiểu ánh sáng và thời tiết; nhập preset Lightroom và LUT, cả thư mục hoặc tệp .zip; lấy màu từ ảnh khác. Mới trong 1.6.2: có bản cho Mac và Linux; chép cả nhóm vào thư mục theo tên chim hoặc tên bạn đặt; bấm chuột phải vào thư mục để đánh dấu đã xong kèm ngày; phần mềm hỏi trước khi gọi tên chim, để máy không bị chậm; hỏi ngôn ngữ và cỡ chữ ở lần mở đầu tiên. Có hai phần mềm. *Pure-Eye-Studio* là bản đầy đủ, *Pure-Eye-Viewer* là bản nhỏ chỉ để xem ảnh. Tải tệp zip, giải nén **cả thư mục**, rồi mở phần mềm. Điểm mới: trình sửa ảnh đầy đủ như Photoshop có sẵn ở bước 4, 50 kiểu phim, bản đồ ảnh, xem video, chọn ảnh theo thư mục và chấm sao. Nếu Windows hiện cửa sổ màu xanh, bấm *More info*, rồi *Run anyway*. Máy đang bật *Smart App Control* sẽ chặn hẳn; xin chờ bản có chữ ký. Video hướng dẫn: https://pureeye.art/software/pure-eye-studio-vi
 
 Free. The downloads must not be used to earn money (one of the bird models is CC BY-NC 4.0). Licences: LICENCES.md and the folder licences in the zip. Sample photos © Phùng Quang Hưng, only for trying the program.

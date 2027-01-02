@@ -20,6 +20,14 @@ impl Finder {
             // when the shape is cut off by the edge of the part that was looked at, a larger part is used
             let (mut b, mut o) = (b, vec![]); for turn in 0..3 { o = self.cut_out(b, 0.2); if turn == 2 { break; } let (w, h) = (self.pic.w as f32, self.pic.h as f32); let m = ((b[2] - b[0]) * w).max((b[3] - b[1]) * h) * 0.2; let e = [(b[0] - m / w).max(0.0), (b[1] - m / h).max(0.0), (b[2] + m / w).min(1.0), (b[3] + m / h).min(1.0)]; let at = |x: f32, y: f32| super::maps::sample(&o, self.w, self.h, x, y); let (dx, dy) = ((e[2] - e[0]) * 0.02, (e[3] - e[1]) * 0.02);
                 let hit = |f: &dyn Fn(f32) -> f32| (0..200).filter(|i| f(*i as f32 / 199.0) > 0.35).count() > 3; let side = [e[0] > 0.0 && hit(&|t| at(e[0] + dx, e[1] + t * (e[3] - e[1]))), e[1] > 0.0 && hit(&|t| at(e[0] + t * (e[2] - e[0]), e[1] + dy)), e[2] < 1.0 && hit(&|t| at(e[2] - dx, e[1] + t * (e[3] - e[1]))), e[3] < 1.0 && hit(&|t| at(e[0] + t * (e[2] - e[0]), e[3] - dy))]; if !side.iter().any(|x| *x) { break; } let (gw, gh) = ((b[2] - b[0]) * 0.45, (b[3] - b[1]) * 0.45); if side[0] { b[0] = (b[0] - gw).max(0.0); } if side[1] { b[1] = (b[1] - gh).max(0.0); } if side[2] { b[2] = (b[2] + gw).min(1.0); } if side[3] { b[3] = (b[3] + gh).min(1.0); } } o } None => self.cut_out([0.0, 0.0, 1.0, 1.0], 0.0) } }) }
+    /// The subject for another background. When the network for shapes has left out a good part of a person, the person is added from the network for people: only what hangs together with that face.
+    pub fn whole(&self) -> Soft { self.once("whole".into(), || {
+        let s = self.mask(&Mask::new("", Kind::Subject)); let (w, h) = (self.w, self.h); let lost: Vec<[f32; 4]> = self.faces().iter().map(|f| f.b).filter(|b| b[2] > 0.025).collect(); if lost.is_empty() { return s.to_vec(); }
+        let _ = self.body(0); let Some(v) = self.parts.get().and_then(|p| p.as_ref()) else { return s.to_vec() }; let sure: Vec<f32> = (0..w * h).map(|i| (v[0][i] + v[2][i] + v[3][i] + v[4][i]).min(1.0)).collect();
+        // skin counts where the network is sure of it, or where it lies between other parts of the person: a warm wall looks like skin too
+        let (mut left, mut right, mut up) = (vec![false; w * h], vec![false; w * h], vec![false; w * h]); for y in 0..h { let mut a = false; for x in 0..w { a |= sure[y * w + x] > 0.6; left[y * w + x] = a; } a = false; for x in (0..w).rev() { a |= sure[y * w + x] > 0.6; right[y * w + x] = a; } } for x in 0..w { let mut a = false; for y in 0..h { a |= sure[y * w + x] > 0.6; up[y * w + x] = a; } }
+        let all: Vec<f32> = (0..w * h).map(|i| { let skin = v[1][i]; (sure[i] + if left[i] && right[i] && up[i] { skin } else { skin * step(0.72, 0.95, skin) }).min(1.0) }).collect();
+        person(&s, &all, &self.lum, w, h, &lost, ((self.face_size() * 0.06) as usize).clamp(2, w.max(h) / 90)) }) }
     /// The thing inside a box. `more`: border around the box that the network may also look at.
     fn cut_out(&self, b: [f32; 4], more: f32) -> Vec<f32> {
         let (w, h) = (self.pic.w as f32, self.pic.h as f32); let m = ((b[2] - b[0]) * w).max((b[3] - b[1]) * h) * more; let x0 = (b[0] * w - m).max(0.0) as usize; let y0 = (b[1] * h - m).max(0.0) as usize; let x1 = ((b[2] * w + m) as usize).clamp(x0 + 8, self.pic.w.max(x0 + 8)).min(self.pic.w); let y1 = ((b[3] * h + m) as usize).clamp(y0 + 8, self.pic.h.max(y0 + 8)).min(self.pic.h);
@@ -119,6 +127,14 @@ pub fn big_file() -> Option<std::path::PathBuf> { find(BIG) } pub fn fine_file()
 /// 0 small, 1 ISNet, 2 BiRefNet Lite
 static WANT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
 pub fn use_net(n: u8) { WANT.store(n, std::sync::atomic::Ordering::Relaxed); }
+/// Puts the person around the lost faces (boxes) into the cut that is there already.
+fn person(s: &[f32], all: &[f32], lum: &[f32], w: usize, h: usize, lost: &[[f32; 4]], r: usize) -> Vec<f32> {
+    let mut on = vec![false; w * h]; let mut q = vec![]; for b in lost { for y in ((b[1] + b[3] * 0.25) * h as f32).max(0.0) as usize..(((b[1] + b[3] * 0.75) * h as f32).max(0.0) as usize).min(h) { for x in ((b[0] + b[2] * 0.25) * w as f32).max(0.0) as usize..(((b[0] + b[2] * 0.75) * w as f32).max(0.0) as usize).min(w) { let i = y * w + x; if all[i] > 0.5 && !on[i] { on[i] = true; q.push(i); } } } }
+    while let Some(i) = q.pop() { let (x, y) = (i % w, i / w); for j in [(x > 0).then(|| i - 1), (x + 1 < w).then_some(i + 1), (y > 0).then(|| i - w), (y + 1 < h).then_some(i + w)].into_iter().flatten() { if !on[j] && all[j] > 0.5 { on[j] = true; q.push(j); } } }
+    // a person who is cut out well already stays exactly as he is
+    let (mut n, mut gone) = (0usize, 0usize); for i in 0..w * h { if on[i] { n += 1; gone += (s[i] < 0.4) as usize; } } if gone * 4 < n.max(1) { return s.to_vec(); }
+    let own: Vec<f32> = boxed(&on.iter().map(|o| *o as u8 as f32).collect::<Vec<_>>(), w, h, r * 2).into_iter().zip(all).map(|(n, a)| if n > 0.02 { *a } else { 0.0 }).collect(); guided(lum, &own, w, h, r, 6e-4).into_iter().zip(s).map(|(a, s)| s.max(step(0.25, 0.75, a))).collect()
+}
 fn shape(c: &Pic) -> Option<(usize, Vec<f32>)> {
     static S: OnceLock<Option<know::Net>> = OnceLock::new(); let want = WANT.load(std::sync::atomic::Ordering::Relaxed); let (mean, dev) = ([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
     let data = |n: usize, mean: [f32; 3], dev: [f32; 3], full: bool| { let s = c.resized_with(n, n, fast_image_resize::FilterType::Bilinear); let top = if full { 255.0 } else { s.px.chunks_exact(4).flat_map(|p| p[..3].iter()).copied().max().unwrap_or(255).max(1) as f32 }; let mut d = vec![0f32; 3 * n * n]; for (i, p) in s.px.chunks_exact(4).enumerate() { for k in 0..3 { d[k * n * n + i] = (p[k] as f32 / top - mean[k]) / dev[k]; } } d };
@@ -131,4 +147,7 @@ fn shape(c: &Pic) -> Option<(usize, Vec<f32>)> {
 pub fn distance(p: &Pic) -> Option<(usize, usize, Vec<f32>)> {
     let f = find("depth.onnx")?; let k = 770.0 / p.w.max(p.h) as f32; let n = |x: usize| (((x as f32 * k / 14.0).round() as usize) * 14).max(28); let (w, h) = (n(p.w), n(p.h)); let s = p.resized_with(w, h, fast_image_resize::FilterType::CatmullRom); let mut d = vec![0f32; 3 * w * h]; for (i, p) in s.px.chunks_exact(4).enumerate() { for (k, (m, v)) in [(0.485, 0.229), (0.456, 0.224), (0.406, 0.225)].into_iter().enumerate() { d[k * w * h + i] = (p[k] as f32 / 255.0 - m) / v; } }
     crate::brain::ask(&f, &[1, 3, h, w], d).filter(|v| v.len() == w * h).map(|v| (w, h, v))
+}
+#[cfg(test)] mod tests { use super::*;
+    #[test] fn a_lost_person_comes_back_but_the_leaves_do_not() { let (w, h) = (100, 100); let all: Vec<f32> = (0..w * h).map(|i| { let (x, y) = (i % w, i / w); if (40..70).contains(&x) && (30..90).contains(&y) || x < 15 && y < 15 { 1.0 } else { 0.0 } }).collect(); let o = person(&vec![0.0; w * h], &all, &all, w, h, &[[0.45, 0.35, 0.2, 0.2]], 2); assert!(o[60 * w + 55] > 0.95 && o[45 * w + 55] > 0.95); assert!(o[5 * w + 5] < 0.01 && o[60 * w + 20] < 0.01); let good: Vec<f32> = (0..w * h).map(|i| { let (x, y) = (i % w, i / w); if (42..68).contains(&x) && (32..90).contains(&y) { 1.0 } else { 0.0 } }).collect(); assert_eq!(person(&good, &all, &all, w, h, &[[0.45, 0.35, 0.2, 0.2]], 2), good); }
 }

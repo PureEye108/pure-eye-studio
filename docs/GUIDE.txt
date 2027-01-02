@@ -1,4 +1,4 @@
-PURE EYE STUDIO 1.7
+PURE EYE STUDIO 1.8
 
 ENGLISH
 First unpack the whole zip. Keep all files of the folder together.
