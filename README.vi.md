@@ -43,6 +43,7 @@
 
 - Giống ảnh tôi đã chỉnh: ứng dụng tìm ra các thông số và giữ lại thành một kiểu màu
 - Thay nền khác: 17 loại, tách người ra khỏi nền tốt hơn
+- Xóa vật thừa bằng AI: trời xanh giữ đều màu, không còn vệt sáng
 - Ảnh thẻ, phục hồi ảnh cũ, ghép thêm hình
 - Cánh hoa rơi, lá thu, bong bóng, giấy màu, ánh sáng từ phía sau
 - Quay lại từng bước, tới 200 bước, và Về ảnh gốc

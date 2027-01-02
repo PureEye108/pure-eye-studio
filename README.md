@@ -43,6 +43,7 @@
 
 - Match my finished picture: the app finds the settings of your edit and keeps them as a look
 - Another background: 17 kinds, with a better cut-out of people
+- Take things away with AI: a clear blue sky stays even, without a light patch
 - Photo for papers, old photo repair, put a picture in
 - Falling petals, autumn leaves, bubbles, confetti, light from behind
 - Undo step by step, up to 200 steps, and Back to original

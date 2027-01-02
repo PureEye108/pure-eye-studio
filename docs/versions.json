@@ -1,17 +1,160 @@
 {
  "latest": "1.8.0",
  "next": [
-  {"state": "building", "en": "Mac with Intel chip", "vn": "Bản cho Mac dùng chip Intel", "es": "Mac con chip Intel", "zh": "Intel 芯片的 Mac 版本"},
-  {"state": "building", "en": "Linux on ARM: the noise removal must pass every test first", "vn": "Linux trên máy ARM: phần khử nhiễu phải qua hết các bài thử", "es": "Linux en ARM: la reducción de ruido debe superar antes todas las pruebas", "zh": "ARM 版 Linux：降噪必须先通过全部测试"},
-  {"state": "planned", "en": "Your own bird library: teach the app with your own photos, all on your computer", "vn": "Thư viện chim của riêng bạn: dạy ứng dụng bằng ảnh của bạn, tất cả trên máy của bạn", "es": "Tu propia biblioteca de aves: enseña a la app con tus fotos, todo en tu ordenador", "zh": "自己的鸟类库：用自己的照片教应用认鸟，全部在本机完成"},
-  {"state": "planned", "en": "Sign in to a cloud inside the app (pCloud first)", "vn": "Đăng nhập đám mây ngay trong ứng dụng (pCloud trước)", "es": "Iniciar sesión en la nube dentro de la app (pCloud primero)", "zh": "在应用内登录云盘（先支持 pCloud）"},
-  {"state": "planned", "en": "Wedding styles for the films made from your photos", "vn": "Các kiểu phim cưới làm từ ảnh của bạn", "es": "Estilos de boda para los vídeos hechos con tus fotos", "zh": "用照片制作婚礼风格的影片"},
-  {"state": "planned", "en": "Other AI programs can work with the app, when you allow it (MCP)", "vn": "Cho phép AI khác điều khiển ứng dụng, khi bạn đồng ý (MCP)", "es": "Otras IA pueden usar la app, si tú lo permites (MCP)", "zh": "经你允许，其他 AI 可以操作本应用（MCP）"},
-  {"state": "planned", "en": "Edit by words: write what you want to change. Free, tested first, needs a strong graphics card", "vn": "Chỉnh ảnh bằng lời: viết điều bạn muốn đổi. Miễn phí, cần card đồ họa mạnh", "es": "Editar con palabras: escribe lo que quieres cambiar. Gratis, necesita una buena tarjeta gráfica", "zh": "用文字修图：写出想改的地方。免费，需要较强的显卡"}
+  {
+   "state": "building",
+   "en": "Mac with Intel chip",
+   "vn": "Bản cho Mac dùng chip Intel",
+   "es": "Mac con chip Intel",
+   "zh": "Intel 芯片的 Mac 版本"
+  },
+  {
+   "state": "building",
+   "en": "Linux on ARM: the noise removal must pass every test first",
+   "vn": "Linux trên máy ARM: phần khử nhiễu phải qua hết các bài thử",
+   "es": "Linux en ARM: la reducción de ruido debe superar antes todas las pruebas",
+   "zh": "ARM 版 Linux：降噪必须先通过全部测试"
+  },
+  {
+   "state": "planned",
+   "en": "Your own bird library: teach the app with your own photos, all on your computer",
+   "vn": "Thư viện chim của riêng bạn: dạy ứng dụng bằng ảnh của bạn, tất cả trên máy của bạn",
+   "es": "Tu propia biblioteca de aves: enseña a la app con tus fotos, todo en tu ordenador",
+   "zh": "自己的鸟类库：用自己的照片教应用认鸟，全部在本机完成"
+  },
+  {
+   "state": "planned",
+   "en": "Sign in to a cloud inside the app (pCloud first)",
+   "vn": "Đăng nhập đám mây ngay trong ứng dụng (pCloud trước)",
+   "es": "Iniciar sesión en la nube dentro de la app (pCloud primero)",
+   "zh": "在应用内登录云盘（先支持 pCloud）"
+  },
+  {
+   "state": "planned",
+   "en": "Wedding styles for the films made from your photos",
+   "vn": "Các kiểu phim cưới làm từ ảnh của bạn",
+   "es": "Estilos de boda para los vídeos hechos con tus fotos",
+   "zh": "用照片制作婚礼风格的影片"
+  },
+  {
+   "state": "planned",
+   "en": "Other AI programs can work with the app, when you allow it (MCP)",
+   "vn": "Cho phép AI khác điều khiển ứng dụng, khi bạn đồng ý (MCP)",
+   "es": "Otras IA pueden usar la app, si tú lo permites (MCP)",
+   "zh": "经你允许，其他 AI 可以操作本应用（MCP）"
+  },
+  {
+   "state": "planned",
+   "en": "Edit by words: write what you want to change. Free, tested first, needs a strong graphics card",
+   "vn": "Chỉnh ảnh bằng lời: viết điều bạn muốn đổi. Miễn phí, cần card đồ họa mạnh",
+   "es": "Editar con palabras: escribe lo que quieres cambiar. Gratis, necesita una buena tarjeta gráfica",
+   "zh": "用文字修图：写出想改的地方。免费，需要较强的显卡"
+  }
  ],
  "versions": [
-  {"v": "1.8.0", "date": "2027-01", "en": ["Match my finished picture: the app finds the settings of your edit and keeps them as a look", "Another background: 17 kinds, with a better cut-out of people", "Photo for papers, old photo repair, put a picture in", "Falling petals, autumn leaves, bubbles, confetti, light from behind", "Undo step by step, up to 200 steps, and Back to original", "Updates by themselves, when you allow it", "Photos into your cloud, memory card scan, eBird and Red List for names", "Safer: a full disk, a power cut or a broken update cannot damage your edits"], "vn": ["Giống ảnh tôi đã chỉnh: ứng dụng tìm ra các thông số và giữ lại thành một kiểu màu", "Thay nền khác: 17 loại, tách người ra khỏi nền tốt hơn", "Ảnh thẻ, phục hồi ảnh cũ, ghép thêm hình", "Cánh hoa rơi, lá thu, bong bóng, giấy màu, ánh sáng từ phía sau", "Quay lại từng bước, tới 200 bước, và Về ảnh gốc", "Tự cập nhật khi bạn cho phép", "Đưa ảnh lên đám mây, quét thẻ nhớ, eBird và Sách Đỏ cho tên chim", "An toàn hơn: đầy ổ đĩa, mất điện hay bản cập nhật hỏng không làm hư phần chỉnh ảnh"], "es": ["Igualar mi foto terminada: la app encuentra los ajustes de tu edición y los guarda como estilo", "Otro fondo: 17 tipos, con un mejor recorte de personas", "Foto para documentos, reparar fotos antiguas, añadir una imagen", "Pétalos, hojas de otoño, burbujas, confeti, luz desde atrás", "Deshacer paso a paso, hasta 200 pasos, y volver al original", "Actualizaciones automáticas, si lo permites", "Fotos a tu nube, lectura de la tarjeta, eBird y Lista Roja en los nombres", "Más seguro: un disco lleno, un corte de luz o una actualización dañada no estropean tus ediciones"], "zh": ["匹配我的成片：应用找出你的修图设置，并存为风格", "更换背景：17 种，人物抠图更好", "证件照、老照片修复、放入图片", "花瓣、秋叶、气泡、彩纸、逆光", "逐步撤销，最多 200 步，并可回到原片", "经你允许后自动更新", "照片存入云盘、扫描存储卡、鸟名附 eBird 和红色名录", "更安全：磁盘已满、断电或更新损坏都不会破坏你的修图"]},
-  {"v": "1.7.0", "date": "2027-01-01", "en": ["Portrait tab: skin, wrinkles, 22 make-up looks", "Remove with AI, larger with AI", "Light and weather", "Lightroom presets and colour tables", "Mac and Linux"], "vn": ["Thẻ Chân dung: da, nếp nhăn, 22 kiểu trang điểm", "Xóa bằng AI, phóng to bằng AI", "Ánh sáng và thời tiết", "Preset Lightroom và bảng màu", "Mac và Linux"], "es": ["Pestaña Retrato: piel, arrugas, 22 maquillajes", "Quitar con IA, ampliar con IA", "Luz y clima", "Presets de Lightroom y tablas de color", "Mac y Linux"], "zh": ["人像页：皮肤、皱纹、22 种妆容", "AI 去除、AI 放大", "光线与天气", "Lightroom 预设和色彩表", "Mac 和 Linux"]},
-  {"v": "1.6.1", "date": "2026-12-31", "en": ["Full editor with layers inside", "50 film styles", "Photo map, videos, people tools in Choose"], "vn": ["Trình sửa ảnh đầy đủ, có lớp", "50 kiểu phim", "Bản đồ ảnh, xem video, chọn ảnh người"], "es": ["Editor completo con capas", "50 estilos de película", "Mapa de fotos, vídeos, herramientas para personas"], "zh": ["内置带图层的完整编辑器", "50 种胶片风格", "照片地图、视频、人像挑选"]}
+  {
+   "v": "1.8.0",
+   "date": "2027-01",
+   "en": [
+    "Match my finished picture: the app finds the settings of your edit and keeps them as a look",
+    "Another background: 17 kinds, with a better cut-out of people",
+    "Take things away with AI: a clear blue sky stays even, without a light patch",
+    "Photo for papers, old photo repair, put a picture in",
+    "Falling petals, autumn leaves, bubbles, confetti, light from behind",
+    "Undo step by step, up to 200 steps, and Back to original",
+    "Updates by themselves, when you allow it",
+    "Photos into your cloud, memory card scan, eBird and Red List for names",
+    "Safer: a full disk, a power cut or a broken update cannot damage your edits"
+   ],
+   "vn": [
+    "Giống ảnh tôi đã chỉnh: ứng dụng tìm ra các thông số và giữ lại thành một kiểu màu",
+    "Thay nền khác: 17 loại, tách người ra khỏi nền tốt hơn",
+    "Xóa vật thừa bằng AI: trời xanh giữ đều màu, không còn vệt sáng",
+    "Ảnh thẻ, phục hồi ảnh cũ, ghép thêm hình",
+    "Cánh hoa rơi, lá thu, bong bóng, giấy màu, ánh sáng từ phía sau",
+    "Quay lại từng bước, tới 200 bước, và Về ảnh gốc",
+    "Tự cập nhật khi bạn cho phép",
+    "Đưa ảnh lên đám mây, quét thẻ nhớ, eBird và Sách Đỏ cho tên chim",
+    "An toàn hơn: đầy ổ đĩa, mất điện hay bản cập nhật hỏng không làm hư phần chỉnh ảnh"
+   ],
+   "es": [
+    "Igualar mi foto terminada: la app encuentra los ajustes de tu edición y los guarda como estilo",
+    "Otro fondo: 17 tipos, con un mejor recorte de personas",
+    "Quitar cosas con IA: un cielo azul queda uniforme, sin manchas claras",
+    "Foto para documentos, reparar fotos antiguas, añadir una imagen",
+    "Pétalos, hojas de otoño, burbujas, confeti, luz desde atrás",
+    "Deshacer paso a paso, hasta 200 pasos, y volver al original",
+    "Actualizaciones automáticas, si lo permites",
+    "Fotos a tu nube, lectura de la tarjeta, eBird y Lista Roja en los nombres",
+    "Más seguro: un disco lleno, un corte de luz o una actualización dañada no estropean tus ediciones"
+   ],
+   "zh": [
+    "匹配我的成片：应用找出你的修图设置，并存为风格",
+    "更换背景：17 种，人物抠图更好",
+    "AI 去除杂物：蓝天保持均匀，不留浅色痕迹",
+    "证件照、老照片修复、放入图片",
+    "花瓣、秋叶、气泡、彩纸、逆光",
+    "逐步撤销，最多 200 步，并可回到原片",
+    "经你允许后自动更新",
+    "照片存入云盘、扫描存储卡、鸟名附 eBird 和红色名录",
+    "更安全：磁盘已满、断电或更新损坏都不会破坏你的修图"
+   ]
+  },
+  {
+   "v": "1.7.0",
+   "date": "2027-01-01",
+   "en": [
+    "Portrait tab: skin, wrinkles, 22 make-up looks",
+    "Remove with AI, larger with AI",
+    "Light and weather",
+    "Lightroom presets and colour tables",
+    "Mac and Linux"
+   ],
+   "vn": [
+    "Thẻ Chân dung: da, nếp nhăn, 22 kiểu trang điểm",
+    "Xóa bằng AI, phóng to bằng AI",
+    "Ánh sáng và thời tiết",
+    "Preset Lightroom và bảng màu",
+    "Mac và Linux"
+   ],
+   "es": [
+    "Pestaña Retrato: piel, arrugas, 22 maquillajes",
+    "Quitar con IA, ampliar con IA",
+    "Luz y clima",
+    "Presets de Lightroom y tablas de color",
+    "Mac y Linux"
+   ],
+   "zh": [
+    "人像页：皮肤、皱纹、22 种妆容",
+    "AI 去除、AI 放大",
+    "光线与天气",
+    "Lightroom 预设和色彩表",
+    "Mac 和 Linux"
+   ]
+  },
+  {
+   "v": "1.6.1",
+   "date": "2026-12-31",
+   "en": [
+    "Full editor with layers inside",
+    "50 film styles",
+    "Photo map, videos, people tools in Choose"
+   ],
+   "vn": [
+    "Trình sửa ảnh đầy đủ, có lớp",
+    "50 kiểu phim",
+    "Bản đồ ảnh, xem video, chọn ảnh người"
+   ],
+   "es": [
+    "Editor completo con capas",
+    "50 estilos de película",
+    "Mapa de fotos, vídeos, herramientas para personas"
+   ],
+   "zh": [
+    "内置带图层的完整编辑器",
+    "50 种胶片风格",
+    "照片地图、视频、人像挑选"
+   ]
+  }
  ]
 }

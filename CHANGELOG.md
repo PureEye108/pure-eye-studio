@@ -22,6 +22,7 @@ Every version of Pure Eye Studio and Pure Eye Viewer, the newest first. What is 
 - **To Photoshop** as a file with two layers: the photo and your result.
 - **My prompts**: keep the sentences you often tell the AI. **Try again** for photos whose export did not work.
 - **Another background** cuts people out better in difficult photos (long hair, a wide dress, warm light).
+- **Take things away with AI**: a clear blue sky stays even, without a light patch.
 - **Safer**: a full disk, a power cut or a broken file cannot damage your edits; they are written to a second file first. Moving photos to another disk checks the copy before the old one goes.
 - **Updates are signed**: the program refuses an update that was changed on the way or has no signature.
 - **Updates by themselves**, when you allow it, and a place to send a wish.
